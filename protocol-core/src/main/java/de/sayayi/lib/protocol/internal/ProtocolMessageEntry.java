@@ -133,6 +133,13 @@ final class ProtocolMessageEntry<M> extends AbstractGenericMessage<M> implements
 
   /** {@inheritDoc} */
   @Override
+  public int getParentLevelEntryCount0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher) {
+    return getVisibleEntryCount0(levelLimit, matcher);
+  }
+
+
+  /** {@inheritDoc} */
+  @Override
   public int getVisibleEntryCount(@NotNull MessageMatcher matcher) {
     return getVisibleEntryCount0(HIGHEST, matcher);
   }

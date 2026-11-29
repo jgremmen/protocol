@@ -42,6 +42,7 @@ import static de.sayayi.lib.protocol.Level.min;
 import static de.sayayi.lib.protocol.ProtocolGroup.Visibility.SHOW_HEADER_ALWAYS;
 import static de.sayayi.lib.protocol.ProtocolGroup.Visibility.SHOW_HEADER_IF_NOT_EMPTY;
 import static de.sayayi.lib.protocol.ProtocolGroup.Visibility.SHOW_HEADER_ONLY;
+import static java.lang.Math.min;
 import static java.util.Collections.emptyList;
 import static java.util.Objects.requireNonNull;
 import static java.util.stream.Collectors.joining;
@@ -160,12 +161,14 @@ final class ProtocolGroupImpl<M>
   public boolean isHeaderVisible0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher)
   {
     if (groupMessage != null)
+    {
       return switch(visibility) {
         case FLATTEN, HIDDEN -> false;
         case SHOW_HEADER_ONLY, SHOW_HEADER_ALWAYS -> true;
         case SHOW_HEADER_IF_NOT_EMPTY -> matches0(levelLimit, matcher, false);
-        case FLATTEN_ON_SINGLE_ENTRY -> super.getVisibleEntryCount0(min(this.levelLimit, levelLimit), matcher) > 1;
+        case FLATTEN_ON_SINGLE_ENTRY -> getVisibleGroupEntryMessageCount0(levelLimit, matcher) > 1;
       };
+    }
 
     return false;
   }
@@ -245,7 +248,8 @@ final class ProtocolGroupImpl<M>
     return switch(effectiveVisibility) {
       case SHOW_HEADER_ALWAYS -> entryCountWithHeader;
       case SHOW_HEADER_IF_NOT_EMPTY -> entryCount == 0 ? 0 : entryCountWithHeader;
-      case FLATTEN_ON_SINGLE_ENTRY -> entryCount > 1 ? entryCountWithHeader : entryCount;
+      case FLATTEN_ON_SINGLE_ENTRY ->
+          getVisibleGroupEntryMessageCount0(levelLimit, matcher) > 1 ? entryCountWithHeader : entryCount;
       case FLATTEN -> entryCount;
 
       default -> 0;
@@ -265,7 +269,21 @@ final class ProtocolGroupImpl<M>
   public int getVisibleGroupEntryMessageCount0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher)
   {
     return getEffectiveVisibility().isShowEntries()
-        ? super.getVisibleEntryCount0(min(this.levelLimit, levelLimit), matcher) : 0;
+        ? getChildLevelEntryCount0(min(this.levelLimit, levelLimit), matcher) : 0;
+  }
+
+
+  /** {@inheritDoc} */
+  @Override
+  public int getParentLevelEntryCount0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher)
+  {
+    return switch(getEffectiveVisibility()) {
+      case HIDDEN -> 0;
+      case SHOW_HEADER_ONLY, SHOW_HEADER_ALWAYS -> 1;
+      case SHOW_HEADER_IF_NOT_EMPTY -> getVisibleGroupEntryMessageCount0(levelLimit, matcher) > 0 ? 1 : 0;
+      case FLATTEN -> getVisibleGroupEntryMessageCount0(levelLimit, matcher);
+      case FLATTEN_ON_SINGLE_ENTRY -> min(getVisibleGroupEntryMessageCount0(levelLimit, matcher), 1);
+    };
   }
 
 

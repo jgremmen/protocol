@@ -42,6 +42,29 @@ import java.util.List;
 interface InternalProtocolEntry<M> extends ProtocolEntry<M>, InternalProtocolQueryable
 {
   /**
+   * Returns the number of visible entries this entry contributes at the depth of its parent, constrained by the given
+   * level limit and matcher.
+   * <ul>
+   *   <li>a visible message contributes {@code 1}</li>
+   *   <li>a group whose header is shown (with or without entries) contributes {@code 1}</li>
+   *   <li>a group which is flattened contributes the entries at its own child level</li>
+   *   <li>a hidden group or an entry without any visible content contributes {@code 0}</li>
+   * </ul>
+   *
+   * @param levelLimit  maximum level to consider, not {@code null}
+   * @param matcher     message matcher, not {@code null}
+   *
+   * @return  number of visible entries at the parent's depth &gt;= 0
+   *
+   * @since 1.7.0
+   */
+  @Contract(pure = true)
+  int getParentLevelEntryCount0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher);
+
+
+
+
+  /**
    * Internal representation of a protocol message entry, combining the public {@link ProtocolEntry.Message} contract
    * with internal level-limited querying.
    *
@@ -130,12 +153,18 @@ interface InternalProtocolEntry<M> extends ProtocolEntry<M>, InternalProtocolQue
 
 
     /**
-     * Returns the number of visible message entries in this group for the given level limit and matcher.
+     * Returns the number of visible entries at the child level of this group (the depth directly below the group
+     * header) for the given level limit and matcher. Entries of flattened subgroups are counted as if they were direct
+     * entries of this group; a subgroup with a visible header counts as a single entry.
+     * <p>
+     * If the effective visibility of this group does not show any entries, {@code 0} is returned.
      *
      * @param levelLimit  maximum level to consider, not {@code null}
      * @param matcher     message matcher, not {@code null}
      *
-     * @return  number of visible group entry messages &gt;= 0
+     * @return  number of visible entries at the child level of this group &gt;= 0
+     *
+     * @see #getParentLevelEntryCount0(Level, MessageMatcher)
      */
     @Contract(pure = true)
     int getVisibleGroupEntryMessageCount0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher);

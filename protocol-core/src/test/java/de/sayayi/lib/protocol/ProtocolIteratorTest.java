@@ -81,7 +81,7 @@ public class ProtocolIteratorTest
     assertTrue(grpEntry.isLast());
     assertEquals(1, grpEntry.getDepth());
     assertEquals("d0,grp1", grpEntry.getGroupMessage().getMessage());
-    assertEquals(5, grpEntry.getMessageCount());
+    assertEquals(3, grpEntry.getMessageCount());
 
     msgEntry = (MessageEntry<String>)iterator.next();
     assertTrue(msgEntry.isFirst());

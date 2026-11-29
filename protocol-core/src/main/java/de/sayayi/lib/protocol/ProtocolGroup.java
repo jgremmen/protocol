@@ -27,14 +27,13 @@ import java.util.function.Consumer;
 
 
 /**
- * A protocol group provides the same functionality as a {@link Protocol}. In addition, a
- * protocol group can be assigned a group header message and the visibility of the protocol
- * entries in the group can be controlled by setting the {@link Visibility}.
+ * A protocol group provides the same functionality as a {@link Protocol}. In addition, a protocol group can be assigned
+ * a group header message and the visibility of the protocol entries in the group can be controlled by setting the
+ * {@link Visibility}.
  * <p>
- * ProtocolGroup instances are not thread safe. It is however possible to use separate protocol
- * groups for each thread, created by the same parent protocol as long as the parent is not used
- * for formatting/querying operations during the time other threads are protocolling on their
- * group.
+ * ProtocolGroup instances are not thread safe. It is however possible to use separate protocol groups for each thread,
+ * created by the same parent protocol as long as the parent is not used for formatting/querying operations during the
+ * time other threads are protocolling on their group.
  *
  * @param <M>  internal message object type
  *
@@ -55,8 +54,8 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
   /**
-   * Returns the effective visibility for this protocol group. The effective visibility depends
-   * on the visibility set for this group as well as the existence of a group message.
+   * Returns the effective visibility for this protocol group. The effective visibility depends on the visibility set
+   * for this group as well as the existence of a group message.
    *
    * @return  effective visibility, never {@code null}
    *
@@ -92,16 +91,14 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
   /**
-   * Sets the highest level for this protocol group. The default setting is
-   * {@link Shared#HIGHEST}.
+   * Sets the highest level for this protocol group. The default setting is {@link Shared#HIGHEST}.
    * <p>
-   * The severity for messages in this protocol group are limited to {@code level}. If a message
-   * has a higher severity its level will equal to the limit set by this method. If a message has
-   * a lower severity level, the level is not modified.
+   * The severity for messages in this protocol group are limited to {@code level}. If a message has a higher severity
+   * its level will equal to the limit set by this method. If a message has a lower severity level, the level is not
+   * modified.
    * <p>
-   * Messages returned by the protocol iterator or passed to formatting methods during formatting,
-   * will respect the limit set by this method. References to the message itself however will
-   * show the real severity level.
+   * Messages returned by the protocol iterator or passed to formatting methods during formatting, will respect the
+   * limit set by this method. References to the message itself however will show the real severity level.
    *
    * @param level  the highest level propagated for messages in this group, never {@code null}
    *
@@ -114,8 +111,8 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
   /**
-   * Sets a group header message and initiates a parameter builder which allows configuring
-   * parameter values for the message.
+   * Sets a group header message and initiates a parameter builder which allows configuring parameter values for the
+   * message.
    *
    * @param message  message text
    *
@@ -139,8 +136,7 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
   /**
-   * Returns the unique name for this group. The name can be used to find a group from a parent
-   * protocol instance.
+   * Returns the unique name for this group. The name can be used to find a group from a parent protocol instance.
    *
    * @return  unique name for this group or {@code null} if no name is set.
    *
@@ -153,8 +149,8 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
   /**
-   * Sets a unique name for this group. If {@code name} is {@code null} or an empty string the
-   * group name will be removed.
+   * Sets a unique name for this group. If {@code name} is {@code null} or an empty string the group name will be
+   * removed.
    *
    * @param name  unique name or {@code null}
    *
@@ -408,9 +404,9 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
   /**
-   * Group-specific specialization of {@link Protocol.MessageParameterBuilder} that ensures the
-   * fluent API continues returning {@link ProtocolGroup}-typed builders after setting message
-   * parameters on a message that was added to a protocol group.
+   * Group-specific specialization of {@link Protocol.MessageParameterBuilder} that ensures the fluent API continues
+   * returning {@link ProtocolGroup}-typed builders after setting message parameters on a message that was added to a
+   * protocol group.
    *
    * @param <M>  internal message object type
    */
@@ -472,11 +468,11 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
   /**
-   * Defines the possible visibility modes for a protocol group, controlling whether and how the
-   * group header message and its entries are included during formatting.
+   * Defines the possible visibility modes for a protocol group, controlling whether and how the group header message
+   * and its entries are included during formatting.
    * <p>
-   * The visibility is set via {@link ProtocolGroup#setVisibility(Visibility)} and influences
-   * what a {@link ProtocolFormatter} receives when iterating over the protocol hierarchy.
+   * The visibility is set via {@link ProtocolGroup#setVisibility(Visibility)} and influences what a
+   * {@link ProtocolFormatter} receives when iterating over the protocol hierarchy.
    *
    * @see ProtocolGroup#setVisibility(Visibility)
    * @see ProtocolGroup#getVisibility()
@@ -515,17 +511,24 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
     /**
-     * Do not show the group header message, regardless of the number of visible entries
-     * contained in the group.
+     * Do not show the group header message, regardless of the number of visible entries contained in the group.
      * <p>
-     * All group entries are merged with the parent as if the messages had been added to the
-     * parent protocol directly.
+     * All group entries are merged with the parent as if the messages had been added to the parent protocol directly.
      */
     FLATTEN,
 
 
     /**
      * Do not show the group header message if the group only contains 1 visible entry.
+     * <p>
+     * Visible entries are counted at the level directly below the group header: a visible message counts as 1 entry, a
+     * subgroup with a visible header counts as 1 entry (regardless of its content) and the visible entries of a
+     * flattened subgroup are counted as if they belonged to this group directly.
+     * <p>
+     * If the group contains 2 or more visible entries, it behaves like {@link #SHOW_HEADER_ALWAYS}. Otherwise, it
+     * behaves like {@link #FLATTEN}. If no group header message is set, the effective visibility is {@link #FLATTEN}.
+     *
+     * @see ProtocolGroup#getEffectiveVisibility()
      */
     FLATTEN_ON_SINGLE_ENTRY,
 

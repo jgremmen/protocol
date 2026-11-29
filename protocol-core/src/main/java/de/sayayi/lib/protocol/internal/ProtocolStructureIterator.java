@@ -63,7 +63,6 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
 
   private final @NotNull Level levelLimit;
   private final @NotNull MessageMatcher matcher;
-  private final int entryCount;
   private int depth;
 
   private ForGroup<M> groupIterator;
@@ -99,7 +98,6 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
     this.depth = depth;
     this.rootProtocol = rootProtocol;
 
-    entryCount = protocolEntries.size();
     iterator = new VisibleEntryIterator(protocolEntries.iterator());
 
     if (rootProtocol)
@@ -374,7 +372,7 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
       else if (visibility == SHOW_HEADER_IF_NOT_EMPTY)
         visibility = hasNextVisibleEntryAtSameDepth() ? SHOW_HEADER_ALWAYS : FLATTEN;
       else if (visibility == FLATTEN_ON_SINGLE_ENTRY)
-        visibility = super.entryCount > 1 ? SHOW_HEADER_ALWAYS : FLATTEN;
+        visibility = protocol.getVisibleGroupEntryMessageCount0(levelLimit, matcher) > 1 ? SHOW_HEADER_ALWAYS : FLATTEN;
 
       switch(visibility)
       {
