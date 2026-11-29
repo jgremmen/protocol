@@ -22,10 +22,11 @@ import de.sayayi.lib.protocol.matcher.MessageMatcher;
 import de.sayayi.lib.protocol.util.ParameterMap;
 
 import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.UnmodifiableView;
+import org.jetbrains.annotations.Unmodifiable;
 
 import java.util.Map.Entry;
 import java.util.Set;
+import java.util.TreeSet;
 
 import static de.sayayi.lib.protocol.Level.Shared.HIGHEST;
 import static java.util.Collections.unmodifiableSet;
@@ -68,7 +69,7 @@ final class ProtocolMessageEntry<M> extends AbstractGenericMessage<M> implements
 
     this.protocol = protocol;
     this.level = level;
-    this.tagNames = tagNames;
+    this.tagNames = unmodifiableSet(new TreeSet<>(tagNames));
     this.throwable = throwable;
   }
 
@@ -89,9 +90,9 @@ final class ProtocolMessageEntry<M> extends AbstractGenericMessage<M> implements
 
   /** {@inheritDoc} */
   @Override
-  @UnmodifiableView
+  @Unmodifiable
   public @NotNull Set<String> getTagNames() {
-    return unmodifiableSet(tagNames);
+    return tagNames;
   }
 
 

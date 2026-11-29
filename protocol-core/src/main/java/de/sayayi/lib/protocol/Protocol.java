@@ -24,6 +24,7 @@ import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Unmodifiable;
 import org.jetbrains.annotations.UnmodifiableView;
 
 import java.util.Iterator;
@@ -912,7 +913,7 @@ public interface Protocol<M> extends ProtocolQueryable
      * @since 0.7.0
      */
     @Contract(pure = true, value = "-> new")
-    @UnmodifiableView
+    @Unmodifiable
     @NotNull Set<String> getTagNames();
 
 
