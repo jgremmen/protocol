@@ -82,7 +82,7 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
 
     parameterMap = new ParameterMap(parentParameterMap);
     entries = new ArrayList<>(8);
-    tagPropagationMap = new HashMap<>(8);
+    tagPropagationMap = new LinkedHashMap<>(8);
   }
 
 
@@ -102,25 +102,40 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
 
   /**
    * Returns the set of tag names extended with any propagated tags that apply based on the configured tag propagation
-   * rules.
+   * rules of this protocol and its parent protocols.
+   * <p>
+   * All propagation rules are evaluated independently against the original {@code tags}. Target tags added by one rule
+   * are not considered when evaluating other rules, so the result does not depend on the order in which rules were
+   * defined.
    *
    * @param tags  original tag names, not {@code null}
    *
    * @return  tag names including propagated tags, never {@code null}
    */
   @Contract(pure = true)
-  protected @NotNull Set<String> getPropagatedTags(@NotNull Set<String> tags)
+  protected final @NotNull Set<String> getPropagatedTags(@NotNull Set<String> tags)
   {
-    if (tagPropagationMap.isEmpty())
-      return tags;
+    final var propagatedTags = new TreeSet<>(tags);
 
-    final var collectedPropagatedTagDefs = new TreeSet<>(tags);
+    collectPropagatedTags(tags, propagatedTags);
 
+    return propagatedTags;
+  }
+
+
+  /**
+   * Adds the target tags of all propagation rules of this protocol whose tag selector matches {@code tags} to
+   * {@code propagatedTags}.
+   *
+   * @param tags            original tag names to match the propagation rules against, not {@code null}
+   * @param propagatedTags  set receiving the target tags of matching rules, not {@code null}
+   */
+  @Contract(mutates = "param2")
+  void collectPropagatedTags(@NotNull Set<String> tags, @NotNull Set<String> propagatedTags)
+  {
     for(var tagPropagation: tagPropagationMap.entrySet())
-      if (tagPropagation.getKey().match(collectedPropagatedTagDefs))
-        collectedPropagatedTagDefs.addAll(tagPropagation.getValue());
-
-    return collectedPropagatedTagDefs;
+      if (tagPropagation.getKey().match(tags))
+        propagatedTags.addAll(tagPropagation.getValue());
   }
 
 

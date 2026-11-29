@@ -123,8 +123,10 @@ final class ProtocolGroupImpl<M>
 
   /** {@inheritDoc} */
   @Override
-  protected @NotNull Set<String> getPropagatedTags(@NotNull Set<String> tags) {
-    return parent.getPropagatedTags(super.getPropagatedTags(tags));
+  void collectPropagatedTags(@NotNull Set<String> tags, @NotNull Set<String> propagatedTags)
+  {
+    super.collectPropagatedTags(tags, propagatedTags);
+    parent.collectPropagatedTags(tags, propagatedTags);
   }
 
 

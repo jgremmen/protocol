@@ -17,10 +17,18 @@ package de.sayayi.lib.protocol;
 
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 import de.sayayi.lib.protocol.matcher.MessageMatchers;
+import de.sayayi.lib.protocol.ProtocolIterator.MessageEntry;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import org.jetbrains.annotations.NotNull;
 
 import lombok.val;
 
+import java.util.Set;
+
+import static de.sayayi.lib.protocol.ProtocolFactory.DEFAULT_TAG_NAME;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.any;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.isDebug;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.isError;
@@ -45,5 +53,45 @@ public class TagPropagationTest
 
     assertEquals(0, protocol.getVisibleEntryCount(isError().and(hasTag("ui"))));
     assertEquals(2, protocol.getVisibleEntryCount(isDebug().and(hasTag("ui"))));
+  }
+
+
+  @Test
+  @DisplayName("Propagation rules are evaluated against the original tags and are not applied transitively")
+  public void testPropagationIsNotTransitive()
+  {
+    final var protocol = StringProtocolFactory.createPlainTextFactory().createProtocol();
+
+    protocol.propagate(hasTag("b").asTagSelector()).to("c");
+    protocol.propagate(hasTag("a").asTagSelector()).to("b");
+    protocol.info().forTag("a").message("msg");
+
+    assertEquals(Set.of(DEFAULT_TAG_NAME, "a", "b"), tagsOf(protocol, "msg"));
+  }
+
+
+  @Test
+  @DisplayName("Group and parent propagation rules both apply, each evaluated against the original tags")
+  public void testGroupAndParentPropagationAreIndependent()
+  {
+    final var protocol = StringProtocolFactory.createPlainTextFactory().createProtocol();
+    final var group = protocol.createGroup();
+
+    protocol.propagate(hasTag("a").asTagSelector()).to("p");
+    protocol.propagate(hasTag("g").asTagSelector()).to("x");
+    group.propagate(hasTag("a").asTagSelector()).to("g");
+    group.info().forTag("a").message("msg");
+
+    assertEquals(Set.of(DEFAULT_TAG_NAME, "a", "g", "p"), tagsOf(protocol, "msg"));
+  }
+
+
+  private static @NotNull Set<String> tagsOf(@NotNull Protocol<String> protocol, @NotNull String message)
+  {
+    for(var iterator = protocol.iterator(any()); iterator.hasNext();)
+      if (iterator.next() instanceof MessageEntry<String> entry && message.equals(entry.getMessage()))
+        return entry.getTagNames();
+
+    throw new AssertionError("message '" + message + "' not found");
   }
 }

@@ -135,11 +135,15 @@ public interface Protocol<M> extends ProtocolQueryable
   /**
    * Prepare a tag propagation definition for this protocol.
    * <p>
-   * Tag propagation means that a source tag automatically implies a target tag for each message
-   * added to this protocol or its underlying protocol groups.
+   * Tag propagation means that a source tag automatically implies a target tag for each message added to this protocol
+   * or its underlying protocol groups.
    * <p>
-   * If a message is added with tag X and a propagation definition exists for X -&gt; Y then the
-   * message will have both tags X and Y.
+   * If a message is added with tag X and a propagation definition exists for X -&gt; Y then the message will have both
+   * tags X and Y.
+   * <p>
+   * All propagation definitions of this protocol and its parent protocols are evaluated independently against the tags
+   * the message was added with. Propagation is not transitive: given the definitions X -&gt; Y and Y -&gt; Z, a message
+   * added with tag X receives tag Y but not tag Z.
    *
    * @param tagSelector  tag selector
    *
@@ -152,11 +156,15 @@ public interface Protocol<M> extends ProtocolQueryable
   /**
    * Prepare a tag propagation definition for this protocol.
    * <p>
-   * Tag propagation means that a source tag automatically implies a target tag for each message
-   * added to this protocol or its underlying protocol groups.
+   * Tag propagation means that a source tag automatically implies a target tag for each message added to this protocol
+   * or its underlying protocol groups.
    * <p>
-   * If a message is added with tag X and a propagation definition exists for X -&gt; Y then the
-   * message will have both tags X and Y.
+   * If a message is added with tag X and a propagation definition exists for X -&gt; Y then the message will have both
+   * tags X and Y.
+   * <p>
+   * All propagation definitions of this protocol and its parent protocols are evaluated independently against the tags
+   * the message was added with. Propagation is not transitive: given the definitions X -&gt; Y and Y -&gt; Z, a message
+   * added with tag X receives tag Y but not tag Z.
    *
    * @param tagSelectorExpression  tag selector expression
    *
