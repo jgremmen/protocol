@@ -300,7 +300,7 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
   /**
    * Unmodifiable {@link Map} view backed by a {@link ParameterMap}.
    */
-  private static final class UnmodifyableMap implements Map<String,Object>
+  private static final class UnmodifyableMap extends AbstractMap<String,Object> implements Map<String,Object>
   {
     private final @NotNull ParameterMap map;
 
@@ -328,15 +328,8 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
 
     /** {@inheritDoc} */
     @Override
-    public boolean isEmpty() {
-      return map.isEmpty();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
     public boolean containsKey(Object key) {
-      return map.has((String)key);
+      return key instanceof String string && map.has(string);
     }
 
 
@@ -350,7 +343,7 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
     /** {@inheritDoc} */
     @Override
     public Object get(Object key) {
-      return map.get((String)key);
+      return key instanceof String string ? map.get(string) : null;
     }
 
 
