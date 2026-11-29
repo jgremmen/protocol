@@ -41,7 +41,9 @@ import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
 import static de.sayayi.lib.protocol.Level.Shared.WARN;
 import static de.sayayi.lib.protocol.Level.compare;
 import static java.util.Arrays.fill;
-import static java.util.Collections.unmodifiableMap;
+import static java.util.Map.entry;
+import static java.util.Map.ofEntries;
+import static java.util.Objects.requireNonNull;
 
 
 /**
@@ -54,16 +56,17 @@ import static java.util.Collections.unmodifiableMap;
  * @param <M>  internal message object type
  *
  * @author Jeroen Gremmen
- * @since 0.2.0  (refactored in 1.6.0)
+ * @since 0.2.0
  *
  * @see WithFontAwesome
  */
 @SuppressWarnings("unused")
 public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
 {
-  private final HtmlEncoder encoder;
-  private final StringBuilder html = new StringBuilder();
-  private MessageFormatter<M> messageFormatter;
+  protected final HtmlEncoder encoder;
+  protected final StringBuilder html = new StringBuilder();
+
+  protected MessageFormatter<M> messageFormatter;
 
 
   /**
@@ -79,8 +82,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    *
    * @param encoder  HTML encoder to use for escaping text, not {@code null}
    */
-  public HtmlProtocolFormatter(HtmlEncoder encoder) {
-    this.encoder = encoder;
+  public HtmlProtocolFormatter(@NotNull HtmlEncoder encoder) {
+    this.encoder = requireNonNull(encoder);
   }
 
 
@@ -91,19 +94,6 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
   {
     messageFormatter = factory.getMessageFormatter();
     html.setLength(0);
-  }
-
-
-  /**
-   * Converts a level to a CSS class name. By default this returns the lowercased level name.
-   *
-   * @param level  message level, not {@code null}
-   *
-   * @return  CSS class name for the level, or {@code null}
-   */
-  @Contract(pure = true)
-  protected String levelToHtmlClass(@NotNull Level level) {
-    return level.toString().toLowerCase();
   }
 
 
@@ -163,7 +153,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
     html.append("<li").append(classFromArray(liClasses)).append('>')
         .append(messagePrefixHtml(message))
         .append("<span").append(classFromArray(liSpanClasses)).append('>')
-        .append(encoder.encodeHtml(messageFormatter.formatMessage(message))).append("</span>")
+        .append(messageToHtml(message)).append("</span>")
         .append(messageSuffixHtml(message))
         .append("</li>\n");
   }
@@ -227,7 +217,6 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
   {
     final var depth = group.getDepth();
     final var message = group.getGroupMessage();
-    final var msg = messageFormatter.formatMessage(group.getGroupMessage());
 
     indent(depth - 1);
 
@@ -236,7 +225,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
     html.append("<li").append(classFromArray(liClasses)).append('>')
         .append(groupHeaderPrefixHtml(message))
         .append("<span").append(classFromArray("group", groupHeaderLiSpanClass(message))).append('>')
-        .append(encoder.encodeHtml(msg)).append("</span>")
+        .append(messageToHtml(group.getGroupMessage())).append("</span>")
         .append(groupHeaderSuffixHtml(message))
         .append("</li>\n");
 
@@ -245,6 +234,25 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
     html.append("<ul")
         .append(classFromArray("depth-" + depth, "group", groupStartUlClass(group)))
         .append(">\n");
+  }
+
+
+  /**
+   * Converts a level to a CSS class name. By default this returns the lowercased level name.
+   *
+   * @param level  message level, not {@code null}
+   *
+   * @return  CSS class name for the level, or {@code null}
+   */
+  @Contract(pure = true)
+  protected String levelToHtmlClass(@NotNull Level level) {
+    return level.toString().toLowerCase();
+  }
+
+
+  @Contract(pure = true)
+  protected @NotNull String messageToHtml(@NotNull GenericMessageWithLevel<M> message) {
+    return encoder.encodeHtml(messageFormatter.formatMessage(message));
   }
 
 
@@ -393,6 +401,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    *
    * @since 0.7.0
    */
+  @SuppressWarnings("JavadocLinkAsPlainText")
   public static class WithFontAwesome<M> extends HtmlProtocolFormatter<M>
   {
     /**
@@ -403,11 +412,17 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
      * <pre>
      *   &lt;link rel="stylesheet"
      *         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css"
-     *         integrity="sha256-eZrrJcwDc/3uDhsdt61sL2oOBY362qM3lon1gyExkL0="
+     *         integrity="sha512-SfTiTlX6kk+qitfevl/7LibUOeJWlt9rbyDn92a1DqWOw9vWG2MFoays0sgObmWazO5BQPiFucnnEAjpAB+/Sw=="
      *         crossorigin="anonymous"/&gt;
      * </pre>
      */
-    public static final Map<Level,String> FA4_LEVEL_ICON_CLASSES;
+    public static final Map<Level,String> FA4_LEVEL_ICON_CLASSES = ofEntries(
+        entry(ERROR, "fa fa-times"),
+        entry(WARN, "fa fa-exclamation-triangle"),
+        entry(INFO, "fa fa-info-circle"),
+        entry(DEBUG, "fa fa-puzzle-piece"),
+        entry(LOWEST, "fa fa-wrench")
+    );
 
 
     /**
@@ -417,32 +432,18 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
      * <br>
      * <pre>
      *   &lt;link rel="stylesheet"
-     *         href="https://use.fontawesome.com/releases/v5.6.3/css/all.css"
-     *         integrity="sha384-UHRtZLI+pbxtHCWp1t77Bi1L4ZtiqrqD80Kn4Z8NTSRyMA2Fd33n5dQ8lWUE00s/"
-     *         crossorigin="anonymous"&gt;
+     *         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css"
+     *         integrity="sha512-1ycn6IcaQQ40/MKBW2W4Rhis/DbILU74C1vSrLJxCq57o941Ym01SwNsOMqvEBFlcgUa6xLiPY/NS5R+E6ztJQ=="
+     *         crossorigin="anonymous"/&gt;
      * </pre>
      */
-    public static final Map<Level,String> FA5_LEVEL_ICON_CLASSES;
-
-
-    static
-    {
-      final var fa4LevelIconClassMap = new TreeMap<Level,String>(SORT_DESCENDING);
-      fa4LevelIconClassMap.put(ERROR, "fa fa-times");
-      fa4LevelIconClassMap.put(WARN, "fa fa-exclamation-triangle");
-      fa4LevelIconClassMap.put(INFO, "fa fa-info-circle");
-      fa4LevelIconClassMap.put(DEBUG, "fa fa-puzzle-piece");
-      fa4LevelIconClassMap.put(LOWEST, "fa fa-wrench");
-      FA4_LEVEL_ICON_CLASSES = unmodifiableMap(fa4LevelIconClassMap);
-
-      final var fa5LevelIconClassMap = new TreeMap<Level,String>(SORT_DESCENDING);
-      fa5LevelIconClassMap.put(ERROR, "fas fa-times");
-      fa5LevelIconClassMap.put(WARN, "fas fa-exclamation-triangle");
-      fa5LevelIconClassMap.put(INFO, "fas fa-info-circle");
-      fa5LevelIconClassMap.put(DEBUG, "fas fa-puzzle-piece");
-      fa5LevelIconClassMap.put(LOWEST, "fas fa-wrench");
-      FA5_LEVEL_ICON_CLASSES = unmodifiableMap(fa5LevelIconClassMap);
-    }
+    public static final Map<Level,String> FA5_LEVEL_ICON_CLASSES = ofEntries(
+        entry(ERROR, "fas fa-times"),
+        entry(WARN, "fas fa-exclamation-triangle"),
+        entry(INFO, "fas fa-info-circle"),
+        entry(DEBUG, "fas fa-puzzle-piece"),
+        entry(LOWEST, "fas fa-wrench")
+    );
 
 
     private final SortedMap<Level,String> levelIconMap;
