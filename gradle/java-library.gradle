@@ -74,7 +74,7 @@ tasks.withType(Jar).configureEach {
   }
 
   metaInf {
-    from files('LICENSE')
+    from rootProject.layout.projectDirectory.file('LICENSE')
   }
 }
 
