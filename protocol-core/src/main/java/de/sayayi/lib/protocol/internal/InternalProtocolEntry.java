@@ -107,8 +107,8 @@ interface InternalProtocolEntry<M> extends ProtocolEntry<M>, InternalProtocolQue
 
 
     /**
-     * Returns the effective visibility for this group, which may differ from the configured
-     * visibility based on the group's content and state.
+     * Returns the effective visibility for this group, which may differ from the configured visibility based on the
+     * group's content and state.
      *
      * @return  effective visibility, never {@code null}
      *
@@ -126,7 +126,7 @@ interface InternalProtocolEntry<M> extends ProtocolEntry<M>, InternalProtocolQue
      *
      * @return  list of visible entries, never {@code null}
      */
-    @Contract(pure = true, value = "_, _ -> new")
+    @Contract(pure = true)
     @NotNull List<ProtocolEntry<M>> getEntries0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher);
 
 

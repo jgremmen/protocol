@@ -313,7 +313,6 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
    *
    * @throws ProtocolException  if a group with the given {@code name} already exists
    */
-  @Contract(pure = true)
   void checkUniqueGroupName(String name)
   {
     if (name != null && !name.isEmpty())

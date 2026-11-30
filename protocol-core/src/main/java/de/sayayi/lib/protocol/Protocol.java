@@ -881,7 +881,7 @@ public interface Protocol<M> extends ProtocolQueryable
      *
      * @see #getMessage()
      */
-    @Contract(pure = true, value = "-> new")
+    @Contract(pure = true)
     @UnmodifiableView
     @NotNull Map<String,Object> getParameterValues();
   }
@@ -931,7 +931,7 @@ public interface Protocol<M> extends ProtocolQueryable
      *
      * @since 0.7.0
      */
-    @Contract(pure = true, value = "-> new")
+    @Contract(pure = true)
     @Unmodifiable
     @NotNull Set<String> getTagNames();
 

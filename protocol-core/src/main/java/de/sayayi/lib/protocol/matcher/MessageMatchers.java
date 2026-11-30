@@ -451,7 +451,7 @@ public final class MessageMatchers
    *
    * @return  matcher instance which checks for messages with level &gt;= {@code level}, never {@code null}
    */
-  @Contract(value = "_ -> new", pure = true)
+  @Contract(pure = true)
   public static @NotNull Junction is(@NotNull Level level) {
     return LevelMatcher.of(requireNonNull(level, "level must not be null"));
   }
