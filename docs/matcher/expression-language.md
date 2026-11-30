@@ -162,7 +162,9 @@ protocol.matches("level(critical) and tag(ops)");
 
 If the resolver returns `null` for a given name and the name also does not match any of the four built-in levels, the
 parser throws a `MessageMatcherParserException`. This makes typos in level names fail fast rather than silently
-matching nothing.
+matching nothing. A resolver may also throw an exception for unknown names (e.g. `MyLevel::valueOf` for an enum). The
+name is then still checked against the built-in levels, and if it does not match either, the resolver's exception is
+the cause of the `MessageMatcherParserException`.
 
 The first argument to the `MessageMatcherParser` constructor is an optional `ClassLoader` that the parser uses to
 resolve throwable class names in `throwable(qualified.ClassName)` expressions. Passing `null` uses the default class

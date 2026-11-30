@@ -11,8 +11,6 @@ import java.util.ServiceLoader;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
 
-import static java.lang.Thread.currentThread;
-
 
 /**
  * Abstract base class for HTML encoding strategies. Implementations delegate to a specific HTML escaping library
@@ -31,6 +29,10 @@ import static java.lang.Thread.currentThread;
  *     Commons Text, Unbescape and OWASP Java Encoder.
  *   </li>
  * </ol>
+ * Service providers are looked up with the context class loader of the thread calling {@link #getInstance()} first. The
+ * libraries are probed with the class loader of this class, as the bridges are linked against that class loader. The
+ * resolved encoder is cached and shared by all callers, regardless of their context class loader.
+ * <p>
  * To use a specific encoder regardless of the providers and libraries present, pass it to the formatter explicitly,
  * e.g. {@link HtmlProtocolFormatter#HtmlProtocolFormatter(HtmlEncoder)}.
  *
@@ -79,7 +81,8 @@ public abstract class HtmlEncoder
    *
    * @return  shared encoder instance, never {@code null}
    *
-   * @throws IllegalStateException  if neither a service provider nor a supported HTML encoding library is found
+   * @throws IllegalStateException  if neither a service provider nor a supported HTML encoding library is found, or if
+   *                                the bridge to a library found on the class path cannot be initialized
    */
   public static @NotNull HtmlEncoder getInstance()
   {
@@ -115,20 +118,43 @@ public abstract class HtmlEncoder
   @Contract(pure = true)
   private static HtmlEncoder probeForImplementations()
   {
-    final var classLoader = currentThread().getContextClassLoader();
+    // the bridges are linked against the class loader of this class, so the libraries must be visible to it
+    final var classLoader = HtmlEncoder.class.getClassLoader();
 
     for(final var encoderEntry: ENCODER_MAP.entrySet())
     {
       try {
         Class.forName(encoderEntry.getKey(), false, classLoader);
-        return (HtmlEncoder)Class
-            .forName(HtmlEncoder.class.getPackageName() + '.' + encoderEntry.getValue())
-            .getDeclaredConstructor()
-            .newInstance();
-      } catch(Exception ignored) {
+      } catch(ClassNotFoundException ex) {
+        continue;  // library not present
       }
+
+      return createBridge(encoderEntry.getKey(), encoderEntry.getValue());
     }
 
     return null;
+  }
+
+
+  /**
+   * Creates the bridge to a library found on the class path and verifies that it is linked correctly by encoding an
+   * empty string.
+   */
+  private static @NotNull HtmlEncoder createBridge(@NotNull String libraryClassName, @NotNull String bridgeClassName)
+  {
+    try {
+      final var encoder = (HtmlEncoder)Class
+          .forName(HtmlEncoder.class.getPackageName() + '.' + bridgeClassName)
+          .getDeclaredConstructor()
+          .newInstance();
+
+      //noinspection ResultOfMethodCallIgnored
+      encoder.encodeHtml("");
+
+      return encoder;
+    } catch(ReflectiveOperationException | LinkageError ex) {
+      throw new IllegalStateException("failed to initialize html encoder " + bridgeClassName + " for " +
+          libraryClassName, ex);
+    }
   }
 }

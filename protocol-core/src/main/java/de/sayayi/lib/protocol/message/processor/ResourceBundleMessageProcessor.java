@@ -21,6 +21,7 @@ import de.sayayi.lib.protocol.message.GenericMessageWithId;
 
 import org.jetbrains.annotations.NotNull;
 
+import java.util.MissingResourceException;
 import java.util.ResourceBundle;
 
 import static java.util.Objects.requireNonNull;
@@ -66,7 +67,7 @@ public final class ResourceBundleMessageProcessor implements MessageProcessor<St
 
     try {
       return new GenericMessageWithId<>(key, resourceBundle.getString(key));
-    } catch(Exception ex) {
+    } catch(MissingResourceException | ClassCastException ex) {
       throw new ProtocolException("cannot process resource with key '" + key + "'", ex);
     }
   }

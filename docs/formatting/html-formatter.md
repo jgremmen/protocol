@@ -57,10 +57,18 @@ The `HtmlEncoder.getInstance()` method resolves the active encoder on first use,
    module path and class path layout, so register at most one provider.
 2. A bridge to the first of the libraries listed above found on the classpath, probed in the order shown.
 
-If neither a provider nor a supported library is available, an `IllegalStateException` is thrown.
+If neither a provider nor a supported library is available, an `IllegalStateException` is thrown. The same exception
+is thrown if a library is found but its bridge cannot be initialized, e.g. because the library cannot be linked; the
+probing does not silently fall through to the next library in that case.
+
+Service providers are looked up with the context class loader of the thread that calls `getInstance()` first. The
+libraries are probed with the class loader of `HtmlEncoder` itself, because the bridges are linked against that class
+loader. In environments with several class loaders (application servers, plugin systems), the library must therefore
+be visible to the class loader that loaded `protocol-html`.
 
 The resolved instance is cached as a singleton protected by a `ReentrantLock`, making the initial resolution
-thread-safe. Subsequent calls to `getInstance()` return the cached encoder without locking overhead.
+thread-safe. Subsequent calls to `getInstance()` return the cached encoder without locking overhead, regardless of
+their context class loader.
 
 A custom `HtmlEncoder` implementation can be registered via `ServiceLoader` by placing a provider configuration file
 at `META-INF/services/de.sayayi.lib.protocol.formatter.html.HtmlEncoder` containing the fully qualified class name

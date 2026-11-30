@@ -114,7 +114,9 @@ public final class MessageMatcherParser
    *                       {@code null} to use the class loader of this module
    * @param levelResolver  function resolving custom level names used in {@code level(...)} and {@code between(...)}
    *                       expressions, or {@code null} to support the shared levels only. The function returns
-   *                       {@code null} for unknown level names.
+   *                       {@code null} for unknown level names. If it throws an exception instead, the name is still
+   *                       checked against the shared levels; if it does not match either, the exception is reported as
+   *                       the cause of the syntax error.
    */
   public MessageMatcherParser(ClassLoader classLoader, Function<String,Level> levelResolver) {
     parser = new Antlr4Parser(classLoader, levelResolver);
@@ -533,9 +535,13 @@ public final class MessageMatcherParser
           final var stringContext = ctx.string();
           final var name = stringContext != null ? stringContext.str : ctx.getChild(0).getText();
 
+          RuntimeException resolverException = null;
+
           try {
             ctx.lvl = levelResolver == null ? null : levelResolver.apply(name);
-          } catch(Exception ignored) {
+          } catch(RuntimeException ex) {
+            // the shared levels are checked before the failure is reported
+            resolverException = ex;
           }
 
           if (ctx.lvl == null)
@@ -547,9 +553,12 @@ public final class MessageMatcherParser
                 return;
               }
 
-            syntaxError("unknown level '" + name + "'")
-                .with(ctx)
-                .report();
+            final var syntaxError = syntaxError("unknown level '" + name + "'").with(ctx);
+
+            if (resolverException != null)
+              syntaxError.withCause(resolverException);
+
+            syntaxError.report();
           }
         }
       }
