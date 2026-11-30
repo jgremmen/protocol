@@ -35,3 +35,8 @@ protocol
     .with("0", 19.99);
 // formatted: "Price: $19.99" (US locale)
 ```
+
+Each formatter instance caches the parsed patterns of the 256 most recently used messages, so a frequently used
+message pattern is parsed only once. Messages built from dynamic content (e.g. `"File " + name + " not found"`) work as
+well, but each distinct text is a new pattern that must be parsed. Prefer constant patterns with parameters instead.
+The formatter is thread-safe and can be shared.

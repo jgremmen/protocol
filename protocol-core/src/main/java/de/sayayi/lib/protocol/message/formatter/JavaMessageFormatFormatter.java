@@ -20,14 +20,21 @@ import de.sayayi.lib.protocol.Protocol.GenericMessage;
 import org.jetbrains.annotations.NotNull;
 
 import java.text.MessageFormat;
+import java.util.LinkedHashMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Map.Entry;
 
 import static java.util.Objects.requireNonNull;
 
 
 /**
- * A {@link de.sayayi.lib.protocol.ProtocolFactory.MessageFormatter MessageFormatter} that formats
- * messages using {@link MessageFormat} with indexed parameters.
+ * A {@link de.sayayi.lib.protocol.ProtocolFactory.MessageFormatter MessageFormatter} that formats messages using
+ * {@link MessageFormat} with indexed parameters.
+ * <p>
+ * Parsed message patterns are kept in a cache which holds the {@value #CACHE_SIZE} most recently used patterns. This
+ * avoids parsing frequently used patterns over and over again, while message texts built from dynamic content cannot
+ * make the cache grow without limit.
  *
  * @author Jeroen Gremmen
  * @since 0.7.0
@@ -38,6 +45,16 @@ public final class JavaMessageFormatFormatter extends AbstractIndexedMessageForm
 {
   /** Default instance using the system default locale. */
   public static final JavaMessageFormatFormatter INSTANCE = new JavaMessageFormatFormatter(Locale.getDefault());
+
+  /** Maximum number of parsed message patterns kept in the cache. */
+  static final int CACHE_SIZE = 256;
+
+  private final Map<String,MessageFormat> cache = new LinkedHashMap<>(64, 0.75f, true) {
+    @Override
+    protected boolean removeEldestEntry(Entry<String,MessageFormat> eldest) {
+      return size() > CACHE_SIZE;
+    }
+  };
 
   private final Locale locale;
 
@@ -54,7 +71,29 @@ public final class JavaMessageFormatFormatter extends AbstractIndexedMessageForm
 
   /** {@inheritDoc} */
   @Override
-  protected @NotNull String formatMessage(@NotNull GenericMessage<String> message, @NotNull Object[] parameters) {
-    return new MessageFormat(message.getMessage(), locale).format(parameters);
+  protected @NotNull String formatMessage(@NotNull GenericMessage<String> message, @NotNull Object[] parameters)
+  {
+    final var pattern = message.getMessage();
+    MessageFormat messageFormat;
+
+    synchronized(cache) {
+      messageFormat = cache.computeIfAbsent(pattern, p -> new MessageFormat(p, locale));
+    }
+
+    // MessageFormat is not thread-safe; format with a private copy instead of the shared cached instance
+    return ((MessageFormat)messageFormat.clone()).format(parameters);
+  }
+
+
+  /**
+   * Returns the number of parsed message patterns currently held in the cache.
+   *
+   * @return  number of cached message patterns
+   */
+  int getCacheSize()
+  {
+    synchronized(cache) {
+      return cache.size();
+    }
   }
 }

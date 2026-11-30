@@ -71,6 +71,8 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
     }
   };
 
+  private static final char[] HEX_DIGITS = "0123456789abcdef".toCharArray();
+
   private final StringBuilder json = new StringBuilder();
   private final boolean prettyFormat;
 
@@ -407,35 +409,39 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
   {
     json.append('"');
 
-    for(var c: value.toCharArray())
-      json.append(string_escape(c));
+    for(int i = 0, n = value.length(); i < n; i++)
+      string_escape(value.charAt(i));
 
     json.append('"');
   }
 
 
-  @Contract(pure = true)
-  private @NotNull String string_escape(char c)
+  private void string_escape(char c)
   {
-    return switch(c) {
-      case '"' -> "\\\"";
-      case '\\' -> "\\\\";
-      case '\b' -> "\\b";
-      case '\f' -> "\\f";
-      case '\n' -> "\\n";
-      case '\r' -> "\\r";
-      case '\t' -> "\\t";
-      case '<' -> "\\u003c";
-      case '>' -> "\\u003e";
-      case '&' -> "\\u0026";
-      case '=' -> "\\u003d";
+    switch(c)
+    {
+      case '"' -> json.append("\\\"");
+      case '\\' -> json.append("\\\\");
+      case '\b' -> json.append("\\b");
+      case '\f' -> json.append("\\f");
+      case '\n' -> json.append("\\n");
+      case '\r' -> json.append("\\r");
+      case '\t' -> json.append("\\t");
 
-      default ->
+      default -> {
         // make sure we're producing us-ascii compatible output
-        c >= ' ' && c < '\u0080'
-            ? Character.toString(c)
-            : String.format("\\u%04x", (int)c);
-    };
+        if (c >= ' ' && c < '\u0080' && c != '<' && c != '>' && c != '&' && c != '=')
+          json.append(c);
+        else
+        {
+          json.append("\\u")
+              .append(HEX_DIGITS[c >> 12])
+              .append(HEX_DIGITS[(c >> 8) & 0xf])
+              .append(HEX_DIGITS[(c >> 4) & 0xf])
+              .append(HEX_DIGITS[c & 0xf]);
+        }
+      }
+    }
   }
 
 
