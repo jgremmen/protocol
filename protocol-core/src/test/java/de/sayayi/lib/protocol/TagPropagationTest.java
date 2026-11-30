@@ -35,10 +35,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * @author Jeroen Gremmen
  */
-public class TagPropagationTest
+@DisplayName("Tag propagation")
+class TagPropagationTest
 {
   @Test
-  public void testProtocolPropagation()
+  @DisplayName("A protocol propagation rule adds the target tag to all matching messages")
+  void protocolPropagation()
   {
     final var protocol = StringProtocolFactory
         .createPlainTextFactory()
@@ -56,7 +58,7 @@ public class TagPropagationTest
 
   @Test
   @DisplayName("Propagation rules are evaluated against the original tags and are not applied transitively")
-  public void testPropagationIsNotTransitive()
+  void propagationIsNotTransitive()
   {
     final var protocol = StringProtocolFactory
         .createPlainTextFactory()
@@ -72,7 +74,7 @@ public class TagPropagationTest
 
   @Test
   @DisplayName("Group and parent propagation rules both apply, each evaluated against the original tags")
-  public void testGroupAndParentPropagationAreIndependent()
+  void groupAndParentPropagationAreIndependent()
   {
     final var protocol = StringProtocolFactory.createPlainTextFactory().createProtocol();
     final var group = protocol.createGroup();

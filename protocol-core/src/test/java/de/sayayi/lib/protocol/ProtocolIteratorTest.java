@@ -48,10 +48,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * @author Jeroen Gremmen
  */
-public class ProtocolIteratorTest
+@DisplayName("Protocol iterator")
+class ProtocolIteratorTest
 {
   @Test
-  public void testDepth()
+  @DisplayName("Entries of nested groups report their depth, first/last position and message count")
+  void depthAndPosition()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var protocol = factory.createProtocol();
@@ -68,8 +70,6 @@ public class ProtocolIteratorTest
         .debug().message("d2,msg2");
 
     grp1.debug().message("d1,msg2");
-
-    System.out.println(protocol.toStringTree());
 
     final var iterator = protocol.iterator(is(LOWEST));
     GroupStartEntry<String> grpEntry;
@@ -129,7 +129,8 @@ public class ProtocolIteratorTest
 
 
   @Test
-  public void testGroupGroup()
+  @DisplayName("A FLATTEN_ON_SINGLE_ENTRY group with a single message is flattened into its parent")
+  void flattenOnSingleEntrySiblingGroup()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var protocol = factory.createProtocol();
@@ -171,7 +172,8 @@ public class ProtocolIteratorTest
 
 
   @Test
-  public void testNoMessages()
+  @DisplayName("A protocol without matching messages yields only protocol start and end")
+  void noMatchingMessages()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var protocol = factory.createProtocol().debug().message("msg");
@@ -183,7 +185,8 @@ public class ProtocolIteratorTest
 
 
   @Test
-  public void testSingleMessage()
+  @DisplayName("A single message is both the first and the last entry")
+  void singleMessage()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var protocol = factory.createProtocol().debug().message("msg #1");
@@ -210,7 +213,8 @@ public class ProtocolIteratorTest
 
 
   @Test
-  public void testMessagesOnly()
+  @DisplayName("Messages without groups are returned in order with depth 0")
+  void messagesOnly()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var protocol = factory.createProtocol();
@@ -264,7 +268,8 @@ public class ProtocolIteratorTest
 
 
   @Test
-  public void testBug1()
+  @DisplayName("A group shown with header always contains its single message")
+  void groupWithHeaderAndSingleMessage()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var protocol = factory.createProtocol().createGroup();
@@ -285,7 +290,7 @@ public class ProtocolIteratorTest
 
   @Test
   @DisplayName("Groups without header message are flattened into the parent group")
-  public void testGroupsWithoutHeaders()
+  void groupsWithoutHeaders()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var protocol = factory.createProtocol().createGroup()

@@ -15,47 +15,51 @@
  */
 package de.sayayi.lib.protocol.matcher;
 
-import de.sayayi.lib.protocol.ProtocolEntry.Message;
-import org.junit.jupiter.api.Test;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
-import static de.sayayi.lib.protocol.Level.Shared.HIGHEST;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import java.util.stream.Stream;
+
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasThrowable;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 
 /**
  * @author Jeroen Gremmen
  */
-@SuppressWarnings("unchecked")
+@DisplayName("Throwable matchers")
 class HasThrowableMatcherTest
 {
-  @Test
-  void testMatchesDefault()
+  static Stream<Arguments> matchers()
   {
-    final var message = (Message<Object>)mock(Message.class);
-    when(message.getThrowable()).thenReturn(new NullPointerException());
+    final var npe = new NullPointerException();
 
-    assertTrue(MessageMatchers.hasThrowable().matches(HIGHEST, message));
-
-    when(message.getThrowable()).thenReturn(null);
-
-    assertFalse(MessageMatchers.hasThrowable().matches(HIGHEST, message));
+    return Stream.of(
+        arguments("throwable", npe, hasThrowable(), true),
+        arguments("throwable", null, hasThrowable(), false),
+        arguments("throwable(RuntimeException)", npe, hasThrowable(RuntimeException.class), true),
+        arguments("throwable(NullPointerException)", npe, hasThrowable(NullPointerException.class), true),
+        arguments("throwable(IllegalStateException)", npe, hasThrowable(IllegalStateException.class), false),
+        arguments("throwable(RuntimeException)", null, hasThrowable(RuntimeException.class), false)
+    );
   }
 
-
-  @Test
-  void testMatchesTyped()
+  @ParameterizedTest(name = "{0} with throwable {1} -> {3}")
+  @MethodSource("matchers")
+  @DisplayName("The matcher accepts messages with a throwable of the requested type")
+  void matches(String description, Throwable throwable, MessageMatcher matcher, boolean expected)
   {
-    final var message = (Message<Object>)mock(Message.class);
-    when(message.getThrowable()).thenReturn(new NullPointerException());
+    final var protocol = StringProtocolFactory.createPlainTextFactory().createProtocol();
 
-    assertTrue(MessageMatchers.hasThrowable(RuntimeException.class).matches(HIGHEST, message));
-    assertTrue(MessageMatchers.hasThrowable(NullPointerException.class).matches(HIGHEST, message));
+    if (throwable == null)
+      protocol.error().message("message");
+    else
+      protocol.error(throwable).message("message");
 
-    when(message.getThrowable()).thenReturn(null);
-
-    assertFalse(MessageMatchers.hasThrowable(RuntimeException.class).matches(HIGHEST, message));
+    assertEquals(expected, protocol.matches(matcher));
   }
 }

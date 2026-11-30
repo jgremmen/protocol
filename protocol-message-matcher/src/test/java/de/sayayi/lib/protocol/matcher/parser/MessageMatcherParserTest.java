@@ -59,7 +59,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("any / none")
   @SuppressWarnings("unchecked")
-  void testBooleanAtom()
+  void booleanAtom()
   {
     var matcher = PARSER.parseMessageMatcher("any");
 
@@ -78,7 +78,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("tag(...)")
   @SuppressWarnings("unchecked")
-  void testTagAtom()
+  void tagAtom()
   {
     // tag(default) = any()
     var matcher = PARSER.parseMessageMatcher("tag('default')");
@@ -106,7 +106,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("any-of(...)")
   @SuppressWarnings("unchecked")
-  void testAnyOfAtom()
+  void anyOfAtom()
   {
     // any-of(default,default) = any()
     var matcher = PARSER.parseMessageMatcher("any-of('default', default)");
@@ -137,7 +137,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("all-of(...)")
   @SuppressWarnings("unchecked")
-  void testAllOfAtom()
+  void allOfAtom()
   {
     // all-of(default,default) = any()
     var matcher = PARSER.parseMessageMatcher("all-of('default', default)");
@@ -168,7 +168,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("none-of(...)")
   @SuppressWarnings("unchecked")
-  void testNoneOfAtom()
+  void noneOfAtom()
   {
     // none-of(default,default) = none()
     var matcher = PARSER.parseMessageMatcher("none-of('default', default)");
@@ -199,7 +199,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("in-root")
   @SuppressWarnings("unchecked")
-  void testInRootAtom()
+  void inRootAtom()
   {
     var matcher = PARSER.parseMessageMatcher("in-root");
 
@@ -222,7 +222,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("in-group")
   @SuppressWarnings("unchecked")
-  void testInGroupAtom()
+  void inGroupAtom()
   {
     final var matcher = PARSER.parseMessageMatcher("in-group");
 
@@ -243,7 +243,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("in-group(...)")
   @SuppressWarnings("unchecked")
-  void testInGroupNameAtom()
+  void inGroupNameAtom()
   {
     final var matcher = PARSER.parseMessageMatcher("in-group('mygroup')");
 
@@ -270,7 +270,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("in-group-regex(...)")
   @SuppressWarnings("unchecked")
-  void testInGroupRegexAtom()
+  void inGroupRegexAtom()
   {
     final var matcher = PARSER.parseMessageMatcher("in-group-regex('my\\x2e*')");
 
@@ -298,7 +298,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("message(...)")
   @SuppressWarnings("unchecked")
-  void testMessageAtom()
+  void messageAtom()
   {
     assertSame(none(), PARSER.parseMessageMatcher("message('')"));
 
@@ -319,7 +319,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("level(...)")
   @SuppressWarnings("unchecked")
-  void testLevelAtom()
+  void levelAtom()
   {
     final var parser = new MessageMatcherParser(null, l -> "trace".equalsIgnoreCase(l) ? TRACE : null);
 
@@ -361,7 +361,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("throwable")
   @SuppressWarnings("unchecked")
-  void testThrowableAtom()
+  void throwableAtom()
   {
     var matcher = PARSER.parseMessageMatcher("throwable");
 
@@ -396,7 +396,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("has-param(...)")
   @SuppressWarnings("unchecked")
-  void testHasParamAtom()
+  void hasParamAtom()
   {
     final var message = (Message<Object>)mock(Message.class);
     when(message.getParameterValues()).thenReturn(unmodifiableMap(new HashMap<String, Object>()
@@ -416,7 +416,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("has-param-value(...)")
   @SuppressWarnings("unchecked")
-  void testHasParamValueAtom()
+  void hasParamValueAtom()
   {
     final var message = (Message<Object>)mock(Message.class);
     when(message.getParameterValues()).thenReturn(unmodifiableMap(new HashMap<String, Object>()
@@ -436,7 +436,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("... and ...")
   @SuppressWarnings("unchecked")
-  void testCompoundAnd()
+  void compoundAnd()
   {
     var matcher = PARSER.parseMessageMatcher("throwable and error and message('ID')");
 
@@ -460,7 +460,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("... or ...")
   @SuppressWarnings("unchecked")
-  void testCompoundOr()
+  void compoundOr()
   {
     var matcher = PARSER.parseMessageMatcher("throwable or error or message('ID')");
 
@@ -489,7 +489,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @Test
   @DisplayName("not(...)")
   @SuppressWarnings("unchecked")
-  void testCompoundNot()
+  void compoundNot()
   {
     var matcher = PARSER.parseMessageMatcher("not(throwable)");
 
@@ -512,7 +512,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
 
   @Test
   @DisplayName("Lexer error")
-  void testLexerError()
+  void lexerError()
   {
     var ex = assertThrowsExactly(MessageMatcherParserException.class,
         () -> PARSER.parseMessageMatcher("all-of%("));
@@ -522,7 +522,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
 
   @Test
   @DisplayName("Parser error")
-  void testParserError()
+  void parserError()
   {
     var ex = assertThrowsExactly(MessageMatcherParserException.class,
         () -> PARSER.parseMessageMatcher(""));

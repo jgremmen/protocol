@@ -16,6 +16,7 @@
 package de.sayayi.lib.protocol;
 
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static de.sayayi.lib.protocol.Level.Shared.ERROR;
@@ -34,10 +35,12 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 /**
  * @author Jeroen Gremmen
  */
-public class GroupLevelLimitTest
+@DisplayName("Group level limit")
+class GroupLevelLimitTest
 {
   @Test
-  public void testLevelLimit1()
+  @DisplayName("Messages more severe than the group level limit are reported with the limit level")
+  void levelLimitCapsMessageLevels()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var gp = factory.createProtocol().createGroup();
@@ -63,7 +66,8 @@ public class GroupLevelLimitTest
 
 
   @Test
-  public void testLevelLimitPropagation()
+  @DisplayName("The lowest level limit of all enclosing groups applies to a message")
+  void levelLimitOfParentGroupApplies()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var p = factory.createProtocol();

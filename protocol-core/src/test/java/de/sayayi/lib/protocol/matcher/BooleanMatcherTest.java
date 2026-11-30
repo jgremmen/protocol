@@ -15,11 +15,12 @@
  */
 package de.sayayi.lib.protocol.matcher;
 
-import de.sayayi.lib.protocol.ProtocolEntry.Message;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
-import org.mockito.Mockito;
 
-import static de.sayayi.lib.protocol.Level.Shared.HIGHEST;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.any;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.none;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -27,15 +28,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * @author Jeroen Gremmen
  */
-@SuppressWarnings("unchecked")
+@DisplayName("Boolean matchers")
 class BooleanMatcherTest
 {
   @Test
-  void testMatches()
+  @DisplayName("any() matches every message and none() matches no message")
+  void anyAndNone()
   {
-    final var message = (Message<Object>)Mockito.mock(Message.class);
+    final var protocol = StringProtocolFactory.createPlainTextFactory().createProtocol();
+    protocol.debug().message("message");
 
-    assertTrue(MessageMatchers.any().matches(HIGHEST, message));
-    assertFalse(MessageMatchers.none().matches(HIGHEST, message));
+    assertTrue(protocol.matches(any()));
+    assertFalse(protocol.matches(none()));
   }
 }

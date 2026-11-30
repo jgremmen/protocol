@@ -17,6 +17,7 @@ package de.sayayi.lib.protocol.internal;
 
 import de.sayayi.lib.protocol.message.GenericMessageWithId;
 import de.sayayi.lib.protocol.util.ParameterMap;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import org.jetbrains.annotations.NotNull;
@@ -29,10 +30,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * @author Jeroen Gremmen
  */
-public class AbstractGenericMessageTest
+@DisplayName("Abstract generic message")
+class AbstractGenericMessageTest
 {
   @Test
-  public void testParentParameters()
+  @DisplayName("Parameters of the parent parameter map are visible in the message")
+  void parentParameters()
   {
     final var parameters = new ParameterMap();
     parameters.put("key", "value123");
@@ -45,7 +48,8 @@ public class AbstractGenericMessageTest
 
   @Test
   @SuppressWarnings("DataFlowIssue")
-  public void testParametersNotModifyable()
+  @DisplayName("The parameter values of a message cannot be modified")
+  void parametersNotModifiable()
   {
     final var parameters = new ParameterMap();
     parameters.put("key", "value123");
@@ -56,13 +60,16 @@ public class AbstractGenericMessageTest
 
 
   @Test
-  public void testTime()
+  @DisplayName("The creation time of a message is not in the future")
+  void creationTime()
   {
     final var message = new TestMessage("msg", null);
     assertTrue(System.currentTimeMillis() >= message.getTimeMillis());
   }
 
 
+  
+  
   static final class TestMessage extends AbstractGenericMessage<String>
   {
     TestMessage(@NotNull String message, ParameterMap parentParameterMap) {

@@ -37,7 +37,7 @@ class TagSelectorParserTest extends AbstractMatcherParserTest
 
   @Test
   @DisplayName("any / none")
-  void testBooleanAtom()
+  void booleanAtom()
   {
     assertTrue(PARSER
         .parseTagSelector("any")
@@ -50,7 +50,7 @@ class TagSelectorParserTest extends AbstractMatcherParserTest
 
   @Test
   @DisplayName("tag(...)")
-  void testTagAtom()
+  void tagAtom()
   {
     assertTrue(PARSER
         .parseTagSelector("default")
@@ -68,7 +68,7 @@ class TagSelectorParserTest extends AbstractMatcherParserTest
 
   @Test
   @DisplayName("any-of(...)")
-  void testAnyOfAtom()
+  void anyOfAtom()
   {
     assertTrue(PARSER
         .parseTagSelector("any-of('default', default)")
@@ -86,7 +86,7 @@ class TagSelectorParserTest extends AbstractMatcherParserTest
 
   @Test
   @DisplayName("all-of(...)")
-  void testAllOfAtom()
+  void allOfAtom()
   {
     assertTrue(PARSER
         .parseTagSelector("all-of('default', default)")
@@ -108,7 +108,7 @@ class TagSelectorParserTest extends AbstractMatcherParserTest
 
   @Test
   @DisplayName("none-of(...)")
-  void testNoneOfAtom()
+  void noneOfAtom()
   {
     assertFalse(PARSER
         .parseTagSelector("none-of('default', default)")
@@ -130,7 +130,7 @@ class TagSelectorParserTest extends AbstractMatcherParserTest
 
   @Test
   @DisplayName("... and ...")
-  void testCompoundAnd()
+  void compoundAnd()
   {
     var matcher = PARSER.parseTagSelector("system and not(ticket)");
 
@@ -142,7 +142,7 @@ class TagSelectorParserTest extends AbstractMatcherParserTest
 
   @Test
   @DisplayName("... or ...")
-  void testCompoundOr()
+  void compoundOr()
   {
     var matcher = PARSER.parseTagSelector("system or not(test-ticket)");
 

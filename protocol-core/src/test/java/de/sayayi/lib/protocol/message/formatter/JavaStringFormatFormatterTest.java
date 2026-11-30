@@ -16,6 +16,7 @@
 package de.sayayi.lib.protocol.message.formatter;
 
 import de.sayayi.lib.protocol.Protocol.GenericMessage;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
@@ -31,10 +32,12 @@ import static org.mockito.Mockito.when;
  * @author Jeroen Gremmen
  * @since 0.7.0
  */
-public class JavaStringFormatFormatterTest
+@DisplayName("Java String.format() formatter")
+class JavaStringFormatFormatterTest
 {
   @Test
-  public void testFormatMessageSimple()
+  @DisplayName("A message with one indexed parameter is formatted from an array or from named parameters")
+  void indexedParameter()
   {
     final var formatter = new JavaStringFormatFormatter(ROOT);
 
@@ -51,7 +54,8 @@ public class JavaStringFormatFormatterTest
 
 
   @Test
-  public void testFormatMessageComplex()
+  @DisplayName("Format specifiers are applied and non-numeric parameter names are ignored")
+  void formatSpecifiers()
   {
     final var formatter = new JavaStringFormatFormatter(ROOT);
 

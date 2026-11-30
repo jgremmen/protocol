@@ -39,11 +39,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
  * @author Jeroen Gremmen
  */
 @DisplayName("Protocol")
-public class ProtocolTest
+class ProtocolTest
 {
   @Test
   @DisplayName("Messages, groups, tags, throwables and parameters are stored as built")
-  public void testBasics()
+  void basics()
   {
     final var factory = new StringProtocolFactory(ToStringMessageFormatter.IDENTITY);
     final var protocol = factory.createProtocol();
@@ -83,7 +83,7 @@ public class ProtocolTest
 
   @Test
   @DisplayName("Reusing a message builder does not change the tags of previously added messages")
-  public void testMessageBuilderReuseKeepsTags()
+  void messageBuilderReuseKeepsTags()
   {
     final var protocol = StringProtocolFactory.createPlainTextFactory().createProtocol();
     final var builder = protocol.info().forTag("a");

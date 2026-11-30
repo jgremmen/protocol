@@ -49,7 +49,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 /**
  * @author Jeroen Gremmen
- * @version 1.6.1
+ * @since 1.6.1
  */
 @DisplayName("Json protocol formatter")
 class JsonProtocolFormatterTest
@@ -199,7 +199,7 @@ class JsonProtocolFormatterTest
 
 
     @Override
-    protected void decorateMessageEntries(@NotNull MessageEntry<String> message, @NotNull Map<String, Object> messageEntries)
+    protected void decorateMessageEntries(@NotNull MessageEntry<String> message, @NotNull Map<String,Object> messageEntries)
     {
       super.decorateMessageEntries(message, messageEntries);
 
@@ -209,7 +209,7 @@ class JsonProtocolFormatterTest
 
 
     @Override
-    protected void decorateGroupEntries(@NotNull GroupStartEntry<String> group, @NotNull Map<String, Object> groupEntries)
+    protected void decorateGroupEntries(@NotNull GroupStartEntry<String> group, @NotNull Map<String,Object> groupEntries)
     {
       super.decorateGroupEntries(group, groupEntries);
 

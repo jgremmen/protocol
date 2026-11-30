@@ -53,10 +53,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 /**
  * @author Jeroen Gremmen
  */
-public class ProtocolGroupTest
+@DisplayName("Protocol group")
+class ProtocolGroupTest
 {
   @Test
-  public void testIsHeaderVisible()
+  @DisplayName("The group header is visible depending on visibility, header message and matching entries")
+  void headerVisibility()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var gp = factory.createProtocol().createGroup();
@@ -114,7 +116,8 @@ public class ProtocolGroupTest
 
 
   @Test
-  public void testHasVisualEntry()
+  @DisplayName("The visible entry count depends on visibility, header message and number of entries")
+  void visibleEntryCount()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var gp = factory.createProtocol().createGroup();
@@ -151,7 +154,8 @@ public class ProtocolGroupTest
 
 
   @Test
-  public void testEffectiveVisibility()
+  @DisplayName("Without a header message, visibilities that show the header fall back to FLATTEN or HIDDEN")
+  void effectiveVisibility()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var gp = factory.createProtocol().createGroup();
@@ -177,7 +181,8 @@ public class ProtocolGroupTest
 
 
   @Test
-  public void testForGroupWithName()
+  @DisplayName("A nested group can be found by its name from the root protocol")
+  void groupByName()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var protocol = factory.createProtocol();
@@ -194,7 +199,8 @@ public class ProtocolGroupTest
 
 
   @Test
-  public void testFindGroupByRegex()
+  @DisplayName("forEachGroupByRegex() visits all groups whose name matches the regular expression")
+  void groupsByRegex()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var protocol = factory.createProtocol();
@@ -215,7 +221,8 @@ public class ProtocolGroupTest
 
 
   @Test
-  public void testSetVisibiityNull()
+  @DisplayName("A null visibility is rejected")
+  void visibilityNull()
   {
     assertThrows(NullPointerException.class, () -> {
       //noinspection ConstantConditions
@@ -225,7 +232,8 @@ public class ProtocolGroupTest
 
 
   @Test
-  public void testLevelLimitNull()
+  @DisplayName("A null level limit is rejected")
+  void levelLimitNull()
   {
     assertThrows(NullPointerException.class, () -> {
       //noinspection ConstantConditions
@@ -236,7 +244,7 @@ public class ProtocolGroupTest
 
   @Test
   @DisplayName("A group name must be unique in the whole protocol structure, including sibling subtrees")
-  public void testDuplicateGroupName()
+  void duplicateGroupName()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var protocol = factory.createProtocol();
@@ -257,7 +265,7 @@ public class ProtocolGroupTest
 
   @Test
   @DisplayName("Formatting a protocol or its group reports the group depth and renders the same tree")
-  public void testProtocolGroupFormatter()
+  void protocolGroupFormatter()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var protocol = factory.createProtocol();
@@ -301,7 +309,8 @@ public class ProtocolGroupTest
 
 
   @Test
-  public void testGroupMessageOnly()
+  @DisplayName("A group with only a header shown always yields its header as a single message")
+  void groupMessageOnly()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var protocol = factory.createProtocol();
@@ -321,7 +330,8 @@ public class ProtocolGroupTest
 
 
   @Test
-  public void testFlattenOnSingleEntry1()
+  @DisplayName("A FLATTEN_ON_SINGLE_ENTRY group is flattened with one message and shown with two")
+  void flattenOnSingleMessage()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var protocol = factory.createProtocol();
@@ -355,7 +365,8 @@ public class ProtocolGroupTest
 
 
   @Test
-  public void testFlattenOnSingleEntry2()
+  @DisplayName("A FLATTEN_ON_SINGLE_ENTRY group with a message and a header-only subgroup is shown")
+  void flattenOnSingleEntryWithSubgroup()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
     final var protocol = factory.createProtocol();

@@ -19,6 +19,7 @@ import de.sayayi.lib.protocol.exception.ProtocolException;
 import de.sayayi.lib.protocol.factory.GenericProtocolFactory;
 import de.sayayi.lib.protocol.message.formatter.ToStringMessageFormatter;
 import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import java.util.Properties;
@@ -30,13 +31,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 /**
  * @author Jeroen Gremmen
  */
-public class PropertiesMessageProcessorTest
+@DisplayName("Properties message processor")
+class PropertiesMessageProcessorTest
 {
   private static PropertiesMessageProcessor messageProcessor;
 
 
   @BeforeAll
-  public static void init()
+  static void init()
   {
     final var messageMap = new Properties();
     messageMap.setProperty("001", "Message 1");
@@ -48,7 +50,8 @@ public class PropertiesMessageProcessorTest
 
 
   @Test
-  public void testProcessor()
+  @DisplayName("Message codes are resolved to the property value and keep the code as id")
+  void knownMessages()
   {
     final var factory = new GenericProtocolFactory<>(messageProcessor, ToStringMessageFormatter.IDENTITY);
     final var protocol = factory.createProtocol();
@@ -60,7 +63,8 @@ public class PropertiesMessageProcessorTest
 
 
   @Test
-  public void testUnknownMessage()
+  @DisplayName("An unknown message code throws a ProtocolException")
+  void unknownMessage()
   {
     final var factory = new GenericProtocolFactory<>(messageProcessor, ToStringMessageFormatter.IDENTITY);
     final var protocol = factory.createProtocol();

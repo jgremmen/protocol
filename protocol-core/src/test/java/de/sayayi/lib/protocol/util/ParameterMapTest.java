@@ -39,10 +39,12 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 /**
  * @author Jeroen Gremmen
  */
-public class ParameterMapTest
+@DisplayName("ParameterMap")
+class ParameterMapTest
 {
   @Test
-  public void testPutNoParent()
+  @DisplayName("Adding distinct parameters to a map without parent increases its size")
+  void putWithoutParent()
   {
     final var map = new ParameterMap();
 
@@ -56,7 +58,8 @@ public class ParameterMapTest
 
 
   @Test
-  public void testGetNoParent()
+  @DisplayName("Parameter values can be looked up in a map without parent")
+  void getWithoutParent()
   {
     final var map = new ParameterMap();
 
@@ -71,7 +74,8 @@ public class ParameterMapTest
 
 
   @Test
-  public void testReplaceNoParent()
+  @DisplayName("Putting an existing parameter replaces its value without changing the size")
+  void replaceWithoutParent()
   {
     final var map = new ParameterMap();
 
@@ -87,7 +91,8 @@ public class ParameterMapTest
 
 
   @Test
-  public void testHasNoParent()
+  @DisplayName("has() tells whether a parameter exists in a map without parent")
+  void hasWithoutParent()
   {
     final var map = new ParameterMap();
 
@@ -104,7 +109,8 @@ public class ParameterMapTest
 
 
   @Test
-  public void testPutWithParent()
+  @DisplayName("Iterating a map merges its parameters with those of its parents in key order")
+  void iterateWithParents()
   {
     final var map0 = new ParameterMap();
 
@@ -138,7 +144,7 @@ public class ParameterMapTest
 
   @Test
   @DisplayName("The unmodifiable map shows the merged parameters of the map and its parent")
-  public void testUnmodifyableMap()
+  void unmodifyableMap()
   {
     final var map1 = new ParameterMap();
 
@@ -181,7 +187,7 @@ public class ParameterMapTest
   @ParameterizedTest(name = "{0}")
   @MethodSource("concurrentModifications")
   @DisplayName("Iterating the map fails fast after a modification made during the iteration")
-  void testIteratorFailsFast(String description, BiConsumer<ParameterMap,ParameterMap> modification)
+  void iteratorFailsFast(String description, BiConsumer<ParameterMap,ParameterMap> modification)
   {
     final var parent = new ParameterMap();
     parent.put("a", 1);

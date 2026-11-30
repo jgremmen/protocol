@@ -15,8 +15,16 @@
  */
 package de.sayayi.lib.protocol.matcher;
 
-import de.sayayi.lib.protocol.ProtocolEntry.Message;
+import de.sayayi.lib.protocol.Level;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+import java.util.List;
+import java.util.stream.Stream;
 
 import static de.sayayi.lib.protocol.Level.Shared.DEBUG;
 import static de.sayayi.lib.protocol.Level.Shared.ERROR;
@@ -25,110 +33,49 @@ import static de.sayayi.lib.protocol.Level.Shared.INFO;
 import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
 import static de.sayayi.lib.protocol.Level.Shared.WARN;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.is;
-import static de.sayayi.lib.protocol.matcher.MessageMatchers.isDebug;
-import static de.sayayi.lib.protocol.matcher.MessageMatchers.isError;
-import static de.sayayi.lib.protocol.matcher.MessageMatchers.isInfo;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.isWarn;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 
 /**
  * @author Jeroen Gremmen
  */
-@SuppressWarnings("unchecked")
+@DisplayName("Level matchers")
 class LevelMatcherTest
 {
-  @Test
-  void testLevelLowest()
-  {
-    final var message = (Message<Object>)mock(Message.class);
-    when(message.getLevel()).thenReturn(LOWEST);
+  private static final List<Level> LEVELS = List.of(LOWEST, DEBUG, INFO, WARN, ERROR, HIGHEST);
 
-    assertTrue(is(LOWEST).matches(HIGHEST, message));
-    assertFalse(isDebug().matches(HIGHEST, message));
-    assertFalse(isInfo().matches(HIGHEST, message));
-    assertFalse(isWarn().matches(HIGHEST, message));
-    assertFalse(isError().matches(HIGHEST, message));
-    assertFalse(is(HIGHEST).matches(HIGHEST, message));
+
+  static Stream<Arguments> levels()
+  {
+    return LEVELS.stream().flatMap(messageLevel -> LEVELS.stream().map(matcherLevel ->
+        arguments(messageLevel, matcherLevel, messageLevel.severity() >= matcherLevel.severity())));
+  }
+
+  @ParameterizedTest(name = "message level {0}, is({1}) -> {2}")
+  @MethodSource("levels")
+  @DisplayName("is(level) matches messages with the same or a more severe level")
+  void levelMatches(Level messageLevel, Level matcherLevel, boolean expected)
+  {
+    final var protocol = StringProtocolFactory.createPlainTextFactory().createProtocol();
+    protocol.add(messageLevel).message("message");
+
+    assertEquals(expected, protocol.matches(is(matcherLevel)));
   }
 
 
   @Test
-  void testLevelDebug()
+  @DisplayName("The message level is capped by the level limit of its group")
+  void levelCappedByLevelLimit()
   {
-    final var message = (Message<Object>)mock(Message.class);
-    when(message.getLevel()).thenReturn(DEBUG);
+    final var protocol = StringProtocolFactory.createPlainTextFactory().createProtocol();
+    final var group = protocol.createGroup().setLevelLimit(INFO);
+    group.error().message("message");
 
-    assertTrue(is(LOWEST).matches(HIGHEST, message));
-    assertTrue(isDebug().matches(HIGHEST, message));
-    assertFalse(isInfo().matches(HIGHEST, message));
-    assertFalse(isWarn().matches(HIGHEST, message));
-    assertFalse(isError().matches(HIGHEST, message));
-    assertFalse(is(HIGHEST).matches(HIGHEST, message));
-  }
-
-
-  @Test
-  void testLevelInfo()
-  {
-    final var message = (Message<Object>)mock(Message.class);
-    when(message.getLevel()).thenReturn(INFO);
-
-    assertTrue(is(LOWEST).matches(HIGHEST, message));
-    assertTrue(isDebug().matches(HIGHEST, message));
-    assertTrue(isInfo().matches(HIGHEST, message));
-    assertFalse(isWarn().matches(HIGHEST, message));
-    assertFalse(isError().matches(HIGHEST, message));
-    assertFalse(is(HIGHEST).matches(HIGHEST, message));
-  }
-
-
-  @Test
-  void testLevelWarn()
-  {
-    final var message = (Message<Object>)mock(Message.class);
-    when(message.getLevel()).thenReturn(WARN);
-
-    assertTrue(is(LOWEST).matches(HIGHEST, message));
-    assertTrue(isDebug().matches(HIGHEST, message));
-    assertTrue(isInfo().matches(HIGHEST, message));
-    assertTrue(isWarn().matches(HIGHEST, message));
-    assertFalse(isError().matches(HIGHEST, message));
-    assertFalse(is(HIGHEST).matches(HIGHEST, message));
-  }
-
-
-  @Test
-  void testLevelError()
-  {
-    final var message = (Message<Object>)mock(Message.class);
-    when(message.getLevel()).thenReturn(ERROR);
-
-    assertTrue(is(LOWEST).matches(HIGHEST, message));
-    assertTrue(isDebug().matches(HIGHEST, message));
-    assertTrue(isInfo().matches(HIGHEST, message));
-    assertTrue(isWarn().matches(HIGHEST, message));
-    assertTrue(isError().matches(HIGHEST, message));
-    assertFalse(is(HIGHEST).matches(HIGHEST, message));
-
-    assertFalse(isWarn().matches(INFO, message));
-  }
-
-
-  @Test
-  void testLevelHighest()
-  {
-    final var message = (Message<Object>)mock(Message.class);
-    when(message.getLevel()).thenReturn(HIGHEST);
-
-    assertTrue(is(LOWEST).matches(HIGHEST, message));
-    assertTrue(isDebug().matches(HIGHEST, message));
-    assertTrue(isInfo().matches(HIGHEST, message));
-    assertTrue(isWarn().matches(HIGHEST, message));
-    assertTrue(isError().matches(HIGHEST, message));
-    assertTrue(is(HIGHEST).matches(HIGHEST, message));
+    assertTrue(protocol.matches(is(INFO)));
+    assertFalse(protocol.matches(isWarn()));
   }
 }

@@ -19,6 +19,7 @@ import de.sayayi.lib.protocol.ProtocolIterator.MessageEntry;
 import de.sayayi.lib.protocol.factory.GenericProtocolFactory;
 import de.sayayi.lib.protocol.message.GenericMessageWithId;
 import de.sayayi.lib.protocol.message.formatter.ToStringMessageFormatter;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
@@ -29,10 +30,12 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 /**
  * @author Jeroen Gremmen
  */
-public class ProtocolFactoryTest
+@DisplayName("Protocol factory")
+class ProtocolFactoryTest
 {
   @Test
-  public void testProcessMessage()
+  @DisplayName("Messages are processed by the factory's message processor")
+  void processMessage()
   {
     final var factory = new GenericProtocolFactory<>(message -> new GenericMessageWithId<>(message + "(ok)"),
         ToStringMessageFormatter.IDENTITY);
