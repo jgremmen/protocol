@@ -173,6 +173,13 @@ abstract class AbstractParameterBuilder
 
   /** {@inheritDoc} */
   @Override
+  public @NotNull ProtocolGroup<M> createGroup(String name) {
+    return protocol.createGroup(name);
+  }
+
+
+  /** {@inheritDoc} */
+  @Override
   public @NotNull Iterator<ProtocolGroup<M>> groupIterator() {
     return protocol.groupIterator();
   }

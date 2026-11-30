@@ -316,10 +316,7 @@ final class ProtocolGroupImpl<M>
       this.name = null;
     else if (!name.equals(this.name))
     {
-      getRootProtocol().getGroupByName(name).ifPresent(group -> {
-        throw new ProtocolException("group name '" + name + "' must be unique");
-      });
-
+      checkUniqueGroupName(name);
       this.name = name;
     }
 

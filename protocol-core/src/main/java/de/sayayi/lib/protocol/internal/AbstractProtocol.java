@@ -29,6 +29,7 @@ import de.sayayi.lib.protocol.ProtocolIterator.MessageEntry;
 import de.sayayi.lib.protocol.ProtocolIterator.ProtocolEnd;
 import de.sayayi.lib.protocol.ProtocolIterator.ProtocolStart;
 import de.sayayi.lib.protocol.TagSelector;
+import de.sayayi.lib.protocol.exception.ProtocolException;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 import de.sayayi.lib.protocol.util.ParameterMap;
 
@@ -278,6 +279,44 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
     entries.add(group);
 
     return group;
+  }
+
+
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The uniqueness of {@code name} is checked before the group is created, so if the name is not unique, no group is
+   * added to this protocol.
+   */
+  @Override
+  public @NotNull ProtocolGroup<M> createGroup(String name)
+  {
+    checkUniqueGroupName(name);
+
+    return createGroup().setName(name);
+  }
+
+
+  /**
+   * Checks that no group in the protocol structure this protocol belongs to has the given {@code name}. A {@code null}
+   * or empty name is always accepted, as it removes the group name.
+   *
+   * @param name  group name to check, or {@code null}
+   *
+   * @throws ProtocolException  if a group with the given {@code name} already exists
+   */
+  @Contract(pure = true)
+  void checkUniqueGroupName(String name)
+  {
+    if (name != null && !name.isEmpty())
+    {
+      Protocol<M> rootProtocol = this;
+      for(Protocol<M> parent; (parent = rootProtocol.getParent()) != null;)
+        rootProtocol = parent;
+
+      if (rootProtocol.getGroupByName(name).isPresent())
+        throw new ProtocolException("group name '" + name + "' must be unique");
+    }
   }
 
 

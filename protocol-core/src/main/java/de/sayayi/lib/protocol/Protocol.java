@@ -19,6 +19,7 @@ import de.sayayi.lib.protocol.Level.Shared;
 import de.sayayi.lib.protocol.ProtocolFactory.MessageProcessor;
 import de.sayayi.lib.protocol.ProtocolFormatter.ConfiguredProtocolFormatter;
 import de.sayayi.lib.protocol.ProtocolIterator.DepthEntry;
+import de.sayayi.lib.protocol.exception.ProtocolException;
 import de.sayayi.lib.protocol.formatter.TechnicalProtocolFormatter;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
@@ -425,10 +426,14 @@ public interface Protocol<M> extends ProtocolQueryable
 
   /**
    * Create a new protocol group with the given {@code name}.
+   * <p>
+   * If {@code name} is not unique across the protocol structure, no group is created.
    *
    * @param name  protocol group name or {@code null}
    *
    * @return  new protocol group, never {@code null}
+   *
+   * @throws ProtocolException  if the group name is not unique across the protocol structure
    *
    * @see ProtocolGroup#setName(String)
    */
