@@ -113,10 +113,16 @@ public interface ProtocolGroup<M> extends Protocol<M>
   /**
    * Sets a group header message and initiates a parameter builder which allows configuring parameter values for the
    * message.
+   * <p>
+   * The {@code message} parameter is converted into an internal representation using the message processor assigned to
+   * the protocol factory. If the message processor cannot resolve the message, the exception is propagated and the
+   * current group header message is left unchanged.
    *
-   * @param message  message text
+   * @param message  message text, resource key or any other message identifier, not {@code null}
    *
    * @return  parameter builder instance
+   *
+   * @throws ProtocolException  if the message processor cannot resolve {@code message}
    *
    * @see #removeGroupMessage()
    */
@@ -394,7 +400,11 @@ public interface ProtocolGroup<M> extends Protocol<M>
     @NotNull ProtocolMessageBuilder<M> withThrowable(@NotNull Throwable throwable);
 
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     *
+     * @throws ProtocolException  {@inheritDoc}
+     */
     @Override
     @Contract("_ -> new")
     @NotNull MessageParameterBuilder<M> message(@NotNull String message);

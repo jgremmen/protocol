@@ -669,24 +669,26 @@ public interface Protocol<M> extends ProtocolQueryable
     /**
      * Creates a new protocol message based on the builder settings and adds the message to the protocol.
      * <p>
-     * The {@code message} parameter is converted into an internal representation of type
-     * {@code M} using the {@link MessageProcessor} assigned to the protocol factory.
+     * The {@code message} parameter is converted into an internal representation of type {@code M} using the
+     * {@link MessageProcessor} assigned to the protocol factory. If the message processor cannot resolve the message,
+     * e.g. because a message processor backed by a map, properties or resource bundle does not know the key, the
+     * exception is propagated and no message is added to the protocol.
      *
      * @param message  message text, resource key or any other message identifier, never {@code null}
      *
      * @return  parameter builder instance for the newly created message
+     *
+     * @throws ProtocolException  if the message processor cannot resolve {@code message}
      */
     @Contract("_ -> new")
     @NotNull MessageParameterBuilder<M> message(@NotNull String message);
 
 
     /**
-     * Creates a new protocol message based on the builder settings and adds the message to
-     * the protocol.
+     * Creates a new protocol message based on the builder settings and adds the message to the protocol.
      * <p>
-     * This method differs from {@link #message(String)} in that it bypasses the
-     * {@link MessageProcessor} and directly adds the internal message representation to the
-     * protocol.
+     * This method differs from {@link #message(String)} in that it bypasses the {@link MessageProcessor} and directly
+     * adds the internal message representation to the protocol.
      *
      * @param message  internal message instance, never {@code null}
      *

@@ -16,6 +16,7 @@
 package de.sayayi.lib.protocol;
 
 import de.sayayi.lib.protocol.Protocol.GenericMessage;
+import de.sayayi.lib.protocol.exception.ProtocolException;
 import de.sayayi.lib.protocol.message.processor.ResourceBundleMessageProcessor;
 import de.sayayi.lib.protocol.message.processor.StringMessageProcessor;
 
@@ -90,8 +91,7 @@ public interface ProtocolFactory<M> extends ProtocolMessageMatcher
 
 
   /**
-   * A message processor takes care of translating the protocol string message into an internal
-   * representation.
+   * A message processor takes care of translating the protocol string message into an internal representation.
    *
    * @param <M>  internal message object type
    *
@@ -103,20 +103,25 @@ public interface ProtocolFactory<M> extends ProtocolMessageMatcher
   interface MessageProcessor<M>
   {
     /**
-     * Processes the given message string and converts it into the internal message
-     * representation, paired with a unique identifier.
+     * Processes the given message string and converts it into the internal message representation, paired with a unique
+     * identifier.
+     * <p>
+     * Implementations which cannot resolve the given message (e.g. an unknown key) should throw a
+     * {@link ProtocolException}. The exception is propagated to the caller of
+     * {@link Protocol.ProtocolMessageBuilder#message(String)} or {@link ProtocolGroup#setGroupMessage(String)}.
      *
      * @param message  message string to process, not {@code null}
      *
      * @return  message with id, never {@code null}
+     *
+     * @throws ProtocolException  if the message cannot be resolved
      */
     @Contract(pure = true)
     @NotNull MessageWithId<M> processMessage(@NotNull String message);
 
 
     /**
-     * Returns the id from an already processed message. The default implementation generates a
-     * unique UUID.
+     * Returns the id from an already processed message. The default implementation generates a unique UUID.
      *
      * @param message  processed message, not {@code null}
      *
