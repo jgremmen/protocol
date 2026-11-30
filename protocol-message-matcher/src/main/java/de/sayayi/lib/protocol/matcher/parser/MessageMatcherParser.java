@@ -640,6 +640,7 @@ public final class MessageMatcherParser
         add(IN_ROOT, "'in-root'", "IN_ROOT");
         add(AND, "'and'", "AND");
         add(OR, "'or'", "OR");
+        add(BETWEEN, "'between'", "BETWEEN");
         add(L_PAREN, "'('", "L_PAREN");
         add(R_PAREN, "')'", "R_PAREN");
         add(COMMA, "','", "COMMA");
