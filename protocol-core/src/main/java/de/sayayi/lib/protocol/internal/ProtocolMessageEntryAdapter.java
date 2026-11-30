@@ -20,6 +20,7 @@ import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.ProtocolEntry;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnmodifiableView;
 
@@ -44,6 +45,7 @@ import static java.util.stream.Collectors.joining;
  * @author Jeroen Gremmen
  * @since 0.4.1
  */
+@Internal
 final class ProtocolMessageEntryAdapter<M> implements ProtocolEntry.Message<M>
 {
   private final @NotNull Level levelLimit;

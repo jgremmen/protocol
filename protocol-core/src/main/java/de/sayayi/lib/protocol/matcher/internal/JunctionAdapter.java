@@ -20,6 +20,7 @@ import de.sayayi.lib.protocol.ProtocolEntry.Message;
 import de.sayayi.lib.protocol.TagSelector;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 
 
@@ -32,6 +33,7 @@ import org.jetbrains.annotations.NotNull;
  *
  * @see MessageMatcher#asJunction()
  */
+@Internal
 public final class JunctionAdapter implements MessageMatcher.Junction
 {
   private final MessageMatcher matcher;

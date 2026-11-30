@@ -19,6 +19,7 @@ import de.sayayi.lib.protocol.Level;
 import de.sayayi.lib.protocol.ProtocolQueryable;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -31,6 +32,7 @@ import org.jetbrains.annotations.NotNull;
  * @author Jeroen Gremmen
  * @since 0.4.1
  */
+@Internal
 interface InternalProtocolQueryable extends ProtocolQueryable
 {
   /**

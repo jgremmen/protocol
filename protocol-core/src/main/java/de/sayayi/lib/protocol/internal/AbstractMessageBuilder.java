@@ -21,6 +21,7 @@ import de.sayayi.lib.protocol.Protocol.ProtocolMessageBuilder;
 import de.sayayi.lib.protocol.ProtocolFactory.MessageProcessor.MessageWithId;
 import de.sayayi.lib.protocol.message.GenericMessageWithId;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -43,7 +44,8 @@ import static java.util.Objects.requireNonNull;
  * @author Jeroen Gremmen
  * @since 0.1.0
  */
-@SuppressWarnings({"unchecked", "java:S100"})
+@Internal
+@SuppressWarnings("unchecked")
 abstract class AbstractMessageBuilder
     <M,B extends ProtocolMessageBuilder<M>,P extends MessageParameterBuilder<M>>
     extends AbstractBuilder<M,B>

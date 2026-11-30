@@ -21,6 +21,7 @@ import de.sayayi.lib.protocol.ProtocolEntry;
 import de.sayayi.lib.protocol.ProtocolGroup;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -42,6 +43,7 @@ import static de.sayayi.lib.protocol.Level.compare;
  * @author Jeroen Gremmen
  * @since 0.4.1
  */
+@Internal
 final class ProtocolGroupEntryAdapter<M> implements InternalProtocolEntry.Group<M>
 {
   private final @NotNull Level levelLimit;

@@ -21,6 +21,7 @@ import de.sayayi.lib.protocol.ProtocolEntry.Message;
 import de.sayayi.lib.protocol.exception.MessageMatcherException;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;
@@ -46,6 +47,7 @@ import static java.util.Collections.unmodifiableSet;
  * @author Jeroen Gremmen
  * @since 1.2.0  (refactored in 1.6.0)
  */
+@Internal
 public final class TagNamesMessageAdapter implements Message<Object>
 {
   private final Set<String> tagNames;

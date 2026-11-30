@@ -19,6 +19,7 @@ import de.sayayi.lib.protocol.Protocol.GenericMessage;
 import de.sayayi.lib.protocol.ProtocolFactory.MessageProcessor.MessageWithId;
 import de.sayayi.lib.protocol.util.ParameterMap;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnmodifiableView;
 
@@ -39,6 +40,7 @@ import static java.lang.System.currentTimeMillis;
  * @author Jeroen Gremmen
  * @since 0.1.0
  */
+@Internal
 abstract class AbstractGenericMessage<M> implements GenericMessage<M>
 {
   final long timeMillis;

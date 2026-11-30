@@ -21,6 +21,7 @@ import de.sayayi.lib.protocol.exception.MessageMatcherException;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 import de.sayayi.lib.protocol.matcher.MessageMatcher.Junction;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -42,6 +43,7 @@ import static java.util.stream.Collectors.joining;
  *
  * @see Conjunction
  */
+@Internal
 public final class Disjunction implements Junction
 {
   private final Set<MessageMatcher> matchers;

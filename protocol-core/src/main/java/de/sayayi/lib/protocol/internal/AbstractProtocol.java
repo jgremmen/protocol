@@ -33,6 +33,7 @@ import de.sayayi.lib.protocol.exception.ProtocolException;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 import de.sayayi.lib.protocol.util.ParameterMap;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -56,6 +57,7 @@ import static java.util.Spliterator.ORDERED;
  * @author Jeroen Gremmen
  * @since 0.1.0
  */
+@Internal
 abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
     implements Protocol<M>, InternalProtocolQueryable
 {

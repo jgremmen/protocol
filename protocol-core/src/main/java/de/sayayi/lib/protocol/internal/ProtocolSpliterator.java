@@ -17,6 +17,7 @@ package de.sayayi.lib.protocol.internal;
 
 import de.sayayi.lib.protocol.ProtocolIterator.DepthEntry;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Iterator;
@@ -36,6 +37,7 @@ import static java.lang.Long.MAX_VALUE;
  * @author Jeroen Gremmen
  * @since 1.1.0
  */
+@Internal
 final class ProtocolSpliterator<M> implements Spliterator<DepthEntry<M>>
 {
   private final @NotNull Iterator<DepthEntry<M>> iterator;

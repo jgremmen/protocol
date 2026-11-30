@@ -17,6 +17,7 @@ package de.sayayi.lib.protocol.internal;
 
 import de.sayayi.lib.protocol.Protocol.ProtocolMessageBuilder;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 
 
@@ -30,6 +31,7 @@ import org.jetbrains.annotations.NotNull;
  * @author Jeroen Gremmen
  * @since 0.5.0
  */
+@Internal
 abstract class AbstractBuilder<M,B extends ProtocolMessageBuilder<M>>
 {
   /**

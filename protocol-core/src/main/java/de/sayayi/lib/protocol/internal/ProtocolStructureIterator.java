@@ -23,6 +23,7 @@ import de.sayayi.lib.protocol.ProtocolEntry;
 import de.sayayi.lib.protocol.ProtocolIterator;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;
@@ -56,6 +57,7 @@ import static java.util.Collections.emptySet;
  * @author Jeroen Gremmen
  * @since 0.1.0
  */
+@Internal
 public abstract sealed class ProtocolStructureIterator<M>
     implements ProtocolIterator<M>
     permits ProtocolStructureIterator.ForProtocol, ProtocolStructureIterator.ForGroup

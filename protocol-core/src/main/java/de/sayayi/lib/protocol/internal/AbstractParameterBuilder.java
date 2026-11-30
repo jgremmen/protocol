@@ -26,6 +26,7 @@ import de.sayayi.lib.protocol.ProtocolIterator;
 import de.sayayi.lib.protocol.TagSelector;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.UnmodifiableView;
 
@@ -50,6 +51,7 @@ import static java.util.Objects.requireNonNull;
  * @author Jeroen Gremmen
  * @since 0.1.0
  */
+@Internal
 @SuppressWarnings({ "unchecked" })
 abstract class AbstractParameterBuilder
     <M,P extends MessageParameterBuilder<M>,B extends ProtocolMessageBuilder<M>>

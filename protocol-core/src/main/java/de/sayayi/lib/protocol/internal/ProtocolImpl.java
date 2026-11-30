@@ -23,6 +23,7 @@ import de.sayayi.lib.protocol.ProtocolIterator;
 import de.sayayi.lib.protocol.TagSelector;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Map.Entry;
@@ -41,6 +42,7 @@ import static java.util.stream.Collectors.joining;
  * @author Jeroen Gremmen
  * @since 0.1.0
  */
+@Internal
 public final class ProtocolImpl<M> extends AbstractProtocol<M,ProtocolMessageBuilder<M>>
 {
   /**

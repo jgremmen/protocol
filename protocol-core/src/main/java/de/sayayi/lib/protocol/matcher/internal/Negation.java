@@ -20,6 +20,7 @@ import de.sayayi.lib.protocol.ProtocolEntry.Message;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 import de.sayayi.lib.protocol.matcher.MessageMatcher.Junction;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -35,6 +36,7 @@ import static de.sayayi.lib.protocol.matcher.internal.BooleanMatcher.NONE;
  * @author Jeroen Gremmen
  * @since 1.0.0  (refactored in 1.6.0)
  */
+@Internal
 public final class Negation implements Junction
 {
   private final MessageMatcher matcher;

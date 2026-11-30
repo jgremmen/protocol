@@ -21,6 +21,7 @@ import de.sayayi.lib.protocol.ProtocolFactory.MessageProcessor.MessageWithId;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 import de.sayayi.lib.protocol.util.ParameterMap;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Unmodifiable;
 
@@ -42,6 +43,7 @@ import static java.util.stream.Collectors.joining;
  * @author Jeroen Gremmen
  * @since 0.1.0
  */
+@Internal
 final class ProtocolMessageEntry<M> extends AbstractGenericMessage<M> implements InternalProtocolEntry.Message<M>
 {
   private final @NotNull Protocol<M> protocol;

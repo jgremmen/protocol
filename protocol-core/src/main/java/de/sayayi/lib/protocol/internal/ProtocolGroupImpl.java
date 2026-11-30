@@ -26,6 +26,7 @@ import de.sayayi.lib.protocol.TagSelector;
 import de.sayayi.lib.protocol.exception.ProtocolException;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.List;
@@ -58,7 +59,7 @@ import static java.util.stream.Collectors.joining;
  * @author Jeroen Gremmen
  * @since 0.1.0
  */
-@SuppressWarnings("java:S2160")
+@Internal
 final class ProtocolGroupImpl<M>
     extends AbstractProtocol<M,ProtocolMessageBuilder<M>>
     implements ProtocolGroup<M>, InternalProtocolEntry.Group<M>

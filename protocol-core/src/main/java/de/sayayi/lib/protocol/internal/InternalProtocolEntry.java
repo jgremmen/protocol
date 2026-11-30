@@ -20,6 +20,7 @@ import de.sayayi.lib.protocol.ProtocolEntry;
 import de.sayayi.lib.protocol.ProtocolGroup.Visibility;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -39,6 +40,7 @@ import java.util.List;
  * @see Message
  * @see Group
  */
+@Internal
 interface InternalProtocolEntry<M> extends ProtocolEntry<M>, InternalProtocolQueryable
 {
   /**
