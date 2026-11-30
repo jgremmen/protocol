@@ -15,8 +15,15 @@
  */
 
 /**
- * Internal implementation classes for the protocol API. Classes in this package are not part of
- * the public API and may change without notice between releases.
+ * Internal implementation classes for the protocol API. Classes in this package are not part of the public API and may
+ * change without notice between releases. The package is not exported by the module.
+ * <p>
+ * The entry types of {@link de.sayayi.lib.protocol.ProtocolIterator} are sealed interfaces whose permitted
+ * implementations are the nested classes of
+ * {@link de.sayayi.lib.protocol.internal.ProtocolStructureIterator ProtocolStructureIterator}. As a {@code permits}
+ * clause can only name accessible classes, these implementations are {@code public}, which makes the public API depend
+ * on this package. They are {@code final} or {@code sealed} and have private constructors, so they can neither be
+ * extended nor instantiated outside this package.
  *
  * @since 0.1.0
  */

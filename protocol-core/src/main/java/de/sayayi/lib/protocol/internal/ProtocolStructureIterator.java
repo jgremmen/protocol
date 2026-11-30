@@ -56,7 +56,9 @@ import static java.util.Collections.emptySet;
  * @author Jeroen Gremmen
  * @since 0.1.0
  */
-public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M>
+public abstract sealed class ProtocolStructureIterator<M>
+    implements ProtocolIterator<M>
+    permits ProtocolStructureIterator.ForProtocol, ProtocolStructureIterator.ForGroup
 {
   private static final ProtocolStart<?> PROTOCOL_START = new ProtocolStartImpl<>();
   private static final ProtocolEnd<?> PROTOCOL_END = new ProtocolEndImpl<>();
@@ -90,7 +92,7 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
    *                         {@link ProtocolStart}/{@link ProtocolEnd} markers)
    */
   @SuppressWarnings("unchecked")
-  protected ProtocolStructureIterator(@NotNull Level levelLimit, @NotNull MessageMatcher matcher, int depth,
+  private ProtocolStructureIterator(@NotNull Level levelLimit, @NotNull MessageMatcher matcher, int depth,
                                       @NotNull List<ProtocolEntry<M>> protocolEntries, boolean rootProtocol)
   {
     this.levelLimit = levelLimit;
@@ -212,15 +214,15 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
 
 
   /**
-   * Prepares the next entry to be returned by {@link #next()}. Called when the internal queue is empty and more
-   * entries may be available.
+   * Prepares the next entry to be returned by {@link #next()}. Called when the internal queue is empty and more entries
+   * may be available.
    */
   protected abstract void prepareNextEntry();
 
 
   /**
-   * Appends protocol-level boundary entries (e.g. {@link ProtocolEnd}) when all entries at the current depth have
-   * been exhausted.
+   * Appends protocol-level boundary entries (e.g. {@link ProtocolEnd}) when all entries at the current depth have been
+   * exhausted.
    */
   @SuppressWarnings("unchecked")
   protected void handleAdditionalEntriesAtCurrentDepth()
@@ -231,8 +233,8 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
 
 
   /**
-   * Prepares the next entry taking into account whether preceding entries have already been emitted. Handles
-   * delegation to group sub-iterators and determines boundary flags.
+   * Prepares the next entry taking into account whether preceding entries have already been emitted. Handles delegation
+   * to group sub-iterators and determines boundary flags.
    *
    * @param hasEntryBefore  {@code true} if at least one entry has been emitted before this call
    */
@@ -333,8 +335,8 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
 
 
   /**
-   * Iterator over a protocol group. Handles group visibility modes and adjusts depth accordingly when the group
-   * header is shown.
+   * Iterator over a protocol group. Handles group visibility modes and adjusts depth accordingly when the group header
+   * is shown.
    *
    * @param <M>  internal message object type
    */
@@ -445,7 +447,9 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
    *
    * @param <M>  internal message object type
    */
-  public non-sealed abstract static class DepthEntryImpl<M> implements DepthEntry<M>
+  public abstract static sealed class DepthEntryImpl<M>
+      implements DepthEntry<M>
+      permits BoundedDepthEntryImpl, GroupEndEntryImpl
   {
     final int depth;
 
@@ -455,7 +459,7 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
      *
      * @param depth  entry depth (&gt;= 0)
      */
-    protected DepthEntryImpl(int depth) {
+    private DepthEntryImpl(int depth) {
       this.depth = depth;
     }
 
@@ -475,8 +479,10 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
    *
    * @param <M>  internal message object type
    */
-  public non-sealed abstract static class BoundedDepthEntryImpl<M> extends DepthEntryImpl<M>
+  public abstract static sealed class BoundedDepthEntryImpl<M>
+      extends DepthEntryImpl<M>
       implements BoundedDepthEntry<M>
+      permits MessageEntryImpl, GroupMessageEntryImpl, GroupStartEntryImpl
   {
     final boolean first;
     final boolean last;
@@ -489,7 +495,7 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
      * @param first  {@code true} if this is the first entry at its depth
      * @param last   {@code true} if this is the last entry at its depth
      */
-    protected BoundedDepthEntryImpl(int depth, boolean first, boolean last)
+    private BoundedDepthEntryImpl(int depth, boolean first, boolean last)
     {
       super(depth);
 
@@ -521,7 +527,9 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
    *
    * @param <M>  internal message object type
    */
-  public non-sealed static class MessageEntryImpl<M> extends BoundedDepthEntryImpl<M> implements MessageEntry<M>
+  public static final class MessageEntryImpl<M>
+      extends BoundedDepthEntryImpl<M>
+      implements MessageEntry<M>
   {
     final Protocol.Message<M> message;
 
@@ -615,7 +623,9 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
    *
    * @param <M>  internal message object type
    */
-  public non-sealed static class GroupMessageEntryImpl<M> extends BoundedDepthEntryImpl<M> implements GroupMessageEntry<M>
+  public static final class GroupMessageEntryImpl<M>
+      extends BoundedDepthEntryImpl<M>
+      implements GroupMessageEntry<M>
   {
     final String name;
     final Level level;
@@ -772,7 +782,9 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
    *
    * @param <M>  internal message object type
    */
-  public non-sealed static class GroupStartEntryImpl<M> extends BoundedDepthEntryImpl<M> implements GroupStartEntry<M>
+  public static final class GroupStartEntryImpl<M>
+      extends BoundedDepthEntryImpl<M>
+      implements GroupStartEntry<M>
   {
     private final String name;
     private final GenericMessageWithLevel<M> groupMessage;
@@ -790,8 +802,8 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
      * @param first         {@code true} if this is the first entry at its depth
      * @param last          {@code true} if this is the last entry at its depth
      */
-    private GroupStartEntryImpl(String name, final GenericMessage<M> groupMessage, final Level level,
-                                int messageCount, int depth, boolean first, boolean last)
+    private GroupStartEntryImpl(String name, final GenericMessage<M> groupMessage, final Level level, int messageCount,
+                                int depth, boolean first, boolean last)
     {
       super(depth, first, last);
 
@@ -845,7 +857,9 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
    *
    * @param <M>  internal message object type
    */
-  public non-sealed static class GroupEndEntryImpl<M> extends DepthEntryImpl<M> implements GroupEndEntry<M>
+  public static final class GroupEndEntryImpl<M>
+      extends DepthEntryImpl<M>
+      implements GroupEndEntry<M>
   {
     /**
      * Creates a group end entry at the given depth.
@@ -873,6 +887,10 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
    */
   public static final class ProtocolStartImpl<M> implements ProtocolStart<M>
   {
+    private ProtocolStartImpl() {
+    }
+
+
     /** {@inheritDoc} */
     @Override
     public int getDepth() {
@@ -896,6 +914,10 @@ public abstract class ProtocolStructureIterator<M> implements ProtocolIterator<M
    */
   public static final class ProtocolEndImpl<M> implements ProtocolEnd<M>
   {
+    private ProtocolEndImpl() {
+    }
+
+
     /** {@inheritDoc} */
     @Override
     public int getDepth() {
