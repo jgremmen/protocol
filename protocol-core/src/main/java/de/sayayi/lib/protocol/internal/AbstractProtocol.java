@@ -40,7 +40,9 @@ import org.jetbrains.annotations.NotNull;
 import java.util.*;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 
+import static java.util.Objects.requireNonNull;
 import static java.util.Spliterator.DISTINCT;
 import static java.util.Spliterator.NONNULL;
 import static java.util.Spliterator.ORDERED;
@@ -277,8 +279,25 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
 
   /** {@inheritDoc} */
   @Override
-  public void forEachGroupByRegex(@NotNull String regex, @NotNull Consumer<ProtocolGroup<M>> action) {
-    groupIterator().forEachRemaining(group -> group.forEachGroupByRegex(regex, action));
+  public final void forEachGroupByRegex(@NotNull String regex, @NotNull Consumer<ProtocolGroup<M>> action)
+  {
+    if (requireNonNull(regex, "regex must not be null").isEmpty())
+      throw new ProtocolException("regex must not be empty");
+
+    forEachGroupByRegex0(Pattern.compile(regex), requireNonNull(action, "action must not be null"));
+  }
+
+
+  /**
+   * Performs {@code action} on all descendant groups with names matching {@code regex}.
+   *
+   * @param regex   compiled regular expression for matching group names, not {@code null}
+   * @param action  action to perform on matching groups, not {@code null}
+   *
+   * @since 1.7.0
+   */
+  void forEachGroupByRegex0(@NotNull Pattern regex, @NotNull Consumer<ProtocolGroup<M>> action) {
+    groupIterator().forEachRemaining(group -> ((ProtocolGroupImpl<M>)group).forEachGroupByRegex0(regex, action));
   }
 
 

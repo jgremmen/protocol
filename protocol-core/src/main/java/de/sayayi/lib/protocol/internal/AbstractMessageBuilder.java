@@ -135,10 +135,10 @@ abstract class AbstractMessageBuilder
   @Override
   public @NotNull P withMessage(@NotNull M message)
   {
+    requireNonNull(message, "message must not be null");
+
     final var msg = new ProtocolMessageEntry<>(protocol, level, protocol.getPropagatedTags(tags), throwable,
-        new GenericMessageWithId<>(
-            protocol.getFactory().getMessageProcessor().getIdFromMessage(message),
-            requireNonNull(message, "message must not be null")),
+        new GenericMessageWithId<>(protocol.getFactory().getMessageProcessor().getIdFromMessage(message), message),
         protocol.parameterMap);
 
     protocol.entries.add(msg);

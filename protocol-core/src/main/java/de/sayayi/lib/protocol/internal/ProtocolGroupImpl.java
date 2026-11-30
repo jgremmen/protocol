@@ -23,7 +23,6 @@ import de.sayayi.lib.protocol.ProtocolGroup;
 import de.sayayi.lib.protocol.ProtocolGroup.ProtocolMessageBuilder;
 import de.sayayi.lib.protocol.ProtocolIterator;
 import de.sayayi.lib.protocol.TagSelector;
-import de.sayayi.lib.protocol.exception.ProtocolException;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
 import org.jetbrains.annotations.ApiStatus.Internal;
@@ -34,6 +33,7 @@ import java.util.Map.Entry;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.regex.Pattern;
 
 import static de.sayayi.lib.protocol.Level.Shared.HIGHEST;
 import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
@@ -332,16 +332,12 @@ final class ProtocolGroupImpl<M>
   }
 
 
-  /** {@inheritDoc} */
   @Override
-  public void forEachGroupByRegex(@NotNull String regex, @NotNull Consumer<ProtocolGroup<M>> action)
+  void forEachGroupByRegex0(@NotNull Pattern regex, @NotNull Consumer<ProtocolGroup<M>> action)
   {
-    if (requireNonNull(regex, "regex must not be null").isEmpty())
-      throw new ProtocolException("regex must not be empty");
+    super.forEachGroupByRegex0(regex, action);
 
-    super.forEachGroupByRegex(regex, requireNonNull(action, "action must not be null"));
-
-    if (name != null && name.matches(regex))
+    if (name != null && regex.matcher(name).matches())
       action.accept(this);
   }
 

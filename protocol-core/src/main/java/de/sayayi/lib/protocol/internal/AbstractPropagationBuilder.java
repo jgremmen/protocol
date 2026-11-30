@@ -23,6 +23,7 @@ import de.sayayi.lib.protocol.TagSelector;
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Arrays;
 import java.util.TreeSet;
 
 import static java.util.Objects.requireNonNull;
@@ -65,10 +66,12 @@ abstract class AbstractPropagationBuilder<M,B extends ProtocolMessageBuilder<M>>
   @Override
   public @NotNull Protocol<M> to(@NotNull String targetTagName)
   {
+    validateTargetTagName(targetTagName);
+
     protocol
         .tagPropagationMap
         .computeIfAbsent(tagSelector, k -> new TreeSet<>())
-        .add(requireNonNull(targetTagName));
+        .add(targetTagName);
 
     return protocol;
   }
@@ -81,9 +84,22 @@ abstract class AbstractPropagationBuilder<M,B extends ProtocolMessageBuilder<M>>
     if (requireNonNull(targetTagNames, "targetTagNames must not be null").length == 0)
       throw new IllegalArgumentException("targetTagNames must not be empty");
 
+    // validate all tag names first, so an invalid tag name does not leave a partially registered rule
     for(var targetTagName: targetTagNames)
-      to(targetTagName);
+      validateTargetTagName(targetTagName);
+
+    protocol
+        .tagPropagationMap
+        .computeIfAbsent(tagSelector, k -> new TreeSet<>())
+        .addAll(Arrays.asList(targetTagNames));
 
     return protocol;
+  }
+
+
+  private static void validateTargetTagName(String targetTagName)
+  {
+    if (requireNonNull(targetTagName, "targetTagName must not be null").isEmpty())
+      throw new IllegalArgumentException("targetTagName must not be empty");
   }
 }

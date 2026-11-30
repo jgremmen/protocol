@@ -578,8 +578,7 @@ public interface Protocol<M> extends ProtocolQueryable
   /**
    * Search for a group by name.
    * <p>
-   * The search probes every descendant group starting from this protocol until a matching group
-   * is found.
+   * The search probes every descendant group starting from this protocol until a matching group is found.
    *
    * @param name  group name to search for, not {@code null}
    *
@@ -668,14 +667,12 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
     /**
-     * Creates a new protocol message based on the builder settings and adds the message to the
-     * protocol.
+     * Creates a new protocol message based on the builder settings and adds the message to the protocol.
      * <p>
      * The {@code message} parameter is converted into an internal representation of type
      * {@code M} using the {@link MessageProcessor} assigned to the protocol factory.
      *
-     * @param message  message text, resource key or any other message identifier, never
-     *                 {@code null}
+     * @param message  message text, resource key or any other message identifier, never {@code null}
      *
      * @return  parameter builder instance for the newly created message
      */
@@ -744,12 +741,11 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
     /**
-     * Associate the provided {@code parameter} and int {@code value} with this message.
-     * If a parameter with the same name already has a value, it will be overridden.
+     * Associate the provided {@code parameter} and int {@code value} with this message. If a parameter with the same
+     * name already has a value, it will be overridden.
      *
-     * @param parameter  parameter name, not {@code null} or empty. although there are no
-     *                   restrictions, it is recommended that the parameter name matches regular
-     *                   expression {@code \p{Alnum}\p{Graph}*}.
+     * @param parameter  parameter name, not {@code null} or empty. although there are no restrictions, it is
+     *                   recommended that the parameter name matches regular expression {@code \p{Alnum}\p{Graph}*}.
      * @param value      parameter value
      *
      * @return  parameter builder instance for the current message
@@ -761,12 +757,11 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
     /**
-     * Associate the provided {@code parameter} and long {@code value} with this message.
-     * If a parameter with the same name already has a value, it will be overridden.
+     * Associate the provided {@code parameter} and long {@code value} with this message. If a parameter with the same
+     * name already has a value, it will be overridden.
      *
-     * @param parameter  parameter name, not {@code null} or empty. although there are no
-     *                   restrictions, it is recommended that the parameter name matches regular
-     *                   expression {@code \p{Alnum}\p{Graph}*}.
+     * @param parameter  parameter name, not {@code null} or empty. although there are no restrictions, it is
+     *                   recommended that the parameter name matches regular expression {@code \p{Alnum}\p{Graph}*}.
      * @param value      parameter value
      *
      * @return  parameter builder instance for the current message
@@ -778,12 +773,11 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
     /**
-     * Associate the provided {@code parameter} and float {@code value} with this message.
-     * If a parameter with the same name already has a value, it will be overridden.
+     * Associate the provided {@code parameter} and float {@code value} with this message. If a parameter with the same
+     * name already has a value, it will be overridden.
      *
-     * @param parameter  parameter name, not {@code null} or empty. although there are no
-     *                   restrictions, it is recommended that the parameter name matches regular
-     *                   expression {@code \p{Alnum}\p{Graph}*}.
+     * @param parameter  parameter name, not {@code null} or empty. although there are no restrictions, it is
+     *                   recommended that the parameter name matches regular expression {@code \p{Alnum}\p{Graph}*}.
      * @param value      parameter value
      *
      * @return  parameter builder instance for the current message
@@ -795,12 +789,11 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
     /**
-     * Associate the provided {@code parameter} and double {@code value} with this message.
-     * If a parameter with the same name already has a value, it will be overridden.
+     * Associate the provided {@code parameter} and double {@code value} with this message. If a parameter with the same
+     * name already has a value, it will be overridden.
      *
-     * @param parameter  parameter name, not {@code null} or empty. although there are no
-     *                   restrictions, it is recommended that the parameter name matches regular
-     *                   expression {@code \p{Alnum}\p{Graph}*}.
+     * @param parameter  parameter name, not {@code null} or empty. although there are no restrictions, it is
+     *                   recommended that the parameter name matches regular expression {@code \p{Alnum}\p{Graph}*}.
      * @param value      parameter value
      *
      * @return  parameter builder instance for the current message
@@ -812,12 +805,11 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
     /**
-     * Associate the provided {@code parameter} and {@code value} with this message.
-     * If a parameter with the same name already has a value, it will be overridden.
+     * Associate the provided {@code parameter} and {@code value} with this message. If a parameter with the same name
+     * already has a value, it will be overridden.
      *
-     * @param parameter  parameter name, not {@code null} or empty. although there are no
-     *                   restrictions, it is recommended that the parameter name matches regular
-     *                   expression {@code \p{Alnum}\p{Graph}*}.
+     * @param parameter  parameter name, not {@code null} or empty. although there are no restrictions, it is
+     *                   recommended that the parameter name matches regular expression {@code \p{Alnum}\p{Graph}*}.
      * @param value      parameter value
      *
      * @return  parameter builder instance for the current message
@@ -830,8 +822,8 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * The most generic representation of a message, providing the internal representation of the
-   * message and parameter values to be used for formatting the message.
+   * The most generic representation of a message, providing the internal representation of the message and parameter
+   * values to be used for formatting the message.
    *
    * @param <M>  internal message object type
    */
@@ -871,8 +863,12 @@ public interface Protocol<M> extends ProtocolQueryable
     /**
      * Returns a map with parameter names and values to be used for formatting the message.
      * <ul>
-     *   <li>a parameter name (map key) must have a length of at least 1</li>
-     *   <li>additional parameters are allowed to those which are required to format the message</li>
+     *   <li>
+     *     a parameter name (map key) must have a length of at least 1
+     *   </li>
+     *   <li>
+     *     additional parameters are allowed to those which are required to format the message
+     *   </li>
      *   <li>
      *     if a parameter required by the message is missing, the behaviour depends on the message
      *     formatter implementation; it may choose a default or throw an exception
@@ -962,8 +958,7 @@ public interface Protocol<M> extends ProtocolQueryable
   interface Group<M>
   {
     /**
-     * Returns the unique name for this group. The name can be used to find a group from a parent
-     * protocol instance.
+     * Returns the unique name for this group. The name can be used to find a group from a parent protocol instance.
      *
      * @return  unique name for this group or {@code null} if no name is set.
      *
@@ -989,9 +984,9 @@ public interface Protocol<M> extends ProtocolQueryable
   /**
    * Builder for specifying the target tag(s) of a tag propagation rule.
    * <p>
-   * An instance is obtained via {@link Protocol#propagate(TagSelector)} or
-   * {@link Protocol#propagate(String)} and completes the rule by defining which tag(s) will
-   * be automatically added to any message that already carries the source tag.
+   * An instance is obtained via {@link Protocol#propagate(TagSelector)} or {@link Protocol#propagate(String)} and
+   * completes the rule by defining which tag(s) will be automatically added to any message that already carries the
+   * source tag.
    *
    * @param <M>  internal message object type
    *
@@ -1002,7 +997,7 @@ public interface Protocol<M> extends ProtocolQueryable
     /**
      * Completes the propagation rule by specifying a single target tag.
      *
-     * @param targetTagName  name of the target tag, not {@code null}
+     * @param targetTagName  name of the target tag, not {@code null} or empty
      *
      * @return  the protocol instance on which the propagation rule was defined, never {@code null}
      */
@@ -1012,7 +1007,8 @@ public interface Protocol<M> extends ProtocolQueryable
     /**
      * Completes the propagation rule by specifying multiple target tags.
      *
-     * @param targetTagNames  names of the target tags, not {@code null}
+     * @param targetTagNames  names of the target tags, not {@code null} or empty. Each tag name must not be
+     *                        {@code null} or empty
      *
      * @return  the protocol instance on which the propagation rule was defined, never {@code null}
      */

@@ -30,7 +30,6 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.Collection;
-import java.util.List;
 import java.util.Objects;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
@@ -41,6 +40,7 @@ import static de.sayayi.lib.protocol.Level.min;
 import static de.sayayi.lib.protocol.ProtocolFactory.DEFAULT_TAG_NAME;
 import static de.sayayi.lib.protocol.matcher.internal.BooleanMatcher.ANY;
 import static de.sayayi.lib.protocol.matcher.internal.BooleanMatcher.NONE;
+import static java.util.Arrays.asList;
 import static java.util.Objects.requireNonNull;
 
 
@@ -108,7 +108,7 @@ public final class MessageMatchers
    */
   @Contract(pure = true)
   public static @NotNull Junction not(@NotNull MessageMatcher matcher) {
-    return Negation.of(requireNonNull(matcher));
+    return Negation.of(requireNonNull(matcher, "matcher must not be null"));
   }
 
 
@@ -148,7 +148,7 @@ public final class MessageMatchers
   @Contract(pure = true)
   public static @NotNull Junction hasThrowable(@NotNull Class<? extends Throwable> type)
   {
-    if (requireNonNull(type) == Throwable.class)
+    if (requireNonNull(type, "type must not be null") == Throwable.class)
       return HAS_THROWABLE_MATCHER;
 
     return new Junction() {
@@ -181,7 +181,7 @@ public final class MessageMatchers
   @Contract(pure = true)
   public static @NotNull Junction hasTag(@NotNull String tagName)
   {
-    if (tagName.isEmpty())
+    if (requireNonNull(tagName, "tagName must not be null").isEmpty())
       return NONE;
     else if (DEFAULT_TAG_NAME.equals(tagName))
       return ANY;
@@ -220,7 +220,7 @@ public final class MessageMatchers
   @Contract(pure = true)
   public static @NotNull Junction hasAnyOf(@NotNull Collection<String> tagNames)
   {
-    final var uniqueTagNames = new TreeSet<>(tagNames);
+    final var uniqueTagNames = new TreeSet<>(requireTagNames(tagNames));
     uniqueTagNames.remove("");
 
     if (uniqueTagNames.remove(DEFAULT_TAG_NAME))
@@ -247,7 +247,7 @@ public final class MessageMatchers
    */
   @Contract(pure = true)
   public static @NotNull Junction hasAnyOf(@NotNull String... tagNames) {
-    return hasAnyOf(List.of(tagNames));
+    return hasAnyOf(asList(requireNonNull(tagNames, "tagNames must not be null")));
   }
 
 
@@ -264,7 +264,7 @@ public final class MessageMatchers
   @Contract(pure = true)
   public static @NotNull Junction hasAllOf(@NotNull Collection<String> tagNames)
   {
-    final var uniqueTagNames = new TreeSet<>(tagNames);
+    final var uniqueTagNames = new TreeSet<>(requireTagNames(tagNames));
     final var hasDefaultTag = uniqueTagNames.remove(DEFAULT_TAG_NAME);
 
     if (uniqueTagNames.remove(""))
@@ -291,7 +291,7 @@ public final class MessageMatchers
    */
   @Contract(pure = true)
   public static @NotNull Junction hasAllOf(@NotNull String... tagNames) {
-    return hasAllOf(List.of(tagNames));
+    return hasAllOf(asList(requireNonNull(tagNames, "tagNames must not be null")));
   }
 
 
@@ -323,7 +323,7 @@ public final class MessageMatchers
    */
   @Contract(pure = true)
   public static @NotNull Junction hasNoneOf(@NotNull String... tagNames) {
-    return hasNoneOf(List.of(tagNames));
+    return hasNoneOf(asList(requireNonNull(tagNames, "tagNames must not be null")));
   }
 
 
@@ -338,7 +338,7 @@ public final class MessageMatchers
    */
   @Contract(pure = true)
   public static @NotNull Junction is(@NotNull TagSelector tagSelector) {
-    return tagSelector.asMessageMatcher().asJunction();
+    return requireNonNull(tagSelector, "tagSelector must not be null").asMessageMatcher().asJunction();
   }
 
 
@@ -356,7 +356,7 @@ public final class MessageMatchers
   @Contract(pure = true)
   public static @NotNull Junction hasParam(@NotNull String parameterName)
   {
-    if (parameterName.isEmpty())
+    if (requireNonNull(parameterName, "parameterName must not be null").isEmpty())
       return NONE;
 
     return new Junction() {
@@ -388,7 +388,7 @@ public final class MessageMatchers
   @Contract(pure = true)
   public static @NotNull Junction hasParamValue(@NotNull String parameterName)
   {
-    if (parameterName.isEmpty())
+    if (requireNonNull(parameterName, "parameterName must not be null").isEmpty())
       return NONE;
 
     return new Junction() {
@@ -421,7 +421,7 @@ public final class MessageMatchers
   @Contract(pure = true)
   public static @NotNull Junction hasParamValue(@NotNull String parameterName, Object value)
   {
-    if (parameterName.isEmpty())
+    if (requireNonNull(parameterName, "parameterName must not be null").isEmpty())
       return NONE;
 
     return new Junction() {
@@ -514,7 +514,7 @@ public final class MessageMatchers
    */
   @Contract(value = "_ -> new", pure = true)
   public static @NotNull Junction is(@NotNull Level level) {
-    return LevelMatcher.of(requireNonNull(level));
+    return LevelMatcher.of(requireNonNull(level, "level must not be null"));
   }
 
 
@@ -531,7 +531,9 @@ public final class MessageMatchers
   @Contract(pure = true)
   public static @NotNull Junction between(@NotNull Level levelLow, @NotNull Level levelHigh)
   {
-    if (Level.equals(levelHigh, HIGHEST))
+    requireNonNull(levelLow, "levelLow must not be null");
+
+    if (Level.equals(requireNonNull(levelHigh, "levelHigh must not be null"), HIGHEST))
       return is(levelLow);
 
     return new Junction() {
@@ -562,7 +564,7 @@ public final class MessageMatchers
   @Contract(pure = true)
   public static @NotNull Junction hasMessage(@NotNull String messageId)
   {
-    if (messageId.isEmpty())
+    if (requireNonNull(messageId, "messageId must not be null").isEmpty())
       return NONE;
 
     return new Junction() {
@@ -628,7 +630,7 @@ public final class MessageMatchers
   @Contract(pure = true)
   public static @NotNull Junction inGroup(@NotNull String groupName)
   {
-    if (requireNonNull(groupName).isEmpty())
+    if (requireNonNull(groupName, "groupName must not be null").isEmpty())
       return IN_GROUP_MATCHER;
 
     return new Junction() {
@@ -662,7 +664,7 @@ public final class MessageMatchers
   @Contract(pure = true)
   public static @NotNull Junction inGroupRegex(@NotNull String groupNameRegex)
   {
-    final var pattern = Pattern.compile(requireNonNull(groupNameRegex));
+    final var pattern = Pattern.compile(requireNonNull(groupNameRegex, "groupNameRegex must not be null"));
 
     return new Junction() {
       @Override
@@ -728,7 +730,7 @@ public final class MessageMatchers
   @Contract(value = "_ -> new", pure = true)
   public static @NotNull Junction inProtocol(@NotNull Protocol<?> protocol)
   {
-    final var protocolFactory = protocol.getFactory();
+    final var protocolFactory = requireNonNull(protocol, "protocol must not be null").getFactory();
     final var protocolId = protocol.getId();
 
     return new Junction() {
@@ -745,5 +747,14 @@ public final class MessageMatchers
         return "in-protocol(" + protocolId + ')';
       }
     };
+  }
+
+
+  private static @NotNull Collection<String> requireTagNames(Collection<String> tagNames)
+  {
+    for(var tagName: requireNonNull(tagNames, "tagNames must not be null"))
+      requireNonNull(tagName, "tagNames must not contain null");
+
+    return tagNames;
   }
 }
