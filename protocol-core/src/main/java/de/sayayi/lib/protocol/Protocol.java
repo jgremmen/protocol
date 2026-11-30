@@ -308,15 +308,20 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Returns the value for the given {@code parameter}, previously set using one of the
-   * {@code set} methods on this protocol, provided it is assignable to {@code type}.
+   * Returns the value for the given {@code parameter}, previously set using one of the {@code set} methods on this
+   * protocol, provided it is assignable to {@code type}.
+   * <p>
+   * A primitive {@code type} matches values of the corresponding wrapper type, e.g. {@code get("count", int.class)}
+   * returns the value set with {@code set("count", 5)}.
    *
    * @param parameter  name of the parameter to retrieve, not {@code null}
    * @param type       type the parameter value must be assignable to, not {@code null}
    * @param <T>        parameter value type
    *
-   * @return  parameter value, or {@code null} if no value has been set for this parameter or
-   *          if the value is not assignable to {@code type}
+   * @return  parameter value, or {@code null} if no value has been set for this parameter or if the value is not
+   *          assignable to {@code type}
+   *
+   * @throws IllegalArgumentException  if {@code type} is {@code void.class} or {@code Void.class}
    *
    * @see #set(String, Object)
    *

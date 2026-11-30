@@ -61,6 +61,17 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
 {
   private static final AtomicInteger PROTOCOL_ID = new AtomicInteger(0);
 
+  /** Wrapper types for primitive types, used to match primitive types against (boxed) parameter values. */
+  private static final Map<Class<?>,Class<?>> PRIMITIVE_WRAPPER_TYPES = Map.of(
+      boolean.class, Boolean.class,
+      byte.class, Byte.class,
+      char.class, Character.class,
+      short.class, Short.class,
+      int.class, Integer.class,
+      long.class, Long.class,
+      float.class, Float.class,
+      double.class, Double.class);
+
   private final int id;
 
   final @NotNull ProtocolFactory<M> factory;
@@ -325,9 +336,13 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
   @SuppressWarnings("unchecked")
   public <T> T get(@NotNull String parameter, @NotNull Class<T> type)
   {
+    if (type == void.class || type == Void.class)
+      throw new IllegalArgumentException("type must not be void");
+
+    final var valueType = type.isPrimitive() ? PRIMITIVE_WRAPPER_TYPES.get(type) : type;
     final var value = parameterMap.get(parameter);
 
-    return value != null && type.isAssignableFrom(value.getClass()) ? (T)value : null;
+    return valueType.isInstance(value) ? (T)value : null;
   }
 
 
