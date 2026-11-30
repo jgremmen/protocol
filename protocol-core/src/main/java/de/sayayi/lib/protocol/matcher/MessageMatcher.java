@@ -22,12 +22,10 @@ import de.sayayi.lib.protocol.exception.MessageMatcherException;
 import de.sayayi.lib.protocol.matcher.internal.Conjunction;
 import de.sayayi.lib.protocol.matcher.internal.Disjunction;
 import de.sayayi.lib.protocol.matcher.internal.JunctionAdapter;
-import de.sayayi.lib.protocol.matcher.internal.TagNamesMessageAdapter;
+import de.sayayi.lib.protocol.matcher.internal.MessageMatcherTagSelector;
 
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
-
-import static de.sayayi.lib.protocol.Level.Shared.HIGHEST;
 
 
 /**
@@ -93,24 +91,7 @@ public interface MessageMatcher
     if (!isTagSelector())
       throw new MessageMatcherException("matcher is not a pure tag selector");
 
-    return new TagSelector() {
-      @Override
-      public boolean match(@NotNull Iterable<String> tagNames) {
-        return matches(HIGHEST, new TagNamesMessageAdapter(tagNames));
-      }
-
-
-      @Override
-      public @NotNull MessageMatcher asMessageMatcher() {
-        return MessageMatcher.this;
-      }
-
-
-      @Override
-      public String toString() {
-        return MessageMatcher.this.toString();
-      }
-    };
+    return new MessageMatcherTagSelector(this);
   }
 
 

@@ -71,6 +71,18 @@ public final class JunctionAdapter implements MessageMatcher.Junction
 
 
   @Override
+  public boolean equals(Object o) {
+    return this == o || o instanceof JunctionAdapter that && matcher.equals(that.matcher);
+  }
+
+
+  @Override
+  public int hashCode() {
+    return matcher.hashCode();
+  }
+
+
+  @Override
   public String toString() {
     return matcher.toString();
   }

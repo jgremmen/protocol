@@ -82,15 +82,19 @@ public final class LevelMatcher implements Junction
   }
 
 
+  /**
+   * Tells whether {@code o} is a level matcher with the same level threshold. Levels are compared by severity, as
+   * defined by {@link Level#equals(Level, Level)}.
+   */
   @Override
   public boolean equals(Object o) {
-    return this == o || o instanceof LevelMatcher levelMatcher && level.equals(levelMatcher.level);
+    return this == o || o instanceof LevelMatcher levelMatcher && Level.equals(level, levelMatcher.level);
   }
 
 
   @Override
   public int hashCode() {
-    return level.hashCode();
+    return Integer.hashCode(level.severity());
   }
 
 

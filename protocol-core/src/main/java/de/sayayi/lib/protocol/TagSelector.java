@@ -15,8 +15,8 @@
  */
 package de.sayayi.lib.protocol;
 
-import de.sayayi.lib.protocol.ProtocolEntry.Message;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
+import de.sayayi.lib.protocol.matcher.internal.TagSelectorMessageMatcher;
 
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
@@ -75,31 +75,7 @@ public interface TagSelector
    * @since 1.2.1
    */
   @Contract(pure = true)
-  default @NotNull MessageMatcher asMessageMatcher()
-  {
-    return new MessageMatcher.Junction() {
-      @Override
-      public <M> boolean matches(@NotNull Level levelLimit, @NotNull Message<M> message) {
-        return TagSelector.this.match(message.getTagNames());
-      }
-
-
-      @Override
-      public boolean isTagSelector() {
-        return true;
-      }
-
-
-      @Override
-      public @NotNull TagSelector asTagSelector() {
-        return TagSelector.this;
-      }
-
-
-      @Override
-      public String toString() {
-        return TagSelector.this.toString();
-      }
-    };
+  default @NotNull MessageMatcher asMessageMatcher() {
+    return new TagSelectorMessageMatcher(this);
   }
 }
