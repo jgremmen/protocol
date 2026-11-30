@@ -33,6 +33,9 @@ import static de.sayayi.lib.protocol.Level.Shared.INFO;
 import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
 import static de.sayayi.lib.protocol.Level.Shared.WARN;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.is;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.isDebug;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.isError;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.isInfo;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.isWarn;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -46,24 +49,44 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 @DisplayName("Level matchers")
 class LevelMatcherTest
 {
+  /** Levels in ascending order of severity. */
   private static final List<Level> LEVELS = List.of(LOWEST, DEBUG, INFO, WARN, ERROR, HIGHEST);
 
+  /** Level matchers in the same order as {@link #LEVELS}. */
+  private static final List<Arguments> MATCHERS = List.of(
+      arguments("is(lowest)", is(LOWEST)),
+      arguments("isDebug()", isDebug()),
+      arguments("isInfo()", isInfo()),
+      arguments("isWarn()", isWarn()),
+      arguments("isError()", isError()),
+      arguments("is(highest)", is(HIGHEST)));
 
-  static Stream<Arguments> levels()
+
+  static Stream<Arguments> levelMatchCases()
   {
-    return LEVELS.stream().flatMap(messageLevel -> LEVELS.stream().map(matcherLevel ->
-        arguments(messageLevel, matcherLevel, messageLevel.severity() >= matcherLevel.severity())));
+    final var cases = Stream.<Arguments>builder();
+
+    for(var messageIdx = 0; messageIdx < LEVELS.size(); messageIdx++)
+      for(var matcherIdx = 0; matcherIdx < MATCHERS.size(); matcherIdx++)
+      {
+        final var matcher = MATCHERS.get(matcherIdx).get();
+
+        // a matcher accepts the message if the message level is at the same position or further down the list
+        cases.add(arguments(LEVELS.get(messageIdx), matcher[0], matcher[1], messageIdx >= matcherIdx));
+      }
+
+    return cases.build();
   }
 
-  @ParameterizedTest(name = "message level {0}, is({1}) -> {2}")
-  @MethodSource("levels")
-  @DisplayName("is(level) matches messages with the same or a more severe level")
-  void levelMatches(Level messageLevel, Level matcherLevel, boolean expected)
+  @ParameterizedTest(name = "message level {0}, matcher {1} -> {3}")
+  @MethodSource("levelMatchCases")
+  @DisplayName("A level matcher matches messages with the same or a more severe level")
+  void levelMatch(Level messageLevel, String description, MessageMatcher matcher, boolean expected)
   {
     final var protocol = StringProtocolFactory.createPlainTextFactory().createProtocol();
     protocol.add(messageLevel).message("message");
 
-    assertEquals(expected, protocol.matches(is(matcherLevel)));
+    assertEquals(expected, protocol.matches(matcher));
   }
 
 

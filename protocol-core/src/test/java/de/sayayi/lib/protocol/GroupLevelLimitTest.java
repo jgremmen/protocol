@@ -24,10 +24,10 @@ import static de.sayayi.lib.protocol.Level.Shared.INFO;
 import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
 import static de.sayayi.lib.protocol.Level.Shared.WARN;
 import static de.sayayi.lib.protocol.ProtocolGroup.Visibility.FLATTEN_ON_SINGLE_ENTRY;
+import static de.sayayi.lib.protocol.ProtocolIteratorAssertions.assertMessageEntry;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.is;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.isError;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.isInfo;
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
@@ -58,8 +58,8 @@ class GroupLevelLimitTest
 
     assertInstanceOf(ProtocolIterator.ProtocolStart.class, iterator.next());
     assertInstanceOf(ProtocolIterator.GroupStartEntry.class, iterator.next());
-    assertMessageWithLevel(iterator.next(), INFO, true, false);
-    assertMessageWithLevel(iterator.next(), WARN, false, true);
+    assertMessageEntry(iterator.next(), 1, true, false, "Msg #2", INFO);
+    assertMessageEntry(iterator.next(), 1, false, true, "Msg #3", WARN);
     assertInstanceOf(ProtocolIterator.GroupEndEntry.class, iterator.next());
     assertInstanceOf(ProtocolIterator.ProtocolEnd.class, iterator.next());
   }
@@ -80,19 +80,7 @@ class GroupLevelLimitTest
     final var iterator = p.iterator(is(LOWEST));
 
     assertInstanceOf(ProtocolIterator.ProtocolStart.class, iterator.next());
-    assertMessageWithLevel(iterator.next(), WARN, true, true);
+    assertMessageEntry(iterator.next(), 0, true, true, "msg", WARN);
     assertInstanceOf(ProtocolIterator.ProtocolEnd.class, iterator.next());
-  }
-
-
-  private <M> void assertMessageWithLevel(ProtocolIterator.DepthEntry<M> entry, Level level, boolean first, boolean last)
-  {
-    assertInstanceOf(ProtocolIterator.MessageEntry.class, entry);
-
-    final var message = (ProtocolIterator.MessageEntry<M>)entry;
-
-    assertEquals(level, message.getLevel());
-    assertEquals(first, message.isFirst());
-    assertEquals(last, message.isLast());
   }
 }

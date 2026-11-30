@@ -15,139 +15,70 @@
  */
 package de.sayayi.lib.protocol.matcher.parser;
 
+import de.sayayi.lib.protocol.matcher.MessageMatcher;
 import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.MethodOrderer;
-import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.TestMethodOrder;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import java.util.stream.Stream;
+
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.any;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasAllOf;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasAnyOf;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasNoneOf;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.none;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 
 /**
+ * Tests that tag selector expressions are parsed into the expected tag selectors. The parsed selector is compared with
+ * the tag selector of a matcher built using {@link de.sayayi.lib.protocol.matcher.MessageMatchers MessageMatchers}; how
+ * tag selectors match tags is tested in the core module.
+ *
  * @author Jeroen Gremmen
  * @since 1.2.0
  */
 @DisplayName("Tag selector")
-@TestMethodOrder(MethodOrderer.DisplayName.class)
-class TagSelectorParserTest extends AbstractMatcherParserTest
+class TagSelectorParserTest
 {
   private static final MessageMatcherParser PARSER = MessageMatcherParser.INSTANCE;
 
 
-  @Test
-  @DisplayName("any / none")
-  void booleanAtom()
+  static Stream<Arguments> tagSelectorCases()
   {
-    assertTrue(PARSER
-        .parseTagSelector("any")
-        .match(asTagNameSet("test")));
-    assertFalse(PARSER
-        .parseTagSelector("none")
-        .match(asTagNameSet("test")));
+    return Stream.of(
+        arguments("any", any()),
+        arguments("none", none()),
+
+        arguments("default", any()),
+        arguments("tag(system)", hasTag("system")),
+        arguments("tag('')", none()),
+
+        arguments("any-of('default', default)", any()),
+        arguments("any-of ( system, ticket ) ", hasAnyOf("system", "ticket")),
+        arguments("any-of('','')", none()),
+
+        arguments("all-of('default', default)", any()),
+        arguments("all-of ( system, ticket ) ", hasAllOf("system", "ticket")),
+        arguments("all-of('','')", none()),
+
+        arguments("none-of('default', default)", none()),
+        arguments("none-of ( 'syst\\u0065m', ticket ) ", hasNoneOf("system", "ticket")),
+        arguments("none-of('','')", any()),
+
+        arguments("system and not(ticket)", hasTag("system").and(not(hasTag("ticket")))),
+        arguments("system or not(test-ticket)", hasTag("system").or(not(hasTag("test-ticket"))))
+    );
   }
 
-
-  @Test
-  @DisplayName("tag(...)")
-  void tagAtom()
-  {
-    assertTrue(PARSER
-        .parseTagSelector("default")
-        .match(asTagNameSet("test")));
-
-    assertTrue(PARSER
-        .parseTagSelector("tag(system)")
-        .match(asTagNameSet("system", "ticket")));
-
-    assertFalse(PARSER
-        .parseTagSelector("tag('')")
-        .match(asTagNameSet("ticket")));
-  }
-
-
-  @Test
-  @DisplayName("any-of(...)")
-  void anyOfAtom()
-  {
-    assertTrue(PARSER
-        .parseTagSelector("any-of('default', default)")
-        .match(asTagNameSet("mytag")));
-
-    assertTrue(PARSER
-        .parseTagSelector("any-of ( system, ticket ) ")
-        .match(asTagNameSet("ticket")));
-
-    assertFalse(PARSER
-        .parseTagSelector("any-of('','')")
-        .match(asTagNameSet("ticket")));
-  }
-
-
-  @Test
-  @DisplayName("all-of(...)")
-  void allOfAtom()
-  {
-    assertTrue(PARSER
-        .parseTagSelector("all-of('default', default)")
-        .match(asTagNameSet("mytag")));
-
-    assertTrue(PARSER
-        .parseTagSelector("all-of ( system, ticket ) ")
-        .match(asTagNameSet("mytag", "ticket", "system", "develop")));
-
-    assertFalse(PARSER
-        .parseTagSelector("all-of ( system, ticket2 ) ")
-        .match(asTagNameSet("mytag", "ticket", "system", "develop")));
-
-    assertFalse(PARSER
-        .parseTagSelector("all-of('','')")
-        .match(asTagNameSet("ticket")));
-  }
-
-
-  @Test
-  @DisplayName("none-of(...)")
-  void noneOfAtom()
-  {
-    assertFalse(PARSER
-        .parseTagSelector("none-of('default', default)")
-        .match(asTagNameSet("mytag")));
-
-    assertTrue(PARSER
-        .parseTagSelector("none-of ( system, ticket ) ")
-        .match(asTagNameSet("mytag")));
-
-    assertFalse(PARSER
-        .parseTagSelector("none-of ( 'syst\\u0065m', ticket ) ")
-        .match(asTagNameSet("mytag", "system")));
-
-    assertTrue(PARSER
-        .parseTagSelector("none-of('','')")
-        .match(asTagNameSet("ticket")));
-  }
-
-
-  @Test
-  @DisplayName("... and ...")
-  void compoundAnd()
-  {
-    var matcher = PARSER.parseTagSelector("system and not(ticket)");
-
-    assertTrue(matcher.match(asTagNameSet("mytag", "system")));
-    assertFalse(matcher.match(asTagNameSet("ticket", "system")));
-    assertFalse(matcher.match(asTagNameSet("ticket")));
-  }
-
-
-  @Test
-  @DisplayName("... or ...")
-  void compoundOr()
-  {
-    var matcher = PARSER.parseTagSelector("system or not(test-ticket)");
-
-    assertTrue(matcher.match(asTagNameSet("mytag", "system")));
-    assertFalse(matcher.match(asTagNameSet("test-ticket")));
-    assertTrue(matcher.match(asTagNameSet("mytag")));
+  @ParameterizedTest(name = "{0} -> {1}")
+  @MethodSource("tagSelectorCases")
+  @DisplayName("An expression is parsed into the tag selector of the equivalent programmatic matcher")
+  void parse(String expression, MessageMatcher expected) {
+    assertEquals(expected.asTagSelector(), PARSER.parseTagSelector(expression));
   }
 }

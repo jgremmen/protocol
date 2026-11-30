@@ -29,7 +29,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 class HtmlEncoderTest
 {
   @Test
-  @DisplayName("Classpath probing")
+  @DisplayName("getInstance() returns the encoder of the HTML library found on the classpath")
   void getInstance() {
     assertInstanceOf(GuavaHtmlEncoder.class, HtmlEncoder.getInstance());
   }

@@ -62,10 +62,10 @@ class MessageMatchersTest
   static Stream<Arguments> matchers()
   {
     return Stream.of(
-        arguments("has-tag(gui)", TAGGED_MESSAGE, hasTag("gui"), true),
-        arguments("has-tag(default)", TAGGED_MESSAGE, hasTag(DEFAULT_TAG_NAME), true),
-        arguments("has-tag(support)", TAGGED_MESSAGE, hasTag("support"), false),
-        arguments("has-tag('')", TAGGED_MESSAGE, hasTag(""), false),
+        arguments("tag(gui)", TAGGED_MESSAGE, hasTag("gui"), true),
+        arguments("tag(default)", TAGGED_MESSAGE, hasTag(DEFAULT_TAG_NAME), true),
+        arguments("tag(support)", TAGGED_MESSAGE, hasTag("support"), false),
+        arguments("tag('')", TAGGED_MESSAGE, hasTag(""), false),
 
         arguments("any-of(support, gui, xyz)", TAGGED_MESSAGE, hasAnyOf("support", "gui", "xyz"), true),
         arguments("any-of(default)", TAGGED_MESSAGE, hasAnyOf(DEFAULT_TAG_NAME), true),

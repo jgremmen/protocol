@@ -51,7 +51,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
  * @author Jeroen Gremmen
  * @since 1.6.1
  */
-@DisplayName("Json protocol formatter")
+@DisplayName("JSON protocol formatter")
 class JsonProtocolFormatterTest
 {
   private static ProtocolFactory<String> protocolFactory;
@@ -113,7 +113,7 @@ class JsonProtocolFormatterTest
 
 
   @Test
-  @DisplayName("Json structure contains all entries with their values in protocol order")
+  @DisplayName("The JSON output contains all entries with their values in protocol order")
   void structure()
   {
     removeCreationTimes(deserialized);

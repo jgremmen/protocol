@@ -88,6 +88,26 @@ class TagPropagationTest
   }
 
 
+  @Test
+  @DisplayName("Rules of the root protocol apply to nested groups; group rules do not apply to the root")
+  void rulesApplyDownwardsOnly()
+  {
+    final var protocol = StringProtocolFactory.createPlainTextFactory().createProtocol();
+    final var group = protocol.createGroup();
+    final var subGroup = group.createGroup();
+
+    protocol.propagate(hasTag("audit").asTagSelector()).to("compliance");
+    group.propagate(hasTag("validation").asTagSelector()).to("ui");
+
+    subGroup.info().forTags("audit", "validation").message("sub-group message");
+    protocol.info().forTags("audit", "validation").message("root message");
+
+    assertEquals(Set.of(DEFAULT_TAG_NAME, "audit", "validation", "compliance", "ui"),
+        tagsOf(protocol, "sub-group message"));
+    assertEquals(Set.of(DEFAULT_TAG_NAME, "audit", "validation", "compliance"), tagsOf(protocol, "root message"));
+  }
+
+
   private static @NotNull Set<String> tagsOf(@NotNull Protocol<String> protocol, @NotNull String message)
   {
     for(var iterator = protocol.iterator(any()); iterator.hasNext();)

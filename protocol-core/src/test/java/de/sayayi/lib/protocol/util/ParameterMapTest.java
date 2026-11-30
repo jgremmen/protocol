@@ -15,12 +15,14 @@
  */
 package de.sayayi.lib.protocol.util;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.ArrayList;
 import java.util.ConcurrentModificationException;
 import java.util.HashSet;
 import java.util.List;
@@ -42,69 +44,100 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 @DisplayName("ParameterMap")
 class ParameterMapTest
 {
+  /** Map without parent: {@code a = a1, c = c1, e = e1}. */
+  private ParameterMap flat;
+
+  /** Empty root map of the chain. */
+  private ParameterMap root;
+
+  /** Parent map of the chain: {@code a = a1, d = d1, g = g1}. */
+  private ParameterMap parent;
+
+  /** Child map of the chain: {@code b = b2, d = d2, f = f2, h = h2}. */
+  private ParameterMap child;
+
+
+  @BeforeEach
+  void createMaps()
+  {
+    flat = new ParameterMap();
+    flat.put("c", "c1");
+    flat.put("e", "e1");
+    flat.put("a", "a1");
+
+    root = new ParameterMap();
+
+    parent = new ParameterMap(root);
+    parent.put("a", "a1");
+    parent.put("d", "d1");
+    parent.put("g", "g1");
+
+    child = new ParameterMap(parent);
+    child.put("b", "b2");
+    child.put("d", "d2");
+    child.put("f", "f2");
+    child.put("h", "h2");
+  }
+
+
+  static Stream<Arguments> flatLookupCases()
+  {
+    return Stream.of(
+        arguments("a", "a1"),
+        arguments("c", "c1"),
+        arguments("e", "e1"),
+        arguments("b", null),
+        arguments("d", null));
+  }
+
+  @ParameterizedTest(name = "{0} -> {1}")
+  @MethodSource("flatLookupCases")
+  @DisplayName("get() and has() look up parameters in a map without parent")
+  void lookupWithoutParent(String key, Object expected)
+  {
+    assertEquals(expected, flat.get(key));
+    assertEquals(expected != null, flat.has(key));
+  }
+
+
+  static Stream<Arguments> chainedLookupCases()
+  {
+    return Stream.of(
+        arguments("a", "a1"),
+        arguments("b", "b2"),
+        arguments("d", "d2"),
+        arguments("f", "f2"),
+        arguments("g", "g1"),
+        arguments("h", "h2"),
+        arguments("c", null));
+  }
+
+  @ParameterizedTest(name = "{0} -> {1}")
+  @MethodSource("chainedLookupCases")
+  @DisplayName("get(), has() and the unmodifiable map look up parameters in the map and its parents")
+  void lookupWithParents(String key, Object expected)
+  {
+    final var unmodifiableMap = child.unmodifyableMap();
+
+    assertEquals(expected, child.get(key));
+    assertEquals(expected != null, child.has(key));
+    assertEquals(expected, unmodifiableMap.get(key));
+    assertEquals(expected != null, unmodifiableMap.containsKey(key));
+  }
+
+
   @Test
-  @DisplayName("Adding distinct parameters to a map without parent increases its size")
+  @DisplayName("Adding a new parameter increases the size; putting an existing one replaces its value")
   void putWithoutParent()
   {
-    final var map = new ParameterMap();
+    assertEquals(3, flat.size());
 
-    map.put("c", "c");
-    map.put("b", "b");
-    map.put("e", "e");
-    map.put("a", "a");
+    flat.put("b", "b1");
+    assertEquals(4, flat.size());
 
-    assertEquals(4, map.size());
-  }
-
-
-  @Test
-  @DisplayName("Parameter values can be looked up in a map without parent")
-  void getWithoutParent()
-  {
-    final var map = new ParameterMap();
-
-    map.put("c", "c1");
-    map.put("e", "e1");
-    map.put("a", "a1");
-
-    assertEquals("a1", map.get("a"));
-    assertEquals("c1", map.get("c"));
-    assertEquals("e1", map.get("e"));
-  }
-
-
-  @Test
-  @DisplayName("Putting an existing parameter replaces its value without changing the size")
-  void replaceWithoutParent()
-  {
-    final var map = new ParameterMap();
-
-    map.put("c", "c1");
-    map.put("e", "e1");
-    map.put("a", "a1");
-
-    map.put("e", "e");
-
-    assertEquals(3, map.size());
-    assertEquals("e", map.get("e"));
-  }
-
-
-  @Test
-  @DisplayName("has() tells whether a parameter exists in a map without parent")
-  void hasWithoutParent()
-  {
-    final var map = new ParameterMap();
-
-    map.put("c", "c");
-    map.put("e", "e");
-    map.put("a", "a");
-
-    assertTrue(map.has("c"));
-    assertTrue(map.has("e"));
-    assertTrue(map.has("a"));
-
-    assertFalse(map.has("d"));
+    flat.put("e", "e2");
+    assertEquals(4, flat.size());
+    assertEquals("e2", flat.get("e"));
   }
 
 
@@ -112,65 +145,33 @@ class ParameterMapTest
   @DisplayName("Iterating a map merges its parameters with those of its parents in key order")
   void iterateWithParents()
   {
-    final var map0 = new ParameterMap();
+    final var values = new ArrayList<Object>();
+    child.iterator().forEachRemaining(parameter -> values.add(parameter.getValue()));
 
-    final var map1 = new ParameterMap(map0);
+    assertEquals(List.of("a1", "b2", "d2", "f2", "g1", "h2"), values);
 
-    map1.put("a", "a1");
-    map1.put("d", "d1");
-    map1.put("g", "g1");
-
-    final var map2 = new ParameterMap(map1);
-
-    map2.put("b", "b2");
-    map2.put("d", "d2");
-    map2.put("f", "f2");
-    map2.put("h", "h2");
-
-    final var iterator = map2.iterator();
-
-    assertEquals("a1", iterator.next().getValue());
-    assertEquals("b2", iterator.next().getValue());
-    assertEquals("d2", iterator.next().getValue());
-    assertEquals("f2", iterator.next().getValue());
-    assertEquals("g1", iterator.next().getValue());
-    assertEquals("h2", iterator.next().getValue());
-
-    assertTrue(map0.isEmpty());
-    assertFalse(map1.isEmpty());
-    assertFalse(map2.isEmpty());
+    assertTrue(root.isEmpty());
+    assertFalse(parent.isEmpty());
+    assertFalse(child.isEmpty());
   }
 
 
   @Test
-  @DisplayName("The unmodifiable map shows the merged parameters of the map and its parent")
+  @DisplayName("The unmodifiable map shows the merged parameters of the map and its parents")
   void unmodifyableMap()
   {
-    final var map1 = new ParameterMap();
-
-    map1.put("a", "a1");
-    map1.put("d", "d1");
-    map1.put("g", "g1");
-
-    final var map2 = new ParameterMap(map1);
-
-    map2.put("b", "b2");
-    map2.put("d", "d2");
-    map2.put("f", "f2");
-    map2.put("h", "h2");
-
-    final var um = map2.unmodifyableMap();
+    final var um = child.unmodifyableMap();
+    final var expectedKeys = new HashSet<>(List.of("a", "b", "d", "f", "g", "h"));
+    final var expectedMap = Map.of("a", "a1", "b", "b2", "d", "d2", "f", "f2", "g", "g1", "h", "h2");
 
     assertFalse(um.isEmpty());
     assertEquals(6, um.size());
-    assertEquals("a1", um.get("a"));
-    assertEquals("d2", um.get("d"));
-    assertTrue(um.containsKey("h"));
     assertTrue(um.containsValue("f2"));
-    assertEquals(new HashSet<>(List.of("a", "b", "d", "f", "g", "h")), um.keySet());
-    assertEquals(um.keySet(), new HashSet<>(List.of("a", "b", "d", "f", "g", "h")));
-    assertEquals(Map.of("a", "a1", "b", "b2", "d", "d2", "f", "f2", "g", "g1", "h", "h2"), um);
-    assertEquals(um, Map.of("a", "a1", "b", "b2", "d", "d2", "f", "f2", "g", "g1", "h", "h2"));
+    assertFalse(um.containsValue("d1"));
+    assertEquals(expectedKeys, um.keySet());
+    assertEquals(um.keySet(), expectedKeys);
+    assertEquals(expectedMap, um);
+    assertEquals(um, expectedMap);
     assertArrayEquals(new Object[] { "a", "b", "d", "f", "g", "h" }, um.keySet().toArray());
     assertArrayEquals(new String[] { "a", "b", "d", "f", "g", "h" }, um.keySet().toArray(new String[0]));
   }
@@ -189,15 +190,6 @@ class ParameterMapTest
   @DisplayName("Iterating the map fails fast after a modification made during the iteration")
   void iteratorFailsFast(String description, BiConsumer<ParameterMap,ParameterMap> modification)
   {
-    final var parent = new ParameterMap();
-    parent.put("a", 1);
-    parent.put("c", 3);
-    parent.put("e", 5);
-
-    final var child = new ParameterMap(parent);
-    child.put("b", 2);
-    child.put("d", 4);
-
     final var iterator = child.iterator();
     assertEquals("a", iterator.next().getKey());
 
