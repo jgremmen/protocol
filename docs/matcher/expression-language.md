@@ -450,6 +450,11 @@ try {
 Common causes include unmatched parentheses, missing arguments in function calls, unrecognized characters, and using
 message matcher atoms (like `warn` or `throwable`) inside a tag selector expression.
 
+Semantic errors are reported the same way, marking the offending part of the expression: an unknown level name, a
+class in `throwable(...)` that cannot be found or is not a `Throwable`, and an invalid regular expression in
+`in-group-regex(...)`. For an invalid regular expression, the exception's cause is the `PatternSyntaxException`
+describing the problem.
+
 If the `protocol-message-matcher` module is not on the classpath, all parsing methods throw `MessageMatcherException`
 with a message indicating that parsing is not supported. The programmatic API from `MessageMatchers` remains fully
 available regardless of module presence.

@@ -44,6 +44,7 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.function.Function;
+import java.util.regex.PatternSyntaxException;
 
 import static de.sayayi.lib.antlr4.walker.Walker.WALK_EXIT_RULES_HEAP;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.inGroup;
@@ -414,9 +415,21 @@ public final class MessageMatcherParser
       {
         final var groupName = ctx.string();
 
-        ctx.matcher = groupName == null
-            ? MessageMatchers.inGroup()
-            : ctx.IN_GROUP() != null ? inGroup(groupName.str) : inGroupRegex(groupName.str);
+        if (groupName == null)
+          ctx.matcher = MessageMatchers.inGroup();
+        else if (ctx.IN_GROUP() != null)
+          ctx.matcher = inGroup(groupName.str);
+        else
+        {
+          try {
+            ctx.matcher = inGroupRegex(groupName.str);
+          } catch(PatternSyntaxException ex) {
+            syntaxError("invalid regular expression: " + ex.getDescription())
+                .with(groupName)
+                .withCause(ex)
+                .report();
+          }
+        }
       }
 
 

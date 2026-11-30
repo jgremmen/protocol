@@ -34,6 +34,7 @@ import java.util.Collection;
 import java.util.Objects;
 import java.util.TreeSet;
 import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 import static de.sayayi.lib.protocol.Level.Shared.HIGHEST;
 import static de.sayayi.lib.protocol.Level.compare;
@@ -556,6 +557,8 @@ public final class MessageMatchers
    *
    * @return  matcher instance which checks for messages that are contained in a named protocol group, never
    *          {@code null}
+   *
+   * @throws PatternSyntaxException  if {@code groupNameRegex} is not a valid regular expression
    *
    * @since 1.1.0
    */
