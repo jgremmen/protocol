@@ -37,7 +37,7 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 import static java.util.Spliterator.DISTINCT;
@@ -59,7 +59,7 @@ import static java.util.Spliterator.ORDERED;
 abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
     implements Protocol<M>, InternalProtocolQueryable
 {
-  private static final AtomicInteger PROTOCOL_ID = new AtomicInteger(0);
+  private static final AtomicLong PROTOCOL_ID = new AtomicLong(0);
 
   /** Wrapper types for primitive types, used to match primitive types against (boxed) parameter values. */
   private static final Map<Class<?>,Class<?>> PRIMITIVE_WRAPPER_TYPES = Map.of(
@@ -72,7 +72,7 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
       float.class, Float.class,
       double.class, Double.class);
 
-  private final int id;
+  private final long id;
 
   final @NotNull ProtocolFactory<M> factory;
   final @NotNull ParameterMap parameterMap;
@@ -100,7 +100,7 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
 
   /** {@inheritDoc} */
   @Contract(pure = true)
-  public int getId() {
+  public long getId() {
     return id;
   }
 
@@ -429,7 +429,7 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
    */
   @Override
   public int hashCode() {
-    return Integer.hashCode(id);
+    return Long.hashCode(id);
   }
 
 

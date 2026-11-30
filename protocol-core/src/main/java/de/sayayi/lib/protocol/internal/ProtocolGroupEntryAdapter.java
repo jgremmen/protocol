@@ -112,7 +112,7 @@ final class ProtocolGroupEntryAdapter<M> implements InternalProtocolEntry.Group<
 
   /** {@inheritDoc} */
   @Override
-  public int getId() {
+  public long getId() {
     return group.getId();
   }
 

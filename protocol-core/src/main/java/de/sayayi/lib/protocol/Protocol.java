@@ -112,13 +112,16 @@ public interface Protocol<M> extends ProtocolQueryable
 
   /**
    * Returns the id for this protocol. Protocol ids are unique.
+   * <p>
+   * The id is assigned from a global counter when the protocol is created. Each protocol group is a protocol with its
+   * own id.
    *
    * @return  protocol id
    *
    * @since 0.7.0
    */
   @Contract(pure = true)
-  int getId();
+  long getId();
 
 
   /**

@@ -145,7 +145,7 @@ abstract class AbstractParameterBuilder
 
   /** {@inheritDoc} */
   @Override
-  public int getId() {
+  public long getId() {
     return protocol.getId();
   }
 

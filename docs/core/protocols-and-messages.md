@@ -32,12 +32,12 @@ StringProtocolFactory factory =
 Protocol<String> protocol = factory.createProtocol();
 ```
 
-Each call to `createProtocol()` returns a fresh, empty protocol. Every protocol receives a unique integer ID,
+Each call to `createProtocol()` returns a fresh, empty protocol. Every protocol receives a unique `long` ID,
 assigned by a global atomic counter in the factory infrastructure. The ID can be retrieved with `getId()` and is
 useful for correlating protocols in logs or diagnostics.
 
 ```java
-int id = protocol.getId();
+long id = protocol.getId();
 // e.g. 1, 2, 3, … — unique across all
 // protocols created by any factory
 ```

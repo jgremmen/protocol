@@ -90,7 +90,7 @@ interface InternalProtocolEntry<M> extends ProtocolEntry<M>, InternalProtocolQue
      * @return  group identifier
      */
     @Contract(pure = true)
-    int getId();
+    long getId();
 
 
     /**
