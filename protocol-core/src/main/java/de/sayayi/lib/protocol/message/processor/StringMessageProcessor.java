@@ -24,9 +24,8 @@ import static java.util.Objects.requireNonNull;
 
 
 /**
- * A {@link MessageProcessor} implementation that uses the message string as-is, without any
- * lookup or transformation. The message string itself serves as both the message and its
- * identifier.
+ * A {@link MessageProcessor} implementation that uses the message string as-is, without any lookup or transformation.
+ * The message string itself serves as both the message and its identifier.
  *
  * @author Jeroen Gremmen
  * @since 0.7.0
@@ -47,7 +46,27 @@ public enum StringMessageProcessor implements MessageProcessor<String>
    * @return  the message paired with its id, never {@code null}
    */
   @Override
-  public @NotNull MessageWithId<String> processMessage(@NotNull String message) {
-    return new GenericMessageWithId<>(requireNonNull(message, "message must not be null"));
+  public @NotNull MessageWithId<String> processMessage(@NotNull String message)
+  {
+    requireNonNull(message, "message must not be null");
+
+    return new GenericMessageWithId<>(message, message);
+  }
+
+
+  /**
+   * {@inheritDoc}
+   * <p>
+   * Returns the message string itself, consistent with {@link #processMessage(String)}.
+   *
+   * @param message  message string, not {@code null}
+   *
+   * @return  the message string, never {@code null}
+   *
+   * @since 1.7.0
+   */
+  @Override
+  public @NotNull String getIdFromMessage(@NotNull String message) {
+    return requireNonNull(message, "message must not be null");
   }
 }
