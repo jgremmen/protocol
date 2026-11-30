@@ -41,4 +41,7 @@ module de.sayayi.lib.protocol.message.matcher
   requires static org.jetbrains.annotations;
 
   exports de.sayayi.lib.protocol.matcher.parser;
+
+  provides de.sayayi.lib.protocol.ProtocolMessageMatcher
+      with de.sayayi.lib.protocol.matcher.parser.MessageMatcherParser.Service;
 }
