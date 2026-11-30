@@ -238,30 +238,6 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
   }
 
 
-  /**
-   * Returns the number of visible entries at the child level of this protocol, constrained by the given level limit.
-   * Entries of flattened groups are counted as if they were direct entries of this protocol, a group with a visible
-   * header counts as a single entry.
-   *
-   * @param levelLimit  maximum level to consider, not {@code null}
-   * @param matcher     message matcher, not {@code null}
-   *
-   * @return  number of visible entries at the child level &gt;= 0
-   *
-   * @see InternalProtocolEntry#getParentLevelEntryCount0(Level, MessageMatcher)
-   */
-  @Contract(pure = true)
-  int getChildLevelEntryCount0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher)
-  {
-    var count = 0;
-
-    for(var entry: entries)
-      count += entry.getParentLevelEntryCount0(levelLimit, matcher);
-
-    return count;
-  }
-
-
   /** {@inheritDoc} */
   @Override
   public @NotNull Optional<ProtocolGroup<M>> getGroupByName(@NotNull String name)

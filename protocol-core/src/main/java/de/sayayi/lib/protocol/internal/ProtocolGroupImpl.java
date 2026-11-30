@@ -184,30 +184,8 @@ final class ProtocolGroupImpl<M>
 
   /** {@inheritDoc} */
   @Override
-  public @NotNull Level getHeaderLevel0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher)
-  {
-    Level headerLevel = LOWEST;
-
-    levelLimit = min(this.levelLimit, levelLimit);
-
-    for(var entry: getEntries(levelLimit, matcher))
-    {
-      Level protocolEntryLevel;
-
-      if (entry instanceof ProtocolEntry.Message)
-        protocolEntryLevel = ((ProtocolEntry.Message<M>)entry).getLevel();
-      else if (entry instanceof ProtocolEntry.Group)
-        protocolEntryLevel = ((ProtocolEntry.Group<M>)entry).getHeaderLevel(matcher);
-      else
-        continue;
-
-      headerLevel = max(headerLevel, protocolEntryLevel);
-
-      if (compare(headerLevel, levelLimit) > 0)
-        return levelLimit;
-    }
-
-    return min(levelLimit, headerLevel);
+  public @NotNull Level getHeaderLevel0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher) {
+    return buildGroupSummary(levelLimit, matcher).headerLevel();
   }
 
 
@@ -237,23 +215,24 @@ final class ProtocolGroupImpl<M>
 
   /** {@inheritDoc} */
   @Override
-  public int getVisibleEntryCount0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher)
-  {
-    var effectiveVisibility = getEffectiveVisibility();
-    if (effectiveVisibility == SHOW_HEADER_ONLY)
-      return 1;
+  public int getVisibleEntryCount0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher) {
+    return getEffectiveVisibility() == SHOW_HEADER_ONLY ? 1 : getVisibleEntryCount(buildGroupSummary(levelLimit, matcher));
+  }
 
-    final var entryCount = super.getVisibleEntryCount0(min(this.levelLimit, levelLimit), matcher);
+
+  private int getVisibleEntryCount(@NotNull GroupSummary groupSummary)
+  {
+    final var entryCount = groupSummary.entryCount();
     final var entryCountWithHeader = 1 + entryCount;
 
-    return switch(effectiveVisibility) {
+    return switch(getEffectiveVisibility()) {
+      case SHOW_HEADER_ONLY -> 1;
       case SHOW_HEADER_ALWAYS -> entryCountWithHeader;
       case SHOW_HEADER_IF_NOT_EMPTY -> entryCount == 0 ? 0 : entryCountWithHeader;
       case FLATTEN_ON_SINGLE_ENTRY ->
-          getVisibleGroupEntryMessageCount0(levelLimit, matcher) > 1 ? entryCountWithHeader : entryCount;
+          getVisibleGroupEntryMessageCount(groupSummary) > 1 ? entryCountWithHeader : entryCount;
       case FLATTEN -> entryCount;
-
-      default -> 0;
+      case HIDDEN -> 0;
     };
   }
 
@@ -270,7 +249,12 @@ final class ProtocolGroupImpl<M>
   public int getVisibleGroupEntryMessageCount0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher)
   {
     return getEffectiveVisibility().isShowEntries()
-        ? getChildLevelEntryCount0(min(this.levelLimit, levelLimit), matcher) : 0;
+        ? getVisibleGroupEntryMessageCount(buildGroupSummary(levelLimit, matcher)) : 0;
+  }
+
+
+  private int getVisibleGroupEntryMessageCount(@NotNull GroupSummary groupSummary) {
+    return getEffectiveVisibility().isShowEntries() ? groupSummary.childLevelEntryCount() : 0;
   }
 
 
@@ -281,10 +265,62 @@ final class ProtocolGroupImpl<M>
     return switch(getEffectiveVisibility()) {
       case HIDDEN -> 0;
       case SHOW_HEADER_ONLY, SHOW_HEADER_ALWAYS -> 1;
-      case SHOW_HEADER_IF_NOT_EMPTY -> getVisibleGroupEntryMessageCount0(levelLimit, matcher) > 0 ? 1 : 0;
-      case FLATTEN -> getVisibleGroupEntryMessageCount0(levelLimit, matcher);
-      case FLATTEN_ON_SINGLE_ENTRY -> min(getVisibleGroupEntryMessageCount0(levelLimit, matcher), 1);
+      default -> getParentLevelEntryCount(buildGroupSummary(levelLimit, matcher));
     };
+  }
+
+
+  private int getParentLevelEntryCount(@NotNull GroupSummary groupSummary)
+  {
+    return switch(getEffectiveVisibility()) {
+      case HIDDEN -> 0;
+      case SHOW_HEADER_ONLY, SHOW_HEADER_ALWAYS -> 1;
+      case SHOW_HEADER_IF_NOT_EMPTY -> getVisibleGroupEntryMessageCount(groupSummary) > 0 ? 1 : 0;
+      case FLATTEN -> getVisibleGroupEntryMessageCount(groupSummary);
+      case FLATTEN_ON_SINGLE_ENTRY -> min(getVisibleGroupEntryMessageCount(groupSummary), 1);
+    };
+  }
+
+
+  /**
+   * Computes the visible entry count, the child level entry count and the header level of this group in a single
+   * traversal of its entries. The values do not take the visibility of this group into account.
+   *
+   * @param levelLimit  maximum level to consider, not {@code null}
+   * @param matcher     message matcher, not {@code null}
+   *
+   * @return  summary of the entries of this group, never {@code null}
+   */
+  private @NotNull GroupSummary buildGroupSummary(@NotNull Level levelLimit, @NotNull MessageMatcher matcher)
+  {
+    levelLimit = min(this.levelLimit, levelLimit);
+
+    var entryCount = 0;
+    var childLevelEntryCount = 0;
+    Level headerLevel = LOWEST;
+
+    for(var entry: entries)
+    {
+      if (entry instanceof ProtocolGroupImpl<M> group)
+      {
+        final var groupSummary = group.buildGroupSummary(levelLimit, matcher);
+        final var visibleEntryCount = group.getVisibleEntryCount(groupSummary);
+
+        entryCount += visibleEntryCount;
+        childLevelEntryCount += group.getParentLevelEntryCount(groupSummary);
+
+        if (visibleEntryCount > 0)
+          headerLevel = max(headerLevel, groupSummary.headerLevel());
+      }
+      else if (entry.matches0(levelLimit, matcher, false))
+      {
+        entryCount++;
+        childLevelEntryCount++;
+        headerLevel = max(headerLevel, min(((InternalProtocolEntry.Message<M>)entry).getLevel(), levelLimit));
+      }
+    }
+
+    return new GroupSummary(entryCount, childLevelEntryCount, min(levelLimit, headerLevel));
   }
 
 
@@ -292,7 +328,8 @@ final class ProtocolGroupImpl<M>
   @Override
   public @NotNull ProtocolGroup.MessageParameterBuilder<M> setGroupMessage(@NotNull String message)
   {
-    groupMessage = new GroupMessage(factory.getMessageProcessor()
+    groupMessage = new GroupMessage(factory
+        .getMessageProcessor()
         .processMessage(requireNonNull(message, "message must not be null")));
 
     return new ParameterBuilderImpl(groupMessage);
@@ -361,12 +398,12 @@ final class ProtocolGroupImpl<M>
   @Override
   public boolean matches0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher, boolean messageOnly)
   {
-    final var ev = getEffectiveVisibility();
+    final var effectiveVisibility = getEffectiveVisibility();
 
-    if (!messageOnly && (ev == SHOW_HEADER_ONLY || ev == SHOW_HEADER_ALWAYS))
+    if (!messageOnly && (effectiveVisibility == SHOW_HEADER_ONLY || effectiveVisibility == SHOW_HEADER_ALWAYS))
       return true;
 
-    return ev.isShowEntries() && super.matches0(min(this.levelLimit, levelLimit), matcher, messageOnly);
+    return effectiveVisibility.isShowEntries() && super.matches0(min(this.levelLimit, levelLimit), matcher, messageOnly);
   }
 
 
@@ -448,6 +485,20 @@ final class ProtocolGroupImpl<M>
         @NotNull ProtocolMessageEntry<M> message) {
       return new ParameterBuilderImpl(message);
     }
+  }
+
+
+
+
+  /**
+   * Visible entries of a group, computed in a single traversal.
+   *
+   * @param entryCount            number of visible entries
+   * @param childLevelEntryCount  number of visible entries at the child level, with entries of flattened groups counted
+   *                              as direct entries
+   * @param headerLevel           highest level of the visible entries, limited by the level limit
+   */
+  private record GroupSummary(int entryCount, int childLevelEntryCount, @NotNull Level headerLevel) {
   }
 
 

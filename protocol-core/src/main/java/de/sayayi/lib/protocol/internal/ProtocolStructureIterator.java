@@ -95,14 +95,15 @@ public abstract sealed class ProtocolStructureIterator<M>
    */
   @SuppressWarnings("unchecked")
   private ProtocolStructureIterator(@NotNull Level levelLimit, @NotNull MessageMatcher matcher, int depth,
-                                      @NotNull List<ProtocolEntry<M>> protocolEntries, boolean rootProtocol)
+                                    @NotNull List<ProtocolEntry<M>> protocolEntries, boolean rootProtocol)
   {
     this.levelLimit = levelLimit;
     this.matcher = matcher;
     this.depth = depth;
     this.rootProtocol = rootProtocol;
 
-    iterator = new VisibleEntryIterator(protocolEntries.iterator());
+    // the entries are already filtered, they all contain at least one visible entry
+    iterator = protocolEntries.iterator();
 
     if (rootProtocol)
       addNextEntry((ProtocolStart<M>)PROTOCOL_START);
@@ -711,67 +712,6 @@ public abstract sealed class ProtocolStructureIterator<M>
     {
       return "GroupMessageEntry(depth=" + depth + ",first=" + first + ",last=" + last +
              ",level=" + level + ',' + groupMessage + ')';
-    }
-  }
-
-
-
-
-  /**
-   * Internal iterator that filters protocol entries, yielding only those with at least one visible entry according
-   * to the current matcher.
-   */
-  private final class VisibleEntryIterator implements Iterator<ProtocolEntry<M>>
-  {
-    private final @NotNull Iterator<ProtocolEntry<M>> iterator;
-    private ProtocolEntry<M> nextEntry;
-
-
-    /**
-     * Creates a visible entry iterator wrapping the given source iterator.
-     *
-     * @param iterator  source iterator over all protocol entries, not {@code null}
-     */
-    private VisibleEntryIterator(@NotNull Iterator<ProtocolEntry<M>> iterator)
-    {
-      this.iterator = iterator;
-
-      prepareNextEntry();
-    }
-
-
-    /**
-     * Advances to the next entry that has at least one visible sub-entry according to the enclosing iterator's matcher.
-     */
-    void prepareNextEntry()
-    {
-      while(iterator.hasNext())
-        if ((nextEntry = iterator.next()).getVisibleEntryCount(matcher) > 0)
-          return;
-
-      nextEntry = null;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean hasNext() {
-      return nextEntry != null;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public ProtocolEntry<M> next()
-    {
-      if (!hasNext())
-        throw new NoSuchElementException();
-
-      final ProtocolEntry<M> entry = nextEntry;
-
-      prepareNextEntry();
-
-      return entry;
     }
   }
 
