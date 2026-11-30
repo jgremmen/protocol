@@ -16,14 +16,27 @@
 package de.sayayi.lib.protocol.matcher.parser;
 
 import de.sayayi.lib.protocol.Level;
+import de.sayayi.lib.protocol.matcher.MessageMatcher;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
+
+import java.util.stream.Stream;
+
+import static de.sayayi.lib.protocol.Level.Shared.DEBUG;
+import static de.sayayi.lib.protocol.Level.Shared.ERROR;
+import static de.sayayi.lib.protocol.Level.Shared.INFO;
+import static de.sayayi.lib.protocol.Level.Shared.WARN;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.between;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrowsExactly;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 
 /**
@@ -48,6 +61,26 @@ class BetweenBoundsParserTest
   @DisplayName("A range with the first level not more severe than the second level is accepted")
   void validRange(String expression) {
     assertDoesNotThrow(() -> PARSER.parseMessageMatcher(expression));
+  }
+
+
+  static Stream<Arguments> parsedRanges()
+  {
+    return Stream.of(
+        arguments("between(info, info)", between(INFO, INFO)),
+        arguments("between(debug, error)", between(DEBUG, ERROR)),
+        arguments("between(info, notice)", between(INFO, NOTICE)),
+        arguments("between(notice, 'warn')", between(NOTICE, WARN)),
+        arguments("between('debug', \"error\")", between(DEBUG, ERROR)),
+        arguments("between(warn, error) and tag(ui)", between(WARN, ERROR).and(hasTag("ui")))
+    );
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("parsedRanges")
+  @DisplayName("A range expression is parsed into the same matcher as MessageMatchers.between()")
+  void parsedRange(String expression, MessageMatcher expected) {
+    assertEquals(expected, PARSER.parseMessageMatcher(expression));
   }
 
 

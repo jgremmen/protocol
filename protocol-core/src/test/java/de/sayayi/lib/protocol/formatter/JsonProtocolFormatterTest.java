@@ -42,7 +42,9 @@ import static com.google.gson.ToNumberPolicy.LONG_OR_DOUBLE;
 import static de.sayayi.lib.protocol.ProtocolGroup.Visibility.SHOW_HEADER_ALWAYS;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.any;
 import static java.util.Locale.US;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 
 /**
@@ -111,14 +113,79 @@ class JsonProtocolFormatterTest
 
 
   @Test
-  @DisplayName("Json structure")
-  @SuppressWarnings("unchecked")
+  @DisplayName("Json structure contains all entries with their values in protocol order")
   void structure()
   {
-    assertEquals(4, deserialized.size());
+    removeCreationTimes(deserialized);
 
-    final var groupMessages = (List<Object>)((Map<String,Object>)deserialized.get(2)).get("messages");
-    assertEquals(2, groupMessages.size());
+    assertEquals(List.of(
+        Map.of(
+            "group", false,
+            "group-message", false,
+            "level", "info",
+            "level-severity", 200L,
+            "message", "Start",
+            "throwable", false,
+            "tags", List.of("first", "structure")),
+        Map.of(
+            "group", false,
+            "group-message", true,
+            "level", "lowest",
+            "level-severity", (long)Integer.MIN_VALUE,
+            "message", "Process 1",
+            "throwable", false),
+        Map.of(
+            "group", true,
+            "group-message", true,
+            "level", "error",
+            "level-severity", 400L,
+            "message", "Finalizing \u20ac-tasks",
+            "name", "process-2",
+            "messages", List.of(
+                Map.of(
+                    "group", false,
+                    "group-message", false,
+                    "level", "debug",
+                    "level-severity", 100L,
+                    "message", "Checking\tpre-requisites",
+                    "throwable", false),
+                Map.of(
+                    "group", false,
+                    "group-message", false,
+                    "level", "error",
+                    "level-severity", 400L,
+                    "message", "3 of 7 tasks failed",
+                    "throwable", true))),
+        Map.of(
+            "group", false,
+            "group-message", false,
+            "level", "info",
+            "level-severity", 200L,
+            "message", "End",
+            "throwable", false,
+            "tags", List.of("last", "structure"))
+    ), deserialized);
+  }
+
+
+  /**
+   * Removes the {@code creation-time} values, which depend on the time the test runs, from all entries after checking
+   * that they have been formatted by the decorating formatter.
+   */
+  @SuppressWarnings("unchecked")
+  private static void removeCreationTimes(@NotNull List<Object> entries)
+  {
+    for(var entry: entries)
+    {
+      final var map = (Map<String,Object>)entry;
+      final var creationTime = map.remove("creation-time");
+
+      assertInstanceOf(String.class, creationTime);
+      assertDoesNotThrow(() -> LocalTime.parse((String)creationTime));
+
+      if (map.get("messages") instanceof List<?> messages)
+        removeCreationTimes((List<Object>)messages);
+    }
   }
 
 

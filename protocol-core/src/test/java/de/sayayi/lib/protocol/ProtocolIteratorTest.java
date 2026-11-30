@@ -16,10 +16,19 @@
 package de.sayayi.lib.protocol;
 
 import de.sayayi.lib.protocol.ProtocolIterator.DepthEntry;
+import de.sayayi.lib.protocol.ProtocolIterator.GroupEndEntry;
 import de.sayayi.lib.protocol.ProtocolIterator.GroupStartEntry;
 import de.sayayi.lib.protocol.ProtocolIterator.MessageEntry;
+import de.sayayi.lib.protocol.ProtocolIterator.ProtocolEnd;
+import de.sayayi.lib.protocol.ProtocolIterator.ProtocolStart;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+
+import org.jetbrains.annotations.NotNull;
+
+import java.util.ArrayList;
+import java.util.List;
 
 import static de.sayayi.lib.protocol.Level.Shared.DEBUG;
 import static de.sayayi.lib.protocol.Level.Shared.ERROR;
@@ -275,6 +284,7 @@ public class ProtocolIteratorTest
 
 
   @Test
+  @DisplayName("Groups without header message are flattened into the parent group")
   public void testGroupsWithoutHeaders()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
@@ -290,10 +300,45 @@ public class ProtocolIteratorTest
     grp2.info().message("msg grp 2");
     grp3.info().message("msg grp 3");
 
-    System.out.println(protocol.toStringTree());
+    assertEquals("""
+        ■──Main header  {level=INFO}
+           │
+           ├──msg 1 grp 1  {level=INFO,tags=[default]}
+           │
+           ├──msg 2 grp 1  {level=INFO,tags=[default]}
+           │
+           ├──msg grp 2  {level=INFO,tags=[default]}
+           │
+           └──msg grp 3  {level=INFO,tags=[default]}
+        """, protocol.toStringTree());
 
-    protocol.iterator(any()).forEachRemaining(d -> {
-      System.out.println(d.toString());
-    });
+    final var entries = new ArrayList<String>();
+    protocol.iterator(any()).forEachRemaining(entry -> entries.add(describe(entry)));
+
+    assertEquals(List.of(
+        "protocol-start",
+        "group-start depth=1 first=true last=true messages=4 'Main header'",
+        "message depth=1 first=true last=false 'msg 1 grp 1'",
+        "message depth=1 first=false last=false 'msg 2 grp 1'",
+        "message depth=1 first=false last=false 'msg grp 2'",
+        "message depth=1 first=false last=true 'msg grp 3'",
+        "group-end depth=1",
+        "protocol-end"
+    ), entries);
+  }
+
+
+  private static @NotNull String describe(@NotNull DepthEntry<String> entry)
+  {
+    return switch(entry) {
+      case ProtocolStart<String> ignored -> "protocol-start";
+      case ProtocolEnd<String> ignored -> "protocol-end";
+      case GroupStartEntry<String> group -> "group-start depth=" + group.getDepth() + " first=" + group.isFirst() +
+          " last=" + group.isLast() + " messages=" + group.getMessageCount() +
+          " '" + group.getGroupMessage().getMessage() + "'";
+      case GroupEndEntry<String> group -> "group-end depth=" + group.getDepth();
+      case MessageEntry<String> message -> "message depth=" + message.getDepth() + " first=" + message.isFirst() +
+          " last=" + message.isLast() + " '" + message.getMessage() + "'";
+    };
   }
 }

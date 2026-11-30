@@ -23,6 +23,7 @@ import de.sayayi.lib.protocol.ProtocolIterator.ProtocolStart;
 import de.sayayi.lib.protocol.exception.ProtocolException;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import org.jetbrains.annotations.NotNull;
@@ -44,6 +45,7 @@ import static de.sayayi.lib.protocol.matcher.MessageMatchers.isInfo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -233,6 +235,7 @@ public class ProtocolGroupTest
 
 
   @Test
+  @DisplayName("A group name must be unique in the whole protocol structure, including sibling subtrees")
   public void testDuplicateGroupName()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
@@ -241,15 +244,19 @@ public class ProtocolGroupTest
     final var gp2 = protocol.createGroup().setName("group-2");
     protocol.createGroup().setName("group-3");
 
-    assertThrows(ProtocolException.class, () -> {
-      gp2.createGroup().setName("group-2-1");
-      gp2.createGroup().setName("group-3");
-    });
+    final var gp21 = gp2.createGroup().setName("group-2-1");
+    assertEquals("group-2-1", gp21.getName());
+
+    final var gp22 = gp2.createGroup();
+    final var exception = assertThrows(ProtocolException.class, () -> gp22.setName("group-3"));
+
+    assertEquals("group name 'group-3' must be unique", exception.getMessage());
+    assertNull(gp22.getName());
   }
 
 
   @Test
-  @SuppressWarnings("ResultOfMethodCallIgnored")
+  @DisplayName("Formatting a protocol or its group reports the group depth and renders the same tree")
   public void testProtocolGroupFormatter()
   {
     final var factory = StringProtocolFactory.createPlainTextFactory();
@@ -282,8 +289,14 @@ public class ProtocolGroupTest
       @Override public Object getResult() { return null; }
     }, any());
 
-    protocol.toStringTree();
-    groupProtocol.toStringTree();
+    final var expectedTree = """
+        ■──Group message  {level=WARN}
+           │
+           └──Warning  {level=WARN,tags=[default]}
+        """;
+
+    assertEquals(expectedTree, protocol.toStringTree());
+    assertEquals(expectedTree, groupProtocol.toStringTree());
   }
 
 

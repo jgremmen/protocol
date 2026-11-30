@@ -15,6 +15,7 @@
  */
 package de.sayayi.lib.protocol;
 
+import de.sayayi.lib.protocol.ProtocolIterator.GroupStartEntry;
 import de.sayayi.lib.protocol.ProtocolIterator.MessageEntry;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 import de.sayayi.lib.protocol.matcher.MessageMatchers;
@@ -24,31 +25,59 @@ import org.junit.jupiter.api.Test;
 
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Map;
 import java.util.Set;
 
 import static de.sayayi.lib.protocol.Level.Shared.DEBUG;
 import static de.sayayi.lib.protocol.ProtocolFactory.DEFAULT_TAG_NAME;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 
 /**
  * @author Jeroen Gremmen
  */
+@DisplayName("Protocol")
 public class ProtocolTest
 {
   @Test
+  @DisplayName("Messages, groups, tags, throwables and parameters are stored as built")
   public void testBasics()
   {
     final var factory = new StringProtocolFactory(ToStringMessageFormatter.IDENTITY);
     final var protocol = factory.createProtocol();
+    final var exception = new NullPointerException();
 
     protocol.add(DEBUG).message("Just sayin'")
-            .error(new NullPointerException()).forTags("ui").message("MSG-048");
+            .error(exception).forTags("ui").message("MSG-048");
 
     final var gp = protocol.createGroup().setGroupMessage("Huhu");
 
     gp.error().message("MSG-104").with("test", true)
       .setGroupMessage("GRP-771").with("idx", 45);
+
+    assertEquals("""
+        ■──Just sayin'  {level=DEBUG,tags=[default]}
+        │
+        ├──MSG-048  {level=ERROR,tags=[default,ui]}
+        │
+        └──GRP-771  {level=ERROR}
+           │
+           └──MSG-104  {level=ERROR,tags=[default]}
+        """, protocol.toStringTree());
+
+    final var msg048 = messageEntry(protocol, "MSG-048");
+    assertSame(exception, msg048.getThrowable());
+    assertEquals(Map.of(), msg048.getParameterValues());
+
+    final var msg104 = messageEntry(protocol, "MSG-104");
+    assertNull(msg104.getThrowable());
+    assertEquals(Map.of("test", true), msg104.getParameterValues());
+
+    final var groupMessage = groupStartEntry(protocol).getGroupMessage();
+    assertEquals("GRP-771", groupMessage.getMessage());
+    assertEquals(Map.of("idx", 45), groupMessage.getParameterValues());
   }
 
 
@@ -72,12 +101,27 @@ public class ProtocolTest
   }
 
 
-  private static @NotNull Set<String> tagsOf(@NotNull Protocol<String> protocol, @NotNull String message)
+  private static @NotNull Set<String> tagsOf(@NotNull Protocol<String> protocol, @NotNull String message) {
+    return messageEntry(protocol, message).getTagNames();
+  }
+
+
+  private static @NotNull MessageEntry<String> messageEntry(@NotNull Protocol<String> protocol, @NotNull String message)
   {
     for(var iterator = protocol.iterator(MessageMatchers.any()); iterator.hasNext();)
       if (iterator.next() instanceof MessageEntry<String> entry && message.equals(entry.getMessage()))
-        return entry.getTagNames();
+        return entry;
 
     throw new AssertionError("message '" + message + "' not found");
+  }
+
+
+  private static @NotNull GroupStartEntry<String> groupStartEntry(@NotNull Protocol<String> protocol)
+  {
+    for(var iterator = protocol.iterator(MessageMatchers.any()); iterator.hasNext();)
+      if (iterator.next() instanceof GroupStartEntry<String> entry)
+        return entry;
+
+    throw new AssertionError("group not found");
   }
 }

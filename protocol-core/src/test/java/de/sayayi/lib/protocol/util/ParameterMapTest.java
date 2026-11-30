@@ -15,15 +15,25 @@
  */
 package de.sayayi.lib.protocol.util;
 
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
 
+import java.util.ConcurrentModificationException;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.function.BiConsumer;
+import java.util.stream.Stream;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 
 /**
@@ -127,6 +137,7 @@ public class ParameterMapTest
 
 
   @Test
+  @DisplayName("The unmodifiable map shows the merged parameters of the map and its parent")
   public void testUnmodifyableMap()
   {
     final var map1 = new ParameterMap();
@@ -151,7 +162,44 @@ public class ParameterMapTest
     assertTrue(um.containsKey("h"));
     assertTrue(um.containsValue("f2"));
     assertEquals(new HashSet<>(List.of("a", "b", "d", "f", "g", "h")), um.keySet());
+    assertEquals(um.keySet(), new HashSet<>(List.of("a", "b", "d", "f", "g", "h")));
+    assertEquals(Map.of("a", "a1", "b", "b2", "d", "d2", "f", "f2", "g", "g1", "h", "h2"), um);
+    assertEquals(um, Map.of("a", "a1", "b", "b2", "d", "d2", "f", "f2", "g", "g1", "h", "h2"));
     assertArrayEquals(new Object[] { "a", "b", "d", "f", "g", "h" }, um.keySet().toArray());
     assertArrayEquals(new String[] { "a", "b", "d", "f", "g", "h" }, um.keySet().toArray(new String[0]));
+  }
+
+
+  static Stream<Arguments> concurrentModifications()
+  {
+    return Stream.of(
+        arguments("new parameter in the iterated map", (BiConsumer<ParameterMap,ParameterMap>)(p, c) -> c.put("x", 1)),
+        arguments("new parameter in the parent map", (BiConsumer<ParameterMap,ParameterMap>)(p, c) -> p.put("x", 1))
+    );
+  }
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("concurrentModifications")
+  @DisplayName("Iterating the map fails fast after a modification made during the iteration")
+  void testIteratorFailsFast(String description, BiConsumer<ParameterMap,ParameterMap> modification)
+  {
+    final var parent = new ParameterMap();
+    parent.put("a", 1);
+    parent.put("c", 3);
+    parent.put("e", 5);
+
+    final var child = new ParameterMap(parent);
+    child.put("b", 2);
+    child.put("d", 4);
+
+    final var iterator = child.iterator();
+    assertEquals("a", iterator.next().getKey());
+
+    modification.accept(parent, child);
+
+    assertThrows(ConcurrentModificationException.class, () -> {
+      while(iterator.hasNext())
+        iterator.next();
+    });
   }
 }
