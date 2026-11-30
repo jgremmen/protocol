@@ -10,6 +10,7 @@ It is designed for multi-step flows where one operation can produce mixed outcom
 | --- | --- |
 | `protocol-core` | Core API: protocol model, fluent message builders, groups, matchers, and formatters (`TechnicalProtocolFormatter`, `JsonProtocolFormatter`) |
 | `protocol-html` | HTML formatter (`HtmlProtocolFormatter` and `HtmlProtocolFormatter.WithFontAwesome`) |
+| `protocol-message-format` | Integration of the message-format library (`MessageAccessorMessageProcessor` and `MessageFormatFormatter`) |
 | `protocol-message-matcher` | Parser for textual matcher/tag-selector expressions used by `parseMessageMatcher(...)` and `parseTagSelector(...)` |
 
 ## Dependency
@@ -18,6 +19,7 @@ It is designed for multi-step flows where one operation can produce mixed outcom
 dependencies {
   implementation("de.sayayi.lib:protocol-core:<version>")
   implementation("de.sayayi.lib:protocol-html:<version>") // optional
+  implementation("de.sayayi.lib:protocol-message-format:<version>") // optional
   implementation("de.sayayi.lib:protocol-message-matcher:<version>") // optional
 }
 ```
@@ -32,6 +34,11 @@ dependencies {
   <dependency>
     <groupId>de.sayayi.lib</groupId>
     <artifactId>protocol-html</artifactId>
+    <version>${protocol.version}</version>
+  </dependency>
+  <dependency>
+    <groupId>de.sayayi.lib</groupId>
+    <artifactId>protocol-message-format</artifactId>
     <version>${protocol.version}</version>
   </dependency>
   <dependency>
@@ -87,4 +94,5 @@ String filtered = protocol.format(new JsonProtocolFormatter<>(), "warn and any-o
 
 - Java 21+
 - `protocol-html`: one supported HTML encoder library on the classpath (Spring Web, Guava, Commons Text, Unbescape, or OWASP Encoder)
+- `protocol-message-format`: message-format library (resolved transitively)
 - `protocol-message-matcher`: ANTLR runtime (resolved transitively)

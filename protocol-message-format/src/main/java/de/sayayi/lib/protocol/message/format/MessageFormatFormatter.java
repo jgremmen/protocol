@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package de.sayayi.lib.protocol.message.formatter;
+package de.sayayi.lib.protocol.message.format;
 
 import de.sayayi.lib.message.Message;
 import de.sayayi.lib.message.MessageSupport;
@@ -30,7 +30,7 @@ import static java.util.Objects.requireNonNull;
  * {@link Message#format(MessageSupport.MessageAccessor, Message.Parameters)} method.
  *
  * @author Jeroen Gremmen
- * @since 0.7.0
+ * @since 0.7.0 (moved to module protocol-message-format in 1.7.0)
  *
  * @see Message#format(MessageSupport.MessageAccessor, Message.Parameters)
  */

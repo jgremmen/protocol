@@ -15,22 +15,29 @@
  */
 
 /**
- * Provides {@link de.sayayi.lib.protocol.ProtocolFactory.MessageFormatter MessageFormatter}
- * implementations for rendering internal message objects into strings.
+ * Provides {@link de.sayayi.lib.protocol.ProtocolFactory.MessageFormatter MessageFormatter} implementations for
+ * rendering internal message objects into strings.
  * <p>
  * The following formatters are available:
  * <ul>
- *   <li>{@link de.sayayi.lib.protocol.message.formatter.ToStringMessageFormatter ToStringMessageFormatter}
- *       formats messages using {@code toString()} or returns string messages as-is</li>
- *   <li>{@link de.sayayi.lib.protocol.message.formatter.JavaMessageFormatFormatter JavaMessageFormatFormatter}
- *       formats messages using {@link java.text.MessageFormat}</li>
- *   <li>{@link de.sayayi.lib.protocol.message.formatter.JavaStringFormatFormatter JavaStringFormatFormatter}
- *       formats messages using {@link java.lang.String#format(java.util.Locale, String, Object...)}</li>
- *   <li>{@link de.sayayi.lib.protocol.message.formatter.MessageFormatFormatter MessageFormatFormatter}
- *       formats messages using the message-format library</li>
- *   <li>{@link de.sayayi.lib.protocol.message.formatter.AbstractIndexedMessageFormatter AbstractIndexedMessageFormatter}
- *       abstract base for formatters that use indexed parameters</li>
+ *   <li>
+ *     {@link de.sayayi.lib.protocol.message.formatter.ToStringMessageFormatter ToStringMessageFormatter} formats
+ *     messages using {@code toString()} or returns string messages as-is
+ *   </li>
+ *   <li>
+ *     {@link de.sayayi.lib.protocol.message.formatter.JavaMessageFormatFormatter JavaMessageFormatFormatter} formats
+ *     messages using {@link java.text.MessageFormat}
+ *   </li>
+ *   <li>
+ *     {@link de.sayayi.lib.protocol.message.formatter.JavaStringFormatFormatter JavaStringFormatFormatter} formats
+ *     messages using {@link java.lang.String#format(java.util.Locale, String, Object...)}
+ *   </li>
+ *   <li>
+ *     {@link de.sayayi.lib.protocol.message.formatter.AbstractIndexedMessageFormatter AbstractIndexedMessageFormatter}
+ *     abstract base for formatters that use indexed parameters
+ *   </li>
  * </ul>
+ * A formatter for the message-format library is provided by module {@code protocol-message-format}.
  *
  * @since 0.7.0
  */

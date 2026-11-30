@@ -10,7 +10,7 @@ version cannot use this library.
 
 ## Modules
 
-The Protocol library is split into three modules. Only `protocol-core` is required; the other two modules provide
+The Protocol library is split into four modules. Only `protocol-core` is required; the other three modules provide
 additional capabilities that can be pulled in on demand.
 
 **protocol-core** contains the full protocol API: the fluent message builder, protocol groups, severity levels, tags,
@@ -20,6 +20,11 @@ library needs this module.
 **protocol-html** adds `HtmlProtocolFormatter`, which renders protocol entries as nested HTML lists with CSS classes for
 severity and group depth. It requires exactly one HTML encoding library on the classpath (see the transitive dependencies
 section below). Include this module only when HTML output is needed.
+
+**protocol-message-format** integrates the [message-format](https://github.com/jgremmen/message-format) library. It
+provides `MessageAccessorMessageProcessor`, which resolves messages by code from a message-format `MessageAccessor`,
+and `MessageFormatFormatter`, which formats them with their named parameters. Include this module only when messages
+are managed with the message-format library.
 
 **protocol-message-matcher** provides an ANTLR-based parser that converts textual matcher and tag-selector expressions
 into their programmatic equivalents. This is useful when matcher expressions need to be externalized into configuration
@@ -40,6 +45,7 @@ Add the following to the project build file. Replace `1.7.0` with the desired ve
 
       // optional
       implementation 'de.sayayi.lib:protocol-html:1.7.0'
+      implementation 'de.sayayi.lib:protocol-message-format:1.7.0'
       implementation 'de.sayayi.lib:protocol-message-matcher:1.7.0'
     }
     ```
@@ -53,6 +59,7 @@ Add the following to the project build file. Replace `1.7.0` with the desired ve
 
       // optional
       implementation("de.sayayi.lib:protocol-html:1.7.0")
+      implementation("de.sayayi.lib:protocol-message-format:1.7.0")
       implementation("de.sayayi.lib:protocol-message-matcher:1.7.0")
     }
     ```
@@ -78,6 +85,13 @@ Add the following to the project build file. Replace `1.7.0` with the desired ve
       <!-- optional -->
       <dependency>
         <groupId>de.sayayi.lib</groupId>
+        <artifactId>protocol-message-format</artifactId>
+        <version>1.7.0</version>
+      </dependency>
+
+      <!-- optional -->
+      <dependency>
+        <groupId>de.sayayi.lib</groupId>
         <artifactId>protocol-message-matcher</artifactId>
         <version>1.7.0</version>
       </dependency>
@@ -87,10 +101,7 @@ Add the following to the project build file. Replace `1.7.0` with the desired ve
 
 ## Transitive Dependencies
 
-**protocol-core** has no mandatory runtime dependencies. It declares an optional dependency on
-`de.sayayi.lib:message-format`, which enables integration with the Message Format library for advanced message
-resolution and formatting. If that library is not on the classpath, the core module works perfectly fine on its own
-using its built-in message processors.
+**protocol-core** has no runtime dependencies.
 
 **protocol-html** depends on `protocol-core` and requires exactly one of the following HTML encoding libraries to be
 present at runtime. The `HtmlEncoder` service interface detects which library is available and delegates to it
@@ -99,6 +110,9 @@ automatically. The supported libraries are Spring Web (`org.springframework:spri
 (`org.unbescape:unbescape`), and OWASP Java Encoder (`org.owasp.encoder:encoder`). All five are declared as optional
 in the published POM, so exactly one must be added explicitly.
 
+**protocol-message-format** depends on `protocol-core` and on the message-format library
+(`de.sayayi.lib:message-format`). Both are resolved transitively.
+
 **protocol-message-matcher** depends on `protocol-core` and pulls in the ANTLR 4 runtime
 (`org.antlr:antlr4-runtime`) as well as the ANTLR 4 Runtime Extensions library
 (`de.sayayi.lib:antlr4-runtime-ext`). Both are resolved transitively and require no manual configuration.
@@ -106,12 +120,13 @@ in the published POM, so exactly one must be added explicitly.
 
 ## JPMS Module Names
 
-All three modules ship with full Java Platform Module System descriptors. The module names are:
+All four modules ship with full Java Platform Module System descriptors. The module names are:
 
 | Artifact                       | JPMS Module Name                           |
 |--------------------------------|--------------------------------------------|
 | `protocol-core`                | `de.sayayi.lib.protocol`                   |
 | `protocol-html`                | `de.sayayi.lib.protocol.html`              |
+| `protocol-message-format`      | `de.sayayi.lib.protocol.message.format`    |
 | `protocol-message-matcher`     | `de.sayayi.lib.protocol.message.matcher`   |
 
 A `module-info.java` that declares dependencies on the Protocol library looks like this:
@@ -123,6 +138,9 @@ module com.example.myapp
 
   // only if HTML output is used
   requires de.sayayi.lib.protocol.html;
+
+  // only if the message-format library is used
+  requires de.sayayi.lib.protocol.message.format;
 
   // only if expression-based matchers are used
   requires de.sayayi.lib.protocol.message.matcher;

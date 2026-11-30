@@ -68,6 +68,7 @@ tasks.register(snapshot ? 'releaseAllSnapshots' : 'releaseAll') {
 
   dependsOn ':protocol-core:releaseProtocolCoreArtifacts'
   dependsOn ':protocol-html:releaseProtocolHtmlArtifacts'
+  dependsOn ':protocol-message-format:releaseProtocolMessageFormatArtifacts'
   dependsOn ':protocol-message-matcher:releaseProtocolMessageMatcherArtifacts'
 }
 

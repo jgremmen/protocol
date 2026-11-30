@@ -15,22 +15,29 @@
  */
 
 /**
- * Provides {@link de.sayayi.lib.protocol.ProtocolFactory.MessageProcessor MessageProcessor}
- * implementations for resolving protocol messages from various sources.
+ * Provides {@link de.sayayi.lib.protocol.ProtocolFactory.MessageProcessor MessageProcessor} implementations for
+ * resolving protocol messages from various sources.
  * <p>
  * The following processors are available:
  * <ul>
- *   <li>{@link de.sayayi.lib.protocol.message.processor.StringMessageProcessor StringMessageProcessor}
- *       uses the message string as-is</li>
- *   <li>{@link de.sayayi.lib.protocol.message.processor.MapMessageProcessor MapMessageProcessor}
- *       resolves messages from a {@link java.util.Map}</li>
- *   <li>{@link de.sayayi.lib.protocol.message.processor.PropertiesMessageProcessor PropertiesMessageProcessor}
- *       resolves messages from a {@link java.util.Properties} instance</li>
- *   <li>{@link de.sayayi.lib.protocol.message.processor.ResourceBundleMessageProcessor ResourceBundleMessageProcessor}
- *       resolves messages from a {@link java.util.ResourceBundle}</li>
- *   <li>{@link de.sayayi.lib.protocol.message.processor.MessageAccessorMessageProcessor MessageAccessorMessageProcessor}
- *       resolves messages using a message accessor with optional parser fallback</li>
+ *   <li>
+ *     {@link de.sayayi.lib.protocol.message.processor.StringMessageProcessor StringMessageProcessor} uses the message
+ *     string as-is
+ *   </li>
+ *   <li>
+ *     {@link de.sayayi.lib.protocol.message.processor.MapMessageProcessor MapMessageProcessor} resolves messages from a
+ *     {@link java.util.Map}
+ *   </li>
+ *   <li>
+ *     {@link de.sayayi.lib.protocol.message.processor.PropertiesMessageProcessor PropertiesMessageProcessor} resolves
+ *     messages from a {@link java.util.Properties} instance
+ *   </li>
+ *   <li>
+ *     {@link de.sayayi.lib.protocol.message.processor.ResourceBundleMessageProcessor ResourceBundleMessageProcessor}
+ *     resolves messages from a {@link java.util.ResourceBundle}
+ *   </li>
  * </ul>
+ * A processor for the message-format library is provided by module {@code protocol-message-format}.
  *
  * @since 0.7.0
  */

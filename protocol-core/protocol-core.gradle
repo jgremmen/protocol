@@ -21,16 +21,7 @@
 description = 'Protocol Library Core'
 
 
-configurations {
-  optionalApi
-
-  compileOnlyApi.extendsFrom(optionalApi)
-}
-
-
 dependencies {
-  optionalApi libs.message.format
-
   testImplementation libs.gson
 }
 
@@ -56,9 +47,6 @@ javadoc {
     linksOffline(
         "https://javadoc.io/doc/org.jetbrains/annotations/${resolveVersion('annotations')}/",
         "${rootDir}/gradle/javadocs/jetbrains-annotations")
-    linksOffline(
-        "https://javadoc.io/doc/de.sayayi.lib/message-format/${resolveVersion('message-format')}/",
-        "${rootDir}/gradle/javadocs/message-format")
   }
 }
 
@@ -75,19 +63,6 @@ publishing {
         inceptionYear = '2019'
 
         url = "https://lib.sayayi.de/protocol/${releaseVersion}/"
-
-        withXml {
-          def optionalArtifactIds = configurations.optionalApi
-                  .resolvedConfiguration
-                  .firstLevelModuleDependencies
-                  .collect { it.moduleName }
-                  .toSet()
-
-          asNode().dependencies[0]?.dependency?.each { dependency ->
-            if (dependency.artifactId.text() in optionalArtifactIds)
-              dependency.appendNode('optional', 'true')
-          }
-        }
       }
     }
   }

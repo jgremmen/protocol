@@ -6,6 +6,11 @@
 The internal message type for this processor is `Message` (from the message-format library), providing full access to
 the library's rich formatting capabilities.
 
+!!! note "Module"
+    `MessageAccessorMessageProcessor` is provided by the `protocol-message-format` module (JPMS module
+    `de.sayayi.lib.protocol.message.format`), which depends on the message-format library. See
+    [Installation](../../getting-started/installation.md).
+
 The processor operates in two modes depending on the `parserFallback` constructor argument. When `parserFallback` is
 `false` (the default), every string passed to `message()` must be a known message code registered in the
 `MessageAccessor`. If the code is not found, a `ProtocolException` is thrown.
@@ -13,8 +18,7 @@ The processor operates in two modes depending on the `parserFallback` constructo
 ```java
 import de.sayayi.lib.message.MessageSupport;
 import de.sayayi.lib.message.MessageSupport.MessageAccessor;
-import de.sayayi.lib.protocol.message.processor
-    .MessageAccessorMessageProcessor;
+import de.sayayi.lib.protocol.message.format.MessageAccessorMessageProcessor;
 
 MessageSupport messageSupport = ...;
 MessageAccessor accessor = messageSupport.getMessageAccessor();

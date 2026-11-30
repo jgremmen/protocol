@@ -4,9 +4,14 @@
 `Message.format(MessageAccessor, Message.Parameters)`, which supports named parameters, conditional logic, and the
 full range of message-format features. This formatter is designed to pair with `MessageAccessorMessageProcessor`.
 
+!!! note "Module"
+    `MessageFormatFormatter` is provided by the `protocol-message-format` module (JPMS module
+    `de.sayayi.lib.protocol.message.format`), which depends on the message-format library. See
+    [Installation](../../getting-started/installation.md).
+
 ```java
 import de.sayayi.lib.message.MessageSupport;
-import de.sayayi.lib.protocol.message.formatter.MessageFormatFormatter;
+import de.sayayi.lib.protocol.message.format.MessageFormatFormatter;
 
 MessageSupport messageSupport = ...;
 

@@ -66,7 +66,6 @@
 module de.sayayi.lib.protocol
 {
   requires static org.jetbrains.annotations;
-  requires static de.sayayi.lib.message;
 
   exports de.sayayi.lib.protocol;
   exports de.sayayi.lib.protocol.exception;
