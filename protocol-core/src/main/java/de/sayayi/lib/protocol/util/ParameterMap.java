@@ -25,6 +25,7 @@ import java.util.Map.Entry;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
+import static java.lang.Math.max;
 import static java.lang.System.arraycopy;
 import static java.util.Arrays.copyOf;
 import static java.util.Collections.emptyIterator;
@@ -56,6 +57,12 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
   private ParameterEntry[] entries;
   private int size;
   private int modCount;
+
+  /** Cached size of the merged view, or {@code -1} if not calculated yet. */
+  private int mergedSize = -1;
+
+  /** Modification count of this map and its parents at the time {@link #mergedSize} was calculated. */
+  private long mergedSizeModCount;
 
 
   /**
@@ -129,7 +136,7 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
       }
 
       if (entries.length == size)
-        entries = copyOf(entries, size + 2);
+        entries = copyOf(entries, size + max(size >> 1, 2));
 
       arraycopy(entries, low, entries, low + 1, size - low);
       entries[low] = new ParameterEntry(parameter, value);
@@ -242,12 +249,34 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
   @Contract(pure = true)
   public int size()
   {
-    var n = 0;
+    if (parent == null)
+      return size;
 
-    for(var iterator = iterator(); iterator.hasNext(); iterator.next())
-      n++;
+    // the merged size only changes if this map or one of its parents is modified
+    final var chainModCount = chainModCount();
 
-    return n;
+    if (mergedSize < 0 || mergedSizeModCount != chainModCount)
+    {
+      var n = 0;
+
+      for(var iterator = iterator(); iterator.hasNext(); iterator.next())
+        n++;
+
+      mergedSize = n;
+      mergedSizeModCount = chainModCount;
+    }
+
+    return mergedSize;
+  }
+
+
+  /**
+   * Returns the sum of the modification counts of this map and its parents. As modification counts only increase, the
+   * sum changes whenever one of the maps is modified.
+   */
+  @Contract(pure = true)
+  private long chainModCount() {
+    return modCount + (parent == null ? 0 : parent.chainModCount());
   }
 
 
