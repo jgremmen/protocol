@@ -36,6 +36,7 @@ import java.util.TreeSet;
 
 import static de.sayayi.lib.protocol.ProtocolFactory.DEFAULT_TAG_NAME;
 import static java.time.Instant.ofEpochMilli;
+import static java.util.Locale.ROOT;
 
 
 /**
@@ -57,6 +58,19 @@ import static java.time.Instant.ofEpochMilli;
  */
 public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
 {
+  /** Tells whether a class provides its own {@code toString()} implementation instead of the one from {@code Object}. */
+  private static final ClassValue<Boolean> HAS_OWN_TO_STRING = new ClassValue<>() {
+    @Override
+    protected Boolean computeValue(@NotNull Class<?> type)
+    {
+      try {
+        return type.getMethod("toString").getDeclaringClass() != Object.class;
+      } catch(NoSuchMethodException ex) {
+        return false;
+      }
+    }
+  };
+
   private final StringBuilder json = new StringBuilder();
   private final boolean prettyFormat;
 
@@ -272,14 +286,22 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
   /**
    * Translates {@code level} to its string representation.
+   * <p>
+   * The default implementation returns the lowercase {@link Object#toString() toString()} representation of the level
+   * (e.g. {@code info} for {@link Level.Shared#INFO}), converted independently of the default locale. Levels which do
+   * not provide their own {@code toString()} implementation, like levels created as lambda expressions, are
+   * represented by their severity (e.g. {@code 250}).
    *
    * @param level  level, not {@code null}
    *
    * @return  string representing the level, never {@code null}
    */
   @Contract(pure = true)
-  protected @NotNull String levelToString(@NotNull Level level) {
-    return level.toString().toLowerCase();
+  protected @NotNull String levelToString(@NotNull Level level)
+  {
+    return HAS_OWN_TO_STRING.get(level.getClass())
+        ? level.toString().toLowerCase(ROOT)
+        : Integer.toString(level.severity());
   }
 
 

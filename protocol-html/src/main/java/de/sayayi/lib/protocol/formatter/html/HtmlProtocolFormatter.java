@@ -41,6 +41,7 @@ import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
 import static de.sayayi.lib.protocol.Level.Shared.WARN;
 import static de.sayayi.lib.protocol.Level.compare;
 import static java.util.Arrays.fill;
+import static java.util.Locale.ROOT;
 import static java.util.Map.entry;
 import static java.util.Map.ofEntries;
 import static java.util.Objects.requireNonNull;
@@ -63,6 +64,19 @@ import static java.util.Objects.requireNonNull;
 @SuppressWarnings("unused")
 public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
 {
+  /** Tells whether a class provides its own {@code toString()} implementation instead of the one from {@code Object}. */
+  private static final ClassValue<Boolean> HAS_OWN_TO_STRING = new ClassValue<>() {
+    @Override
+    protected Boolean computeValue(@NotNull Class<?> type)
+    {
+      try {
+        return type.getMethod("toString").getDeclaringClass() != Object.class;
+      } catch(NoSuchMethodException ex) {
+        return false;
+      }
+    }
+  };
+
   protected final HtmlEncoder encoder;
   protected final StringBuilder html = new StringBuilder();
 
@@ -145,7 +159,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
   {
     indent(message.getDepth());
 
-    final var liClasses = new String[] { "level-" + levelToHtmlClass(message.getLevel()), messageLiClass(message) };
+    final var liClasses = new String[] { levelToHtmlClass(message.getLevel()), messageLiClass(message) };
     final var liSpanClasses = new String[] {
         message.isGroupMessage() ? "group-message" : null, "message", messageSpanClass(message)
     };
@@ -220,7 +234,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
     indent(depth - 1);
 
-    final var liClasses = new String[] { "level-" + levelToHtmlClass(message.getLevel()), groupHeaderLiClass(message) };
+    final var liClasses = new String[] { levelToHtmlClass(message.getLevel()), groupHeaderLiClass(message) };
 
     html.append("<li").append(classFromArray(liClasses)).append('>')
         .append(groupHeaderPrefixHtml(message))
@@ -238,15 +252,23 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
 
   /**
-   * Converts a level to a CSS class name. By default this returns the lowercased level name.
+   * Converts a level to the suffix of the {@code level-*} CSS class.
+   * <p>
+   * The default implementation returns the lowercase {@link Object#toString() toString()} representation of the level
+   * (e.g. {@code info} for {@link Level.Shared#INFO}, resulting in CSS class {@code level-info}), converted
+   * independently of the default locale. Levels which do not provide their own {@code toString()} implementation, like
+   * levels created as lambda expressions, are represented by their severity (e.g. {@code level-250}).
    *
    * @param level  message level, not {@code null}
    *
-   * @return  CSS class name for the level, or {@code null}
+   * @return  CSS class name suffix for the level, or {@code null}
    */
   @Contract(pure = true)
-  protected String levelToHtmlClass(@NotNull Level level) {
-    return level.toString().toLowerCase();
+  protected String levelToHtmlClass(@NotNull Level level)
+  {
+    return "level-" + (HAS_OWN_TO_STRING.get(level.getClass())
+        ? level.toString().toLowerCase(ROOT)
+        : Integer.toString(level.severity()));
   }
 
 
