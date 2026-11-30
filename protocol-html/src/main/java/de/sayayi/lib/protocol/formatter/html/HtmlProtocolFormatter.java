@@ -40,7 +40,6 @@ import static de.sayayi.lib.protocol.Level.Shared.INFO;
 import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
 import static de.sayayi.lib.protocol.Level.Shared.WARN;
 import static de.sayayi.lib.protocol.Level.compare;
-import static java.util.Arrays.fill;
 import static java.util.Locale.ROOT;
 import static java.util.Map.entry;
 import static java.util.Map.ofEntries;
@@ -82,6 +81,9 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
   protected MessageFormatter<M> messageFormatter;
 
+  /** Number of currently open nesting elements ({@code div}, {@code ul}, {@code li}), used for indentation. */
+  private int nesting;
+
 
   /**
    * Creates a new HTML formatter using the default {@link HtmlEncoder}.
@@ -108,6 +110,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
   {
     messageFormatter = factory.getMessageFormatter();
     html.setLength(0);
+    nesting = 0;
   }
 
 
@@ -115,10 +118,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
   @Override
   public void protocolStart()
   {
-    final var divClasses = new String[] { "protocol", protocolStartDivClass() };
-
-    html.append("<div").append(classFromArray(divClasses)).append(">\n")
-        .append("  <ul").append(classFromArray("depth-0", protocolStartUlClass())).append(">\n");
+    openElement("<div" + classFromArray("protocol", protocolStartDivClass()) + '>');
+    openElement("<ul" + classFromArray("depth-0", protocolStartUlClass()) + '>');
   }
 
 
@@ -148,8 +149,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
   @Override
   public void protocolEnd()
   {
-    html.append("  </ul>\n")
-        .append("</div>\n");
+    closeElement("</ul>");
+    closeElement("</div>");
   }
 
 
@@ -157,13 +158,13 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
   @Override
   public void message(@NotNull MessageEntry<M> message)
   {
-    indent(message.getDepth());
-
     final var liClasses = new String[] { levelToHtmlClass(message.getLevel()), messageLiClass(message) };
     final var liSpanClasses = new String[] {
         message.isGroupMessage() ? "group-message" : null, "message", messageSpanClass(message)
     };
 
+    // a message is a leaf: a complete <li> element on a single line
+    indent();
     html.append("<li").append(classFromArray(liClasses)).append('>')
         .append(messagePrefixHtml(message))
         .append("<span").append(classFromArray(liSpanClasses)).append('>')
@@ -229,39 +230,31 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
   @Override
   public void groupStart(@NotNull GroupStartEntry<M> group)
   {
-    final var depth = group.getDepth();
     final var message = group.getGroupMessage();
 
-    indent(depth - 1);
-
-    final var liClasses = new String[] { levelToHtmlClass(message.getLevel()), groupHeaderLiClass(message) };
-
-    html.append("<li").append(classFromArray(liClasses)).append('>')
-        .append(groupHeaderPrefixHtml(message))
-        .append("<span").append(classFromArray("group", groupHeaderLiSpanClass(message))).append('>')
-        .append(messageToHtml(group.getGroupMessage())).append("</span>")
-        .append(groupHeaderSuffixHtml(message))
-        .append("</li>\n");
-
-    indent(depth - 1);
-
-    html.append("<ul")
-        .append(classFromArray("depth-" + depth, "group", groupStartUlClass(group)))
-        .append(">\n");
+    // the group header item stays open; the list with the group entries is nested inside it
+    openElement("<li" + classFromArray(levelToHtmlClass(message.getLevel()), groupHeaderLiClass(message)) + '>' +
+        groupHeaderPrefixHtml(message) +
+        "<span" + classFromArray("group", groupHeaderLiSpanClass(message)) + '>' + messageToHtml(message) + "</span>" +
+        groupHeaderSuffixHtml(message));
+    openElement("<ul" + classFromArray("depth-" + group.getDepth(), "group", groupStartUlClass(group)) + '>');
   }
 
 
   /**
-   * Converts a level to the suffix of the {@code level-*} CSS class.
+   * Converts a level to the CSS class of the {@code <li>} element of a message or group header.
    * <p>
-   * The default implementation returns the lowercase {@link Object#toString() toString()} representation of the level
-   * (e.g. {@code info} for {@link Level.Shared#INFO}, resulting in CSS class {@code level-info}), converted
-   * independently of the default locale. Levels which do not provide their own {@code toString()} implementation, like
-   * levels created as lambda expressions, are represented by their severity (e.g. {@code level-250}).
+   * The default implementation returns {@code level-} followed by the lowercase
+   * {@link Object#toString() toString()} representation of the level (e.g. {@code level-info} for
+   * {@link Level.Shared#INFO}), converted independently of the default locale. Levels which do not provide their own
+   * {@code toString()} implementation, like levels created as lambda expressions, are represented by their severity
+   * (e.g. {@code level-250}).
+   * <p>
+   * Overriding implementations return the complete class name; no prefix is added.
    *
    * @param level  message level, not {@code null}
    *
-   * @return  CSS class name suffix for the level, or {@code null}
+   * @return  CSS class name for the level, or {@code null} to omit the level class
    */
   @Contract(pure = true)
   protected String levelToHtmlClass(@NotNull Level level)
@@ -347,9 +340,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
   @Override
   public void groupEnd(@NotNull GroupEndEntry<M> groupEnd)
   {
-    indent(groupEnd.getDepth() - 1);
-
-    html.append("</ul>\n");
+    closeElement("</ul>");
+    closeElement("</li>");
   }
 
 
@@ -395,18 +387,40 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
 
   /**
-   * Appends indentation whitespace to the HTML output for the given depth.
+   * Appends the indentation for the current position to the HTML output: 2 spaces for each currently open nesting
+   * element ({@code div}, {@code ul} or {@code li}).
    *
-   * @param depth  indentation depth
+   * @since 1.7.0
    */
-  @Contract(pure = true)
-  protected void indent(int depth)
+  @Contract(mutates = "this")
+  protected void indent() {
+    html.repeat("  ", nesting);
+  }
+
+
+  /**
+   * Appends {@code startTag} as a new line and increases the indentation for the content of the element.
+   *
+   * @param startTag  start tag including any content on the same line, not {@code null}
+   */
+  private void openElement(@NotNull String startTag)
   {
-    final var spaces = new char[(depth + 2) * 2];
+    indent();
+    html.append(startTag).append('\n');
+    nesting++;
+  }
 
-    fill(spaces, ' ');
 
-    html.append(spaces);
+  /**
+   * Decreases the indentation and appends {@code endTag} as a new line.
+   *
+   * @param endTag  end tag, not {@code null}
+   */
+  private void closeElement(@NotNull String endTag)
+  {
+    nesting--;
+    indent();
+    html.append(endTag).append('\n');
   }
 
 

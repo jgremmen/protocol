@@ -100,11 +100,12 @@ String html = protocol.format(
 The formatter wraps the entire output in a `<div class="protocol">` element containing a top-level
 `<ul class="depth-0">`. Each message becomes a `<li>` with a CSS class reflecting its level (e.g.
 `level-info`, `level-error`). The message text is wrapped in a `<span class="message">` element.
-Group headers also receive the `group` class on their span.
 
-When a group has visible children, the formatter emits the header as a `<li>` followed by a nested
-`<ul class="depth-N group">` containing the child entries. This nesting continues recursively for
-deeply nested groups.
+When a group has visible children, its header becomes a `<li>` with the header text wrapped in a
+`<span class="group">` element. The child entries are rendered in a `<ul class="depth-N group">` that is nested
+**inside** the header's `<li>`, so every `<ul>` contains only `<li>` elements, as required by HTML. This nesting
+continues recursively for deeply nested groups; `N` is the nesting depth of the list. The level class of a group
+header reflects the highest level of its visible entries.
 
 Given a protocol with one info message, a group with a warning, and a trailing info message:
 
@@ -131,27 +132,32 @@ The formatter produces:
 ```html
 <div class="protocol">
   <ul class="depth-0">
-    <li class="level-info">
-      <span class="message">Started</span>
+    <li class="level-info"><span class="message">Started</span></li>
+    <li class="level-warn"><span class="group">Validation</span>
+      <ul class="depth-1 group">
+        <li class="level-warn"><span class="message">Field is empty</span></li>
+      </ul>
     </li>
-    <li class="level-warn">
-      <span class="group">Validation</span>
-    </li>
-    <ul class="depth-1 group">
-      <li class="level-warn">
-        <span class="message">Field is empty</span>
-      </li>
-    </ul>
-    <li class="level-info">
-      <span class="message">Done</span>
-    </li>
+    <li class="level-info"><span class="message">Done</span></li>
   </ul>
 </div>
 ```
 
+Each nesting element (`<div>`, `<ul>` and `<li>`) indents its content by 2 spaces. A message is rendered as a
+complete `<li>` on a single line.
+
 Standalone group headers (groups with no visible children) are rendered as regular `<li>` elements with both
 `group-message` and `message` classes on the span, appearing inline with sibling messages rather than opening a
 nested list.
+
+```html
+<li class="level-warn"><span class="group-message message">Validation</span></li>
+```
+
+!!! note "Changed in 1.7.0"
+    Up to version 1.6.0, the nested `<ul>` of a group was emitted as a sibling following the header `<li>`, which
+    is not valid HTML. Stylesheets selecting the group list as a sibling of its header (e.g. `li + ul.group`) or as
+    a direct child of the parent list (e.g. `ul > ul.group`) need to be adjusted, e.g. to `li > ul.group`.
 
 
 ## Customization
@@ -265,9 +271,15 @@ public class TimestampedFormatter extends HtmlProtocolFormatter<String>
 
 ### Level-to-CSS Mapping
 
-The `levelToHtmlClass(Level)` method converts a level to the CSS class suffix used on `<li>` elements. The default
-implementation returns the lowercased level name (producing classes like `level-info`, `level-debug`). Override this
-to map levels to custom class names, for example to consolidate multiple severity levels under a single visual style.
+The `levelToHtmlClass(Level)` method converts a level to the CSS class used on `<li>` elements of messages and group
+headers. The default implementation returns `level-` followed by the lowercased level name (producing classes like
+`level-info`, `level-debug`). The name is converted independently of the default locale. Levels which do not provide
+their own `toString()` implementation, like levels created as lambda expressions, are represented by their severity
+(e.g. `level-250`).
+
+Override this method to map levels to custom class names, for example to consolidate multiple severity levels under
+a single visual style. The returned value is used as the complete class name, without any prefix. Returning `null`
+omits the level class.
 
 ```java
 @Override
@@ -281,7 +293,7 @@ protected String levelToHtmlClass(Level level)
 
   return "normal";
 }
-// produces: <li class="level-danger">, etc.
+// produces: <li class="danger">, <li class="warning">, <li class="normal">
 ```
 
 
