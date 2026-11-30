@@ -17,10 +17,10 @@
 /**
  * HTML formatting module for the Protocol library.
  * <p>
- * This module provides {@link de.sayayi.lib.protocol.formatter.html.HtmlProtocolFormatter HtmlProtocolFormatter},
- * which renders protocol entries as nested HTML list structures with CSS classes for severity levels and group depth.
- * A {@link de.sayayi.lib.protocol.formatter.html.HtmlProtocolFormatter.WithFontAwesome Font Awesome variant} is
- * included for rendering level icons.
+ * This module provides {@link de.sayayi.lib.protocol.formatter.html.HtmlProtocolFormatter HtmlProtocolFormatter}, which
+ * renders protocol entries as nested HTML list structures with CSS classes for severity levels and group depth. A
+ * {@link de.sayayi.lib.protocol.formatter.html.HtmlProtocolFormatter.WithFontAwesome Font Awesome variant} is included
+ * for rendering level icons.
  * <p>
  * HTML encoding is handled by {@link de.sayayi.lib.protocol.formatter.html.HtmlEncoder HtmlEncoder}, which
  * automatically detects a supported encoding library on the classpath. Supported libraries are Spring Web, Google
@@ -32,7 +32,7 @@
  */
 module de.sayayi.lib.protocol.html
 {
-  requires de.sayayi.lib.protocol;
+  requires transitive de.sayayi.lib.protocol;
 
   requires static com.google.common;
   requires static org.apache.commons.text;

@@ -28,7 +28,7 @@ configurations {
 
 
 dependencies {
-  implementation project(':protocol-core')
+  api project(':protocol-core')
 
   optionalApi(libs.commons.text) { transitive = false }
   optionalApi(libs.guava) {

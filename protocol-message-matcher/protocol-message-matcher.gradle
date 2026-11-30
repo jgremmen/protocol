@@ -37,7 +37,7 @@ configurations {
 
 
 dependencies {
-  implementation project(':protocol-core')
+  api project(':protocol-core')
   implementation libs.antlr4.ext.runtime
 
   compileOnly libs.antlr4.runtime

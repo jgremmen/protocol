@@ -34,7 +34,7 @@
 module de.sayayi.lib.protocol.message.matcher
 {
   requires de.sayayi.lib.antlr;
-  requires de.sayayi.lib.protocol;
+  requires transitive de.sayayi.lib.protocol;
 
   requires org.antlr.antlr4.runtime;
 
