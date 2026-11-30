@@ -402,7 +402,18 @@ public final class MessageMatcherParser
       public void exitBetweenMatcher(BetweenMatcherContext ctx)
       {
         final var levels = ctx.level();
-        ctx.matcher = MessageMatchers.between(levels.get(0).lvl, levels.get(1).lvl);
+        final var levelLow = levels.get(0).lvl;
+        final var levelHigh = levels.get(1).lvl;
+
+        if (Level.compare(levelLow, levelHigh) > 0)
+        {
+          syntaxError("lowest level must not be more severe than highest level")
+              .withStart(levels.get(0))
+              .withStop(levels.get(1))
+              .report();
+        }
+
+        ctx.matcher = MessageMatchers.between(levelLow, levelHigh);
       }
 
 

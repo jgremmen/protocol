@@ -458,20 +458,28 @@ public final class MessageMatchers
 
 
   /**
-   * Create a matcher which checks for messages with a level between {@code levelLow} and
-   * {@code levelHigh}.
+   * Create a matcher which checks for messages with a level between {@code levelLow} and {@code levelHigh}.
    *
    * @param levelLow   lowest level to match, not {@code null}
    * @param levelHigh  highest level to match, not {@code null}
    *
    * @return  matcher instance which checks for messages with level between {@code levelLow} and {@code levelHigh}
+   *
+   * @throws IllegalArgumentException  if {@code levelLow} is more severe than {@code levelHigh}
    */
   @Contract(pure = true)
   public static @NotNull Junction between(@NotNull Level levelLow, @NotNull Level levelHigh)
   {
     requireNonNull(levelLow, "levelLow must not be null");
+    requireNonNull(levelHigh, "levelHigh must not be null");
 
-    if (Level.equals(requireNonNull(levelHigh, "levelHigh must not be null"), HIGHEST))
+    if (compare(levelLow, levelHigh) > 0)
+    {
+      throw new IllegalArgumentException("levelLow (" + levelLow + ") must not be more severe than levelHigh (" +
+          levelHigh + ')');
+    }
+
+    if (Level.equals(levelHigh, HIGHEST))
       return is(levelLow);
 
     return new BetweenMatcher(levelLow, levelHigh);

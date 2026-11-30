@@ -109,6 +109,9 @@ protocol.matches("between(info, warn)");
 protocol.matches("between(trace, info)");
 ```
 
+The first level must not be more severe than the second one. A reversed range like `between(error, debug)` is reported
+as a `MessageMatcherParserException`.
+
 
 ### Level Resolver
 

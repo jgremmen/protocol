@@ -135,6 +135,9 @@ Junction infoOnly = between(INFO, INFO);
 Junction infoToWarn = between(INFO, WARN);
 ```
 
+The lower boundary must not be more severe than the upper boundary. A reversed range like `between(ERROR, DEBUG)` would
+never match anything, so it is rejected with an `IllegalArgumentException`.
+
 
 ### Tag Matchers
 
