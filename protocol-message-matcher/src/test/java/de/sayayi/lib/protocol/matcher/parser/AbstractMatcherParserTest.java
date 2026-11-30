@@ -15,8 +15,6 @@
  */
 package de.sayayi.lib.protocol.matcher.parser;
 
-import lombok.val;
-
 import org.jetbrains.annotations.NotNull;
 
 import java.util.HashSet;
@@ -35,7 +33,7 @@ abstract class AbstractMatcherParserTest
 {
   protected static @NotNull Set<String> asTagNameSet(@NotNull String ... s)
   {
-    val set = new HashSet<>(List.of(s));
+    final var set = new HashSet<>(List.of(s));
 
     set.add(DEFAULT_TAG_NAME);
 

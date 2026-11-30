@@ -18,8 +18,6 @@ package de.sayayi.lib.protocol;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 import org.junit.jupiter.api.Test;
 
-import lombok.val;
-
 import static de.sayayi.lib.protocol.Level.Shared.ERROR;
 import static de.sayayi.lib.protocol.Level.Shared.INFO;
 import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
@@ -41,8 +39,8 @@ public class GroupLevelLimitTest
   @Test
   public void testLevelLimit1()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val gp = factory.createProtocol().createGroup();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var gp = factory.createProtocol().createGroup();
 
     gp.setGroupMessage("Test");
     gp.debug().message("Msg #1");
@@ -53,7 +51,7 @@ public class GroupLevelLimitTest
 
     assertFalse(gp.matches(isError()));
 
-    val iterator = gp.iterator(isInfo());
+    final var iterator = gp.iterator(isInfo());
 
     assertInstanceOf(ProtocolIterator.ProtocolStart.class, iterator.next());
     assertInstanceOf(ProtocolIterator.GroupStartEntry.class, iterator.next());
@@ -67,15 +65,15 @@ public class GroupLevelLimitTest
   @Test
   public void testLevelLimitPropagation()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val p = factory.createProtocol();
-    val gp1 = p.createGroup().createGroup();
-    val gp2 = gp1.createGroup().createGroup();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var p = factory.createProtocol();
+    final var gp1 = p.createGroup().createGroup();
+    final var gp2 = gp1.createGroup().createGroup();
 
     gp2.setVisibility(FLATTEN_ON_SINGLE_ENTRY).error().message("msg").setLevelLimit(ERROR);
     gp1.setLevelLimit(WARN);
 
-    val iterator = p.iterator(is(LOWEST));
+    final var iterator = p.iterator(is(LOWEST));
 
     assertInstanceOf(ProtocolIterator.ProtocolStart.class, iterator.next());
     assertMessageWithLevel(iterator.next(), WARN, true, true);
@@ -87,7 +85,7 @@ public class GroupLevelLimitTest
   {
     assertInstanceOf(ProtocolIterator.MessageEntry.class, entry);
 
-    val message = (ProtocolIterator.MessageEntry<M>)entry;
+    final var message = (ProtocolIterator.MessageEntry<M>)entry;
 
     assertEquals(level, message.getLevel());
     assertEquals(first, message.isFirst());

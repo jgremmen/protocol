@@ -22,16 +22,12 @@ apply plugin: 'com.adarshr.test-logger'
 
 
 configurations {
-  compileOnly.extendsFrom annotationProcessor
-  testAnnotationProcessor.extendsFrom annotationProcessor
-  testCompileOnly.extendsFrom compileOnly, testAnnotationProcessor
+  testCompileOnly.extendsFrom compileOnly
 }
 
 
 dependencies {
   compileOnly rootProject.libs.jetbrains.annotations
-
-  testAnnotationProcessor rootProject.libs.lombok
 
   testImplementation rootProject.libs.mockito.core
   testImplementation rootProject.libs.junit.jupiter.api
@@ -96,7 +92,7 @@ tasks.withType(Test).configureEach {
 
   defaultCharacterEncoding = 'UTF-8'
 
-  // Disable class data sharing to avoid bootstrap classpath warning from Lombok
+  // Disable class data sharing to avoid the bootstrap classpath warning caused by the Mockito inline mock maker
   jvmArgs '-Xshare:off'
 }
 

@@ -24,8 +24,6 @@ import org.junit.jupiter.api.MethodOrderer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestMethodOrder;
 
-import lombok.val;
-
 import java.util.HashMap;
 
 import static de.sayayi.lib.protocol.Level.Shared.DEBUG;
@@ -93,7 +91,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
 
     assertTrue(matcher.isTagSelector());
 
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
     when(message.getTagNames()).thenReturn(asTagNameSet("system", "ticket"));
     assertTrue(matcher.matches(HIGHEST, message));
 
@@ -121,7 +119,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
 
     assertTrue(matcher.isTagSelector());
 
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
     when(message.getTagNames()).thenReturn(asTagNameSet("something"));
     assertFalse(matcher.matches(HIGHEST, message));
 
@@ -152,7 +150,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
 
     assertTrue(matcher.isTagSelector());
 
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
     when(message.getTagNames()).thenReturn(asTagNameSet("something", "ticket", "system"));
     assertTrue(matcher.matches(HIGHEST, message));
 
@@ -183,7 +181,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
 
     assertTrue(matcher.isTagSelector());
 
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
     when(message.getTagNames()).thenReturn(asTagNameSet("something", "different"));
     assertTrue(matcher.matches(HIGHEST, message));
 
@@ -207,8 +205,8 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
 
     assertFalse(matcher.isTagSelector());
 
-    val protocol = mock(Protocol.class);
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var protocol = mock(Protocol.class);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
     when(message.getProtocol()).thenReturn(protocol);
 
     // no parent (= in root)
@@ -226,11 +224,11 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @SuppressWarnings("unchecked")
   void testInGroupAtom()
   {
-    val matcher = PARSER.parseMessageMatcher("in-group");
+    final var matcher = PARSER.parseMessageMatcher("in-group");
 
     assertFalse(matcher.isTagSelector());
 
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
 
     // no group
     when(message.getProtocol()).thenReturn(mock(Protocol.class, CALLS_REAL_METHODS));
@@ -247,18 +245,18 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @SuppressWarnings("unchecked")
   void testInGroupNameAtom()
   {
-    val matcher = PARSER.parseMessageMatcher("in-group('mygroup')");
+    final var matcher = PARSER.parseMessageMatcher("in-group('mygroup')");
 
     assertFalse(matcher.isTagSelector());
 
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
 
     // no group
     when(message.getProtocol()).thenReturn(mock(Protocol.class, CALLS_REAL_METHODS));
     assertFalse(matcher.matches(HIGHEST, message));
 
     // group
-    val protocolGroup = mock(ProtocolGroup.class, CALLS_REAL_METHODS);
+    final var protocolGroup = mock(ProtocolGroup.class, CALLS_REAL_METHODS);
     when(message.getProtocol()).thenReturn(protocolGroup);
 
     when(protocolGroup.getName()).thenReturn("mygroup");
@@ -274,17 +272,17 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @SuppressWarnings("unchecked")
   void testInGroupRegexAtom()
   {
-    val matcher = PARSER.parseMessageMatcher("in-group-regex('my\\x2e*')");
+    final var matcher = PARSER.parseMessageMatcher("in-group-regex('my\\x2e*')");
 
     assertFalse(matcher.isTagSelector());
 
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
 
     // no group
     when(message.getProtocol()).thenReturn(mock(Protocol.class, CALLS_REAL_METHODS));
     assertFalse(matcher.matches(HIGHEST, message));
 
-    val protocolGroup = mock(ProtocolGroup.class, CALLS_REAL_METHODS);
+    final var protocolGroup = mock(ProtocolGroup.class, CALLS_REAL_METHODS);
     when(message.getProtocol()).thenReturn(protocolGroup);
 
     // group 'mygroup' = success
@@ -304,11 +302,11 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   {
     assertSame(none(), PARSER.parseMessageMatcher("message('')"));
 
-    val matcher = PARSER.parseMessageMatcher("message('MSG-001')");
+    final var matcher = PARSER.parseMessageMatcher("message('MSG-001')");
 
     assertFalse(matcher.isTagSelector());
 
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
 
     when(message.getMessageId()).thenReturn("MSG-0010");
     assertFalse(matcher.matches(HIGHEST, message));
@@ -323,13 +321,13 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @SuppressWarnings("unchecked")
   void testLevelAtom()
   {
-    val parser = new MessageMatcherParser(null, l -> "trace".equalsIgnoreCase(l) ? TRACE : null);
+    final var parser = new MessageMatcherParser(null, l -> "trace".equalsIgnoreCase(l) ? TRACE : null);
 
     var matcher = parser.parseMessageMatcher("level(TrAcE)");
 
     assertFalse(matcher.isTagSelector());
 
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
 
     when(message.getLevel()).thenReturn(Level.Shared.DEBUG);
     assertTrue(matcher.matches(HIGHEST, message));
@@ -369,7 +367,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
 
     assertFalse(matcher.isTagSelector());
 
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
 
     // no throwable
     when(message.getThrowable()).thenReturn(null);
@@ -400,7 +398,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @SuppressWarnings("unchecked")
   void testHasParamAtom()
   {
-    val message = (Message<Object>)mock(Message.class);
+    final var message = (Message<Object>)mock(Message.class);
     when(message.getParameterValues()).thenReturn(unmodifiableMap(new HashMap<String, Object>()
     {{
       put("visible", true);
@@ -420,7 +418,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   @SuppressWarnings("unchecked")
   void testHasParamValueAtom()
   {
-    val message = (Message<Object>)mock(Message.class);
+    final var message = (Message<Object>)mock(Message.class);
     when(message.getParameterValues()).thenReturn(unmodifiableMap(new HashMap<String, Object>()
     {{
       put("visible", true);
@@ -442,7 +440,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   {
     var matcher = PARSER.parseMessageMatcher("throwable and error and message('ID')");
 
-    val message = (Message<Object>)mock(Message.class);
+    final var message = (Message<Object>)mock(Message.class);
 
     // throwable, error, message id
     when(message.getThrowable()).thenReturn(new NullPointerException());
@@ -466,7 +464,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   {
     var matcher = PARSER.parseMessageMatcher("throwable or error or message('ID')");
 
-    val message = (Message<Object>)mock(Message.class);
+    final var message = (Message<Object>)mock(Message.class);
 
     // throwable, error, message id
     when(message.getThrowable()).thenReturn(new NullPointerException());
@@ -495,7 +493,7 @@ class MessageMatcherParserTest extends AbstractMatcherParserTest
   {
     var matcher = PARSER.parseMessageMatcher("not(throwable)");
 
-    val message = (Message<Object>)mock(Message.class);
+    final var message = (Message<Object>)mock(Message.class);
 
     when(message.getThrowable()).thenReturn(new NullPointerException());
     assertFalse(matcher.matches(HIGHEST, message));

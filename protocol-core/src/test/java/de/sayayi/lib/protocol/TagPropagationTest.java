@@ -15,15 +15,12 @@
  */
 package de.sayayi.lib.protocol;
 
-import de.sayayi.lib.protocol.factory.StringProtocolFactory;
-import de.sayayi.lib.protocol.matcher.MessageMatchers;
 import de.sayayi.lib.protocol.ProtocolIterator.MessageEntry;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import org.jetbrains.annotations.NotNull;
-
-import lombok.val;
 
 import java.util.Set;
 
@@ -43,10 +40,11 @@ public class TagPropagationTest
   @Test
   public void testProtocolPropagation()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-
-    val protocol = factory.createProtocol()
-        .propagate(MessageMatchers.any().asTagSelector()).to("ui");
+    final var protocol = StringProtocolFactory
+        .createPlainTextFactory()
+        .createProtocol()
+        .propagate(any().asTagSelector())
+        .to("ui");
 
     protocol.debug().message("debug")
             .warn().message("warn");
@@ -60,7 +58,9 @@ public class TagPropagationTest
   @DisplayName("Propagation rules are evaluated against the original tags and are not applied transitively")
   public void testPropagationIsNotTransitive()
   {
-    final var protocol = StringProtocolFactory.createPlainTextFactory().createProtocol();
+    final var protocol = StringProtocolFactory
+        .createPlainTextFactory()
+        .createProtocol();
 
     protocol.propagate(hasTag("b").asTagSelector()).to("c");
     protocol.propagate(hasTag("a").asTagSelector()).to("b");

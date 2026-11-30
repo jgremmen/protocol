@@ -21,8 +21,6 @@ import de.sayayi.lib.protocol.message.GenericMessageWithId;
 import de.sayayi.lib.protocol.message.formatter.ToStringMessageFormatter;
 import org.junit.jupiter.api.Test;
 
-import lombok.val;
-
 import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -36,10 +34,10 @@ public class ProtocolFactoryTest
   @Test
   public void testProcessMessage()
   {
-    val factory = new GenericProtocolFactory<>(message -> new GenericMessageWithId<>(message + "(ok)"),
+    final var factory = new GenericProtocolFactory<>(message -> new GenericMessageWithId<>(message + "(ok)"),
         ToStringMessageFormatter.IDENTITY);
-    val protocol = factory.createProtocol().debug().message("msg");
-    val iterator = protocol.iterator(is(LOWEST));
+    final var protocol = factory.createProtocol().debug().message("msg");
+    final var iterator = protocol.iterator(is(LOWEST));
 
     iterator.next();  // protocol start
 

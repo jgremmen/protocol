@@ -18,8 +18,6 @@ package de.sayayi.lib.protocol.matcher;
 import de.sayayi.lib.protocol.ProtocolEntry.Message;
 import org.junit.jupiter.api.Test;
 
-import lombok.val;
-
 import static de.sayayi.lib.protocol.Level.Shared.DEBUG;
 import static de.sayayi.lib.protocol.Level.Shared.ERROR;
 import static de.sayayi.lib.protocol.Level.Shared.HIGHEST;
@@ -46,7 +44,7 @@ class LevelMatcherTest
   @Test
   void testLevelLowest()
   {
-    val message = (Message<Object>)mock(Message.class);
+    final var message = (Message<Object>)mock(Message.class);
     when(message.getLevel()).thenReturn(LOWEST);
 
     assertTrue(is(LOWEST).matches(HIGHEST, message));
@@ -61,7 +59,7 @@ class LevelMatcherTest
   @Test
   void testLevelDebug()
   {
-    val message = (Message<Object>)mock(Message.class);
+    final var message = (Message<Object>)mock(Message.class);
     when(message.getLevel()).thenReturn(DEBUG);
 
     assertTrue(is(LOWEST).matches(HIGHEST, message));
@@ -76,7 +74,7 @@ class LevelMatcherTest
   @Test
   void testLevelInfo()
   {
-    val message = (Message<Object>)mock(Message.class);
+    final var message = (Message<Object>)mock(Message.class);
     when(message.getLevel()).thenReturn(INFO);
 
     assertTrue(is(LOWEST).matches(HIGHEST, message));
@@ -91,7 +89,7 @@ class LevelMatcherTest
   @Test
   void testLevelWarn()
   {
-    val message = (Message<Object>)mock(Message.class);
+    final var message = (Message<Object>)mock(Message.class);
     when(message.getLevel()).thenReturn(WARN);
 
     assertTrue(is(LOWEST).matches(HIGHEST, message));
@@ -106,7 +104,7 @@ class LevelMatcherTest
   @Test
   void testLevelError()
   {
-    val message = (Message<Object>)mock(Message.class);
+    final var message = (Message<Object>)mock(Message.class);
     when(message.getLevel()).thenReturn(ERROR);
 
     assertTrue(is(LOWEST).matches(HIGHEST, message));
@@ -123,7 +121,7 @@ class LevelMatcherTest
   @Test
   void testLevelHighest()
   {
-    val message = (Message<Object>)mock(Message.class);
+    final var message = (Message<Object>)mock(Message.class);
     when(message.getLevel()).thenReturn(HIGHEST);
 
     assertTrue(is(LOWEST).matches(HIGHEST, message));

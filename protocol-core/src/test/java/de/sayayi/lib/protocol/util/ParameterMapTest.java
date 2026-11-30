@@ -17,8 +17,6 @@ package de.sayayi.lib.protocol.util;
 
 import org.junit.jupiter.api.Test;
 
-import lombok.val;
-
 import java.util.HashSet;
 import java.util.List;
 
@@ -36,7 +34,7 @@ public class ParameterMapTest
   @Test
   public void testPutNoParent()
   {
-    val map = new ParameterMap();
+    final var map = new ParameterMap();
 
     map.put("c", "c");
     map.put("b", "b");
@@ -50,7 +48,7 @@ public class ParameterMapTest
   @Test
   public void testGetNoParent()
   {
-    val map = new ParameterMap();
+    final var map = new ParameterMap();
 
     map.put("c", "c1");
     map.put("e", "e1");
@@ -65,7 +63,7 @@ public class ParameterMapTest
   @Test
   public void testReplaceNoParent()
   {
-    val map = new ParameterMap();
+    final var map = new ParameterMap();
 
     map.put("c", "c1");
     map.put("e", "e1");
@@ -81,7 +79,7 @@ public class ParameterMapTest
   @Test
   public void testHasNoParent()
   {
-    val map = new ParameterMap();
+    final var map = new ParameterMap();
 
     map.put("c", "c");
     map.put("e", "e");
@@ -98,22 +96,22 @@ public class ParameterMapTest
   @Test
   public void testPutWithParent()
   {
-    val map0 = new ParameterMap();
+    final var map0 = new ParameterMap();
 
-    val map1 = new ParameterMap(map0);
+    final var map1 = new ParameterMap(map0);
 
     map1.put("a", "a1");
     map1.put("d", "d1");
     map1.put("g", "g1");
 
-    val map2 = new ParameterMap(map1);
+    final var map2 = new ParameterMap(map1);
 
     map2.put("b", "b2");
     map2.put("d", "d2");
     map2.put("f", "f2");
     map2.put("h", "h2");
 
-    val iterator = map2.iterator();
+    final var iterator = map2.iterator();
 
     assertEquals("a1", iterator.next().getValue());
     assertEquals("b2", iterator.next().getValue());
@@ -131,20 +129,20 @@ public class ParameterMapTest
   @Test
   public void testUnmodifyableMap()
   {
-    val map1 = new ParameterMap();
+    final var map1 = new ParameterMap();
 
     map1.put("a", "a1");
     map1.put("d", "d1");
     map1.put("g", "g1");
 
-    val map2 = new ParameterMap(map1);
+    final var map2 = new ParameterMap(map1);
 
     map2.put("b", "b2");
     map2.put("d", "d2");
     map2.put("f", "f2");
     map2.put("h", "h2");
 
-    val um = map2.unmodifyableMap();
+    final var um = map2.unmodifyableMap();
 
     assertFalse(um.isEmpty());
     assertEquals(6, um.size());

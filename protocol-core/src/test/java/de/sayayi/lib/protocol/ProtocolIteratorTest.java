@@ -21,8 +21,6 @@ import de.sayayi.lib.protocol.ProtocolIterator.MessageEntry;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 import org.junit.jupiter.api.Test;
 
-import lombok.val;
-
 import static de.sayayi.lib.protocol.Level.Shared.DEBUG;
 import static de.sayayi.lib.protocol.Level.Shared.ERROR;
 import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
@@ -46,8 +44,8 @@ public class ProtocolIteratorTest
   @Test
   public void testDepth()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol();
 
     ProtocolGroup<String> grp1, grp2;
 
@@ -64,7 +62,7 @@ public class ProtocolIteratorTest
 
     System.out.println(protocol.toStringTree());
 
-    val iterator = protocol.iterator(is(LOWEST));
+    final var iterator = protocol.iterator(is(LOWEST));
     GroupStartEntry<String> grpEntry;
     MessageEntry<String> msgEntry;
 
@@ -124,8 +122,8 @@ public class ProtocolIteratorTest
   @Test
   public void testGroupGroup()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol();
 
     protocol.createGroup().setGroupMessage("grp #1, header")
                           .debug().message("grp #1, msg #1")
@@ -133,7 +131,7 @@ public class ProtocolIteratorTest
             .createGroup().setGroupMessage("grp #2, header").setVisibility(FLATTEN_ON_SINGLE_ENTRY)
                           .debug().message("grp #2, msg #1");
 
-    val iterator = protocol.iterator(is(LOWEST));
+    final var iterator = protocol.iterator(is(LOWEST));
     GroupStartEntry<String> grpEntry;
     MessageEntry<String> msgEntry;
 
@@ -166,9 +164,9 @@ public class ProtocolIteratorTest
   @Test
   public void testNoMessages()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol().debug().message("msg");
-    val iterator = protocol.iterator(isError());
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol().debug().message("msg");
+    final var iterator = protocol.iterator(isError());
 
     assertInstanceOf(ProtocolIterator.ProtocolStart.class, iterator.next());
     assertInstanceOf(ProtocolIterator.ProtocolEnd.class, iterator.next());
@@ -178,9 +176,9 @@ public class ProtocolIteratorTest
   @Test
   public void testSingleMessage()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol().debug().message("msg #1");
-    val iterator = protocol.iterator(is(LOWEST));
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol().debug().message("msg #1");
+    final var iterator = protocol.iterator(is(LOWEST));
 
     DepthEntry<String> entry;
     MessageEntry<String> message;
@@ -205,14 +203,14 @@ public class ProtocolIteratorTest
   @Test
   public void testMessagesOnly()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol();
 
     protocol.debug().message("msg #1")
             .warn().message("msg #2")
             .error().message("msg #3");
 
-    val iterator = protocol.iterator(is(LOWEST));
+    final var iterator = protocol.iterator(is(LOWEST));
 
     DepthEntry<String> entry;
     MessageEntry<String> message;
@@ -259,14 +257,14 @@ public class ProtocolIteratorTest
   @Test
   public void testBug1()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol().createGroup();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol().createGroup();
 
     protocol.setVisibility(SHOW_HEADER_ALWAYS)
         .setGroupMessage("Group")
         .error().message("Error");
 
-    val iterator = protocol.iterator(is(LOWEST));
+    final var iterator = protocol.iterator(is(LOWEST));
 
     assertInstanceOf(ProtocolIterator.ProtocolStart.class, iterator.next());
     assertInstanceOf(GroupStartEntry.class, iterator.next());
@@ -279,13 +277,13 @@ public class ProtocolIteratorTest
   @Test
   public void testGroupsWithoutHeaders()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol().createGroup()
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol().createGroup()
         .setGroupMessage("Main header");
 
-    val grp1 = protocol.createGroup();
-    val grp2 = protocol.createGroup();
-    val grp3 = protocol.createGroup();
+    final var grp1 = protocol.createGroup();
+    final var grp2 = protocol.createGroup();
+    final var grp3 = protocol.createGroup();
 
     grp1.info().message("msg 1 grp 1");
     grp1.info().message("msg 2 grp 1");

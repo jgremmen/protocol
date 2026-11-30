@@ -19,8 +19,6 @@ import de.sayayi.lib.protocol.ProtocolEntry.Message;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 import org.junit.jupiter.api.Test;
 
-import lombok.val;
-
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
@@ -52,7 +50,7 @@ class MessageMatchersTest
   @Test
   void testHasTag1()
   {
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
     when(message.getTagNames()).thenReturn(new TreeSet<>(List.of(DEFAULT_TAG_NAME, "gui")));
 
     assertTrue(hasTag("gui").matches(HIGHEST, message));
@@ -66,8 +64,8 @@ class MessageMatchersTest
   @Test
   void testHasTag2()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol();
 
     protocol.debug().forTag("gui").message("Test");
 
@@ -80,7 +78,7 @@ class MessageMatchersTest
   @Test
   void testHasAnyOf()
   {
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
     when(message.getTagNames()).thenReturn(new TreeSet<>(List.of(DEFAULT_TAG_NAME, "gui")));
 
     assertTrue(hasAnyOf("support", "gui", "xyz").matches(HIGHEST, message));
@@ -92,7 +90,7 @@ class MessageMatchersTest
   @Test
   void testHasAllOf()
   {
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
     when(message.getTagNames()).thenReturn(new TreeSet<>(List.of(DEFAULT_TAG_NAME, "gui")));
 
     assertTrue(hasAllOf(DEFAULT_TAG_NAME, "gui").matches(HIGHEST, message));
@@ -104,7 +102,7 @@ class MessageMatchersTest
   @Test
   void testHasNoneOf()
   {
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
     when(message.getTagNames()).thenReturn(new TreeSet<>(List.of(DEFAULT_TAG_NAME, "gui")));
 
     assertTrue(hasNoneOf("support", "xzy").matches(HIGHEST, message));
@@ -116,7 +114,7 @@ class MessageMatchersTest
   @Test
   void testHasParam()
   {
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
     when(message.getParameterValues()).thenReturn(Map.of("id", 34));
 
     assertTrue(hasParam("id").matches(HIGHEST, message));
@@ -128,8 +126,8 @@ class MessageMatchersTest
   @Test
   void testHasParamValue1()
   {
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
-    val params = new TreeMap<String,Object>();
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var params = new TreeMap<String,Object>();
 
     params.put("null", null);
     params.put("not-null", true);
@@ -144,8 +142,8 @@ class MessageMatchersTest
   @Test
   void testHasParamValue2()
   {
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
-    val params = new TreeMap<String,Object>();
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var params = new TreeMap<String,Object>();
 
     params.put("null", null);
     params.put("not-null", true);
@@ -161,7 +159,7 @@ class MessageMatchersTest
   @Test
   void testHasMessage()
   {
-    val message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
+    final var message = (Message<Object>)mock(Message.class, CALLS_REAL_METHODS);
     when(message.getMessageId()).thenReturn("MSG-0341");
 
     assertTrue(hasMessage("MSG-0341").matches(HIGHEST, message));

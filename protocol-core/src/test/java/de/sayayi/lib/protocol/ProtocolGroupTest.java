@@ -25,8 +25,6 @@ import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 import org.junit.jupiter.api.Test;
 
-import lombok.val;
-
 import org.jetbrains.annotations.NotNull;
 
 import java.util.LinkedHashSet;
@@ -58,8 +56,8 @@ public class ProtocolGroupTest
   @Test
   public void testIsHeaderVisible()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val gp = factory.createProtocol().createGroup();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var gp = factory.createProtocol().createGroup();
 
     assertFalse(gp.setVisibility(SHOW_HEADER_IF_NOT_EMPTY).isHeaderVisible(is(LOWEST)));
     assertFalse(gp.setVisibility(SHOW_HEADER_ALWAYS).isHeaderVisible(is(LOWEST)));
@@ -116,8 +114,8 @@ public class ProtocolGroupTest
   @Test
   public void testHasVisualEntry()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val gp = factory.createProtocol().createGroup();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var gp = factory.createProtocol().createGroup();
 
     assertEquals(0, gp.getVisibleEntryCount(is(LOWEST)));
 
@@ -153,8 +151,8 @@ public class ProtocolGroupTest
   @Test
   public void testEffectiveVisibility()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val gp = factory.createProtocol().createGroup();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var gp = factory.createProtocol().createGroup();
 
     // no group header
     assertEquals(HIDDEN, gp.setVisibility(SHOW_HEADER_ONLY).getEffectiveVisibility());
@@ -179,14 +177,14 @@ public class ProtocolGroupTest
   @Test
   public void testForGroupWithName()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol();
     protocol.createGroup().setName("group-1");
-    val gp2 = protocol.createGroup().setName("group-2");
+    final var gp2 = protocol.createGroup().setName("group-2");
     protocol.createGroup().setName("group-3");
 
     gp2.createGroup().setName("group-2-1");
-    val gp2_2 = gp2.createGroup().setName("group-2-2");
+    final var gp2_2 = gp2.createGroup().setName("group-2-2");
 
     //noinspection OptionalGetWithoutIsPresent
     assertEquals(gp2_2, protocol.getGroupByName("group-2-2").get());
@@ -196,16 +194,16 @@ public class ProtocolGroupTest
   @Test
   public void testFindGroupByRegex()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol();
     protocol.createGroup().setName("group-1");
-    val gp2 = protocol.createGroup().setName("group-2");
+    final var gp2 = protocol.createGroup().setName("group-2");
     protocol.createGroup().setName("group-3");
 
     gp2.createGroup().setName("group-2-1");
-    val gp2_2 = gp2.createGroup().setName("group-2-2");
+    final var gp2_2 = gp2.createGroup().setName("group-2-2");
 
-    val protocolGroups = new LinkedHashSet<ProtocolGroup<String>>();
+    final var protocolGroups = new LinkedHashSet<ProtocolGroup<String>>();
     protocol.forEachGroupByRegex("group.*-2", protocolGroups::add);
 
     assertEquals(2, protocolGroups.size());
@@ -237,10 +235,10 @@ public class ProtocolGroupTest
   @Test
   public void testDuplicateGroupName()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol();
     protocol.createGroup().setName("group-1");
-    val gp2 = protocol.createGroup().setName("group-2");
+    final var gp2 = protocol.createGroup().setName("group-2");
     protocol.createGroup().setName("group-3");
 
     assertThrows(ProtocolException.class, () -> {
@@ -254,9 +252,9 @@ public class ProtocolGroupTest
   @SuppressWarnings("ResultOfMethodCallIgnored")
   public void testProtocolGroupFormatter()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol();
-    val groupProtocol = protocol.createGroup()
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol();
+    final var groupProtocol = protocol.createGroup()
         .setVisibility(SHOW_HEADER_ALWAYS)
         .setGroupMessage("Group message");
 
@@ -292,10 +290,10 @@ public class ProtocolGroupTest
   @Test
   public void testGroupMessageOnly()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol();
 
-    val protocolIterator = protocol.createGroup()
+    final var protocolIterator = protocol.createGroup()
         .setVisibility(SHOW_HEADER_ALWAYS)
         .setGroupMessage("Group message")
         .iterator(isInfo());
@@ -312,10 +310,10 @@ public class ProtocolGroupTest
   @Test
   public void testFlattenOnSingleEntry1()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol();
 
-    val group = protocol.createGroup()
+    final var group = protocol.createGroup()
         .setGroupMessage("Group")
         .setVisibility(FLATTEN_ON_SINGLE_ENTRY);
 
@@ -323,7 +321,7 @@ public class ProtocolGroupTest
 
     assertTrue(protocol.matches(isInfo()));
 
-    val iterator1 = protocol.iterator(isInfo());
+    final var iterator1 = protocol.iterator(isInfo());
     assertInstanceOf(ProtocolStart.class, iterator1.next());
     assertInstanceOf(MessageEntry.class, iterator1.next());
     assertInstanceOf(ProtocolEnd.class, iterator1.next());
@@ -333,7 +331,7 @@ public class ProtocolGroupTest
     assertTrue(protocol.matches(isInfo()));
     assertTrue(protocol.matches(isError()));
 
-    val iterator2 = protocol.iterator(isInfo());
+    final var iterator2 = protocol.iterator(isInfo());
     assertInstanceOf(ProtocolStart.class, iterator2.next());
     assertInstanceOf(GroupStartEntry.class, iterator2.next());
     assertInstanceOf(MessageEntry.class, iterator2.next());
@@ -346,10 +344,10 @@ public class ProtocolGroupTest
   @Test
   public void testFlattenOnSingleEntry2()
   {
-    val factory = StringProtocolFactory.createPlainTextFactory();
-    val protocol = factory.createProtocol();
+    final var factory = StringProtocolFactory.createPlainTextFactory();
+    final var protocol = factory.createProtocol();
 
-    val group = protocol.createGroup()
+    final var group = protocol.createGroup()
         .setGroupMessage("Group")
         .setVisibility(FLATTEN_ON_SINGLE_ENTRY);
 
@@ -357,7 +355,7 @@ public class ProtocolGroupTest
 
     assertTrue(protocol.matches(isInfo()));
 
-    val iterator1 = protocol.iterator(isInfo());
+    final var iterator1 = protocol.iterator(isInfo());
     assertInstanceOf(ProtocolStart.class, iterator1.next());
     assertInstanceOf(MessageEntry.class, iterator1.next());
     assertInstanceOf(ProtocolEnd.class, iterator1.next());
@@ -369,7 +367,7 @@ public class ProtocolGroupTest
     assertTrue(protocol.matches(isInfo()));
     assertFalse(protocol.matches(isError()));
 
-    val iterator2 = protocol.iterator(isInfo());
+    final var iterator2 = protocol.iterator(isInfo());
     assertInstanceOf(ProtocolStart.class, iterator2.next());
     assertInstanceOf(GroupStartEntry.class, iterator2.next());
     assertInstanceOf(MessageEntry.class, iterator2.next());

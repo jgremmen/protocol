@@ -19,8 +19,6 @@ import de.sayayi.lib.protocol.ProtocolEntry.Message;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 
-import lombok.val;
-
 import static de.sayayi.lib.protocol.Level.Shared.HIGHEST;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -35,7 +33,7 @@ class BooleanMatcherTest
   @Test
   void testMatches()
   {
-    val message = (Message<Object>)Mockito.mock(Message.class);
+    final var message = (Message<Object>)Mockito.mock(Message.class);
 
     assertTrue(MessageMatchers.any().matches(HIGHEST, message));
     assertFalse(MessageMatchers.none().matches(HIGHEST, message));

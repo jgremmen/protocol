@@ -19,8 +19,6 @@ import de.sayayi.lib.protocol.message.GenericMessageWithId;
 import de.sayayi.lib.protocol.util.ParameterMap;
 import org.junit.jupiter.api.Test;
 
-import lombok.val;
-
 import org.jetbrains.annotations.NotNull;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -36,10 +34,10 @@ public class AbstractGenericMessageTest
   @Test
   public void testParentParameters()
   {
-    val parameters = new ParameterMap();
+    final var parameters = new ParameterMap();
     parameters.put("key", "value123");
 
-    val message = new TestMessage("msg", parameters);
+    final var message = new TestMessage("msg", parameters);
 
     assertEquals("value123", message.getParameterValues().get("key"));
   }
@@ -49,7 +47,7 @@ public class AbstractGenericMessageTest
   @SuppressWarnings("DataFlowIssue")
   public void testParametersNotModifyable()
   {
-    val parameters = new ParameterMap();
+    final var parameters = new ParameterMap();
     parameters.put("key", "value123");
 
     assertThrows(UnsupportedOperationException.class,
@@ -60,7 +58,7 @@ public class AbstractGenericMessageTest
   @Test
   public void testTime()
   {
-    val message = new TestMessage("msg", null);
+    final var message = new TestMessage("msg", null);
     assertTrue(System.currentTimeMillis() >= message.getTimeMillis());
   }
 

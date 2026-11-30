@@ -18,8 +18,6 @@ package de.sayayi.lib.protocol.matcher;
 import de.sayayi.lib.protocol.ProtocolEntry.Message;
 import org.junit.jupiter.api.Test;
 
-import lombok.val;
-
 import static de.sayayi.lib.protocol.Level.Shared.HIGHEST;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -36,7 +34,7 @@ class HasThrowableMatcherTest
   @Test
   void testMatchesDefault()
   {
-    val message = (Message<Object>)mock(Message.class);
+    final var message = (Message<Object>)mock(Message.class);
     when(message.getThrowable()).thenReturn(new NullPointerException());
 
     assertTrue(MessageMatchers.hasThrowable().matches(HIGHEST, message));
@@ -50,7 +48,7 @@ class HasThrowableMatcherTest
   @Test
   void testMatchesTyped()
   {
-    val message = (Message<Object>)mock(Message.class);
+    final var message = (Message<Object>)mock(Message.class);
     when(message.getThrowable()).thenReturn(new NullPointerException());
 
     assertTrue(MessageMatchers.hasThrowable(RuntimeException.class).matches(HIGHEST, message));

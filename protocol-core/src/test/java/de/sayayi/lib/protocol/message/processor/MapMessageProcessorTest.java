@@ -21,8 +21,6 @@ import de.sayayi.lib.protocol.message.formatter.ToStringMessageFormatter;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-import lombok.val;
-
 import java.util.HashMap;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -40,7 +38,7 @@ public class MapMessageProcessorTest
   @BeforeAll
   public static void init()
   {
-    val messageMap = new HashMap<String,String>();
+    final var messageMap = new HashMap<String,String>();
     messageMap.put("001", "Message 1");
     messageMap.put("002", "Message 2");
     messageMap.put("003", "Message 3");
@@ -52,8 +50,8 @@ public class MapMessageProcessorTest
   @Test
   public void testProcessor()
   {
-    val factory = new GenericProtocolFactory<>(messageProcessor, ToStringMessageFormatter.IDENTITY);
-    val protocol = factory.createProtocol();
+    final var factory = new GenericProtocolFactory<>(messageProcessor, ToStringMessageFormatter.IDENTITY);
+    final var protocol = factory.createProtocol();
 
     assertEquals("Message 1", protocol.warn().message("001").getMessage());
     assertEquals("Message 2", protocol.debug().message("002").getMessage());
@@ -64,8 +62,8 @@ public class MapMessageProcessorTest
   @Test
   public void testUnknownMessage()
   {
-    val factory = new GenericProtocolFactory<>(messageProcessor, ToStringMessageFormatter.IDENTITY);
-    val protocol = factory.createProtocol();
+    final var factory = new GenericProtocolFactory<>(messageProcessor, ToStringMessageFormatter.IDENTITY);
+    final var protocol = factory.createProtocol();
 
     assertThrows(ProtocolException.class, () -> protocol.warn().message("004"));
   }

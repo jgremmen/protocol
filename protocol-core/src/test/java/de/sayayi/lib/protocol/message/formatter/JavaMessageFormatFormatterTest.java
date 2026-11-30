@@ -18,8 +18,6 @@ package de.sayayi.lib.protocol.message.formatter;
 import de.sayayi.lib.protocol.Protocol.GenericMessage;
 import org.junit.jupiter.api.Test;
 
-import lombok.val;
-
 import java.util.HashMap;
 import java.util.Map;
 
@@ -38,10 +36,10 @@ public class JavaMessageFormatFormatterTest
   @Test
   public void testFormatMessageSimple()
   {
-    val formatter = new JavaMessageFormatFormatter(ROOT);
+    final var formatter = new JavaMessageFormatFormatter(ROOT);
 
     @SuppressWarnings("unchecked")
-    val message = (GenericMessage<String>)mock(GenericMessage.class);
+    final var message = (GenericMessage<String>)mock(GenericMessage.class);
     when(message.getMessage()).thenReturn("this is a {0}");
 
     assertEquals("this is a message", formatter.formatMessage(message, new Object[] { "message" }));
@@ -55,13 +53,13 @@ public class JavaMessageFormatFormatterTest
   @Test
   public void testFormatMessageComplex()
   {
-    val formatter = new JavaMessageFormatFormatter(ROOT);
+    final var formatter = new JavaMessageFormatFormatter(ROOT);
 
     @SuppressWarnings("unchecked")
-    val message = (GenericMessage<String>)mock(GenericMessage.class);
+    final var message = (GenericMessage<String>)mock(GenericMessage.class);
     when(message.getMessage()).thenReturn("{3} = {0,number,#.####}");
 
-    val parameters = new HashMap<String,Object>();
+    final var parameters = new HashMap<String,Object>();
     parameters.put("0", 3.141592);
     parameters.put("dummy", "lorem ipsum");  // this parameter should be ignored properly
     parameters.put("3", "pi");
