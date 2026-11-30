@@ -1,0 +1,103 @@
+/*
+ * Copyright 2026 Jeroen Gremmen
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/*
+ * Additional styling for collapsible protocol groups. Requires protocol.css.
+ *
+ * The JavaScript, jQuery and Vue implementations all produce the same structure for a group with entries:
+ *
+ *   <li class="level-... protocol-collapsible [protocol-collapsed]">
+ *     <span class="fa-li"><i class="fa ..."></i></span>
+ *     <button type="button" class="protocol-toggle" aria-expanded="true|false">
+ *       <i class="fa fa-minus-square-o|fa-plus-square-o"></i>
+ *     </button>
+ *     <span class="group">Group header<span class="protocol-count"> (4)</span></span>
+ *     <ul class="depth-N group fa-ul">...</ul>
+ *   </li>
+ */
+
+.protocol {
+  isolation: isolate;
+}
+
+
+/* collapse/expand button in front of the group header */
+
+.protocol .protocol-toggle
+{
+  margin: 0 0.4em 0 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: inherit;
+  color: #8a8a8a;
+  cursor: pointer;
+}
+
+.protocol .protocol-toggle:hover,
+.protocol .protocol-toggle:focus-visible {
+  color: #444;
+}
+
+.protocol .protocol-toggle:focus-visible
+{
+  outline: 1px dotted #444;
+  outline-offset: 1px;
+}
+
+
+/* collapsed group: entries are hidden, the number of messages is added to the group header */
+
+.protocol li.protocol-collapsed > ul.group {
+  display: none;
+}
+
+.protocol .protocol-count
+{
+  display: none;
+  font-weight: normal;
+}
+
+.protocol li.protocol-collapsed > span.group > .protocol-count {
+  display: inline;
+}
+
+
+/* hovering the button highlights everything that is collapsed by it, including the tree lines */
+
+.protocol ul.group {
+  position: relative;
+}
+
+.protocol ul.group::before
+{
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: calc(var(--protocol-indent) * -1.5 - 0.4em);
+  border-radius: 4px;
+  z-index: -1;
+  pointer-events: none;
+  transition: background-color 0.15s ease-in-out;
+}
+
+.protocol li.protocol-collapsible:has(> .protocol-toggle:hover) > ul.group::before,
+.protocol li.protocol-collapsible:has(> .protocol-toggle:focus-visible) > ul.group::before {
+  background-color: var(--protocol-hover);
+}

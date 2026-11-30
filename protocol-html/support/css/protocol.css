@@ -1,0 +1,143 @@
+/*
+ * Copyright 2026 Jeroen Gremmen
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/*
+ * Styling for protocols rendered by HtmlProtocolFormatter.WithFontAwesome using Font Awesome 4 icons.
+ *
+ *   <div class="protocol">
+ *     <ul class="depth-0 fa-ul">
+ *       <li class="level-info"><span class="fa-li"><i class="fa ..."></i></span><span class="message">...</span></li>
+ *       <li class="level-warn"><span class="fa-li"><i class="fa ..."></i></span><span class="group">...</span>
+ *         <ul class="depth-1 group fa-ul">
+ *           ...
+ *         </ul>
+ *       </li>
+ *     </ul>
+ *   </div>
+ *
+ * Note: the nested list of a group has class "group" as well, so group headers are selected with span.group.
+ *
+ * The entries of a group are connected to the group header by thin grey lines, like a tree. Font Awesome indents each
+ * list (fa-ul) by the width of the icon column and places the icon (fa-li) in that indent. The vertical line of a
+ * group therefore runs below the center of the group header icon, 1.5 icon columns left of the group entries.
+ */
+
+.protocol
+{
+  /* width of the Font Awesome 4 icon column (.fa-ul margin, .fa-li width) */
+  --protocol-indent: 2.14285714em;
+  --protocol-line-height: 1.6;
+  --protocol-tree-line: #c8c8c8;
+
+  --protocol-icon-error: #d32f2f;
+  --protocol-icon-warn: #e5a50a;
+  --protocol-icon-regular: #2e9b45;
+  --protocol-icon-debug: #686868;
+
+  --protocol-hover: #eef1f5;
+
+  line-height: var(--protocol-line-height);
+}
+
+
+.protocol ul
+{
+  margin-top: 0;
+  margin-bottom: 0;
+}
+
+
+/* icons: red for errors, yellow for warnings, dark gray for debug messages, green for regular messages */
+
+.protocol li > .fa-li
+{
+  top: 0;
+  color: var(--protocol-icon-regular);
+}
+
+.protocol li.level-debug > .fa-li {
+  color: var(--protocol-icon-debug);
+}
+
+.protocol li.level-warn > .fa-li {
+  color: var(--protocol-icon-warn);
+}
+
+.protocol li.level-error > .fa-li {
+  color: var(--protocol-icon-error);
+}
+
+
+/* message and group texts; group headers are slightly stronger than regular messages */
+
+.protocol .message,
+.protocol span.group
+{
+  padding: 0.1em 0.3em;
+  margin-left: -0.3em;
+  border-radius: 3px;
+  transition: background-color 0.15s ease-in-out;
+
+  /* a wrapped text gets padding and rounded corners on every line */
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+.protocol span.group,
+.protocol .group-message {
+  font-weight: 600;
+}
+
+.protocol .message:hover,
+.protocol span.group:hover {
+  background-color: var(--protocol-hover);
+}
+
+
+/* tree lines for the entries of a group */
+
+.protocol ul.group > li::before,
+.protocol ul.group > li::after
+{
+  content: "";
+  position: absolute;
+  left: calc(var(--protocol-indent) * -1.5);
+  border: 0 solid var(--protocol-tree-line);
+  pointer-events: none;
+}
+
+/* vertical line, starting just below the group header icon */
+.protocol ul.group > li::before
+{
+  top: -0.3em;
+  bottom: 0;
+  border-left-width: 1px;
+}
+
+/* the vertical line ends at the connector of the last entry */
+.protocol ul.group > li:last-child::before
+{
+  bottom: auto;
+  height: calc(var(--protocol-line-height) * 0.5em + 0.3em);
+}
+
+/* horizontal connector to the entry icon */
+.protocol ul.group > li::after
+{
+  top: calc(var(--protocol-line-height) * 0.5em);
+  width: calc(var(--protocol-indent) * 0.5 + 0.3em);
+  border-top-width: 1px;
+}
