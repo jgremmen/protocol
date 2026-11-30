@@ -613,10 +613,11 @@ public final class MessageMatcherParser
         add(STRING, "string", "STRING");
         add(QUALIFIED_CLASS_NAME, "qualified class name", "QUALIFIED_CLASS_NAME");
         add(IDENTIFIER, "identifier", "IDENTIFIER");
-        add(WS, "' '", "WS");
+        add(WS, "whitespace", "WS");
       }
     };
   }
+
 
 
 

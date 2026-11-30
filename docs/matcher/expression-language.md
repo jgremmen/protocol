@@ -379,6 +379,21 @@ protocol.matches("tag('a\\x2eb')");
 ```
 
 
+## Whitespace
+
+Spaces, tabs, line feeds and carriage returns can be used freely between tokens. Longer expressions can therefore be
+spread over several lines, for example when they are read from a configuration file. Within quoted strings, whitespace
+is part of the string.
+
+```java
+protocol.matches("""
+    warn
+      and any-of(ui, support)
+      and not(in-group('internal'))
+    """);
+```
+
+
 ## Identifiers
 
 Identifiers start with a letter and are followed by any combination of letters, digits, and hyphens. Letters include

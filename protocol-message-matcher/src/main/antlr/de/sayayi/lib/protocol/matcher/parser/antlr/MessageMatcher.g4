@@ -203,7 +203,7 @@ IDENTIFIER
         : Letter ('-' | LetterOrDigit+)*
         ;
 WS
-        : ' '+ -> skip
+        : [ \t\r\n]+ -> skip
         ;
 
 fragment PackageOrClassName
