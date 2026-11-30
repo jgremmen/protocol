@@ -81,13 +81,21 @@ class HtmlLevelClassTest
         arguments("shared level HIGHEST", HIGHEST, "level-highest", locale),
         arguments("custom enum level VERBOSE", CustomLevel.VERBOSE, "level-verbose", locale),
         arguments("custom class with toString() 'TRACE-INFO'", new NamedLevel("TRACE-INFO", 50), "level-trace-info", locale),
-        arguments("lambda level without toString()", (Level)() -> 250, "level-250", locale)
+        arguments("lambda level without toString()", (Level)() -> 250, "level-250", locale),
+        arguments("custom class with toString() containing a quote",
+            new NamedLevel("x\" onclick=\"alert(1)", 300), "level-300", locale),
+        arguments("custom class with toString() containing a space", new NamedLevel("MY LEVEL", 150), "level-150",
+            locale),
+        arguments("custom class with toString() containing non-ASCII letters", new NamedLevel("ÜBEL", 600),
+            "level-600", locale),
+        arguments("custom class with empty toString()", new NamedLevel("", 75), "level-75", locale)
     ));
   }
 
   @ParameterizedTest(name = "{0} with default locale ''{3}'' -> {2}")
   @MethodSource("levelNameCases")
-  @DisplayName("levelToHtmlClass() returns the locale independent lowercase name, or the severity for unnamed levels")
+  @DisplayName("levelToHtmlClass() returns the locale independent lowercase name, or the severity for unnamed levels " +
+      "and names which are not valid class names")
   void levelName(String description, Level level, String expected, Locale defaultLocale)
   {
     Locale.setDefault(defaultLocale);

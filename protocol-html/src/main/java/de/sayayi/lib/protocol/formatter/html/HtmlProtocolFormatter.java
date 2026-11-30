@@ -29,9 +29,15 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jetbrains.annotations.NotNull;
 
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SortedMap;
+import java.util.StringJoiner;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 
 import static de.sayayi.lib.protocol.Level.SORT_DESCENDING;
 import static de.sayayi.lib.protocol.Level.Shared.DEBUG;
@@ -63,6 +69,9 @@ import static java.util.Objects.requireNonNull;
 @SuppressWarnings("unused")
 public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
 {
+  /** Valid CSS class name, which can be written into a {@code class} attribute without encoding. */
+  private static final Pattern CLASS_NAME_PATTERN = Pattern.compile("[A-Za-z0-9_-]+");
+
   /** Tells whether a class provides its own {@code toString()} implementation instead of the one from {@code Object}. */
   private static final ClassValue<Boolean> HAS_OWN_TO_STRING = new ClassValue<>() {
     @Override
@@ -252,7 +261,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * {@link Object#toString() toString()} representation of the level (e.g. {@code level-info} for
    * {@link Level.Shared#INFO}), converted independently of the default locale. Levels which do not provide their own
    * {@code toString()} implementation, like levels created as lambda expressions, are represented by their severity
-   * (e.g. {@code level-250}).
+   * (e.g. {@code level-250}). The severity is also used if the lowercase level name is not a valid CSS class name
+   * (see {@link #classFromArray(String...)}), e.g. because it contains spaces or quotes.
    * <p>
    * Overriding implementations return the complete class name; no prefix is added.
    *
@@ -263,9 +273,14 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
   @Contract(pure = true)
   protected String levelToHtmlClass(@NotNull Level level)
   {
-    return "level-" + (HAS_OWN_TO_STRING.get(level.getClass())
-        ? level.toString().toLowerCase(ROOT)
-        : Integer.toString(level.severity()));
+    if (HAS_OWN_TO_STRING.get(level.getClass()))
+    {
+      final var levelName = level.toString().toLowerCase(ROOT);
+      if (CLASS_NAME_PATTERN.matcher(levelName).matches())
+        return "level-" + levelName;
+    }
+
+    return "level-" + level.severity();
   }
 
 
@@ -357,36 +372,36 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
 
   /**
-   * Builds a {@code class="..."} attribute string from the given class names. Null and blank entries are ignored.
-   * Returns an empty string if no valid class names are provided.
+   * Builds a {@code class="..."} attribute string from the given class names. Each element contains a single class
+   * name; {@code null} and empty elements are ignored. Returns an empty string if no class names are provided.
+   * <p>
+   * Class names are written into the attribute as-is, so they are restricted to ASCII letters, digits, {@code _} and
+   * {@code -}. This prevents class names returned by overridden hooks or icon mappings from breaking out of the
+   * attribute.
    *
-   * @param classNames  CSS class names to include
+   * @param classNames  CSS class names to include, one class name per element
    *
    * @return  HTML class attribute string, never {@code null}
+   *
+   * @throws IllegalArgumentException  if a class name contains characters other than ASCII letters, digits, {@code _}
+   *                                   and {@code -}
    */
   @Contract(pure = true)
   protected @NotNull String classFromArray(String ... classNames)
   {
-    if (classNames != null && classNames.length > 0)
-    {
-      final var cls = new StringBuilder(" class=\"");
-      int n = 0;
+    final var cls = new StringJoiner(" ", " class=\"", "\"").setEmptyValue("");
 
+    if (classNames != null)
       for(var className: classNames)
-        if (className != null && !className.trim().isEmpty())
+        if (className != null && !className.isEmpty())
         {
-          if (n != 0)
-            cls.append(' ');
+          if (!CLASS_NAME_PATTERN.matcher(className).matches())
+            throw new IllegalArgumentException("invalid css class name '" + className + "'");
 
-          cls.append(className.trim());
-          n++;
+          cls.add(className);
         }
 
-      if (n > 0)
-        return cls.append('"').toString();
-    }
-
-    return "";
+    return cls.toString();
   }
 
 
@@ -456,12 +471,12 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
      *         crossorigin="anonymous"/&gt;
      * </pre>
      */
-    public static final Map<Level,String> FA4_LEVEL_ICON_CLASSES = ofEntries(
-        entry(ERROR, "fa fa-times"),
-        entry(WARN, "fa fa-exclamation-triangle"),
-        entry(INFO, "fa fa-info-circle"),
-        entry(DEBUG, "fa fa-puzzle-piece"),
-        entry(LOWEST, "fa fa-wrench")
+    public static final Map<Level,List<String>> FA4_LEVEL_ICON_CLASSES = ofEntries(
+        entry(ERROR, List.of("fa", "fa-times")),
+        entry(WARN, List.of("fa", "fa-exclamation-triangle")),
+        entry(INFO, List.of("fa", "fa-info-circle")),
+        entry(DEBUG, List.of("fa", "fa-puzzle-piece")),
+        entry(LOWEST, List.of("fa", "fa-wrench"))
     );
 
 
@@ -477,16 +492,16 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
      *         crossorigin="anonymous"/&gt;
      * </pre>
      */
-    public static final Map<Level,String> FA5_LEVEL_ICON_CLASSES = ofEntries(
-        entry(ERROR, "fas fa-times"),
-        entry(WARN, "fas fa-exclamation-triangle"),
-        entry(INFO, "fas fa-info-circle"),
-        entry(DEBUG, "fas fa-puzzle-piece"),
-        entry(LOWEST, "fas fa-wrench")
+    public static final Map<Level, List<String>> FA5_LEVEL_ICON_CLASSES = ofEntries(
+        entry(ERROR, List.of("fas", "fa-times")),
+        entry(WARN, List.of("fas", "fa-exclamation-triangle")),
+        entry(INFO, List.of("fas", "fa-info-circle")),
+        entry(DEBUG, List.of("fas", "fa-puzzle-piece")),
+        entry(LOWEST, List.of("fas", "fa-wrench"))
     );
 
 
-    private final SortedMap<Level,String> levelIconMap;
+    private final SortedMap<Level,Set<String>> levelIconMap;
 
 
     /**
@@ -499,7 +514,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
      *
      * @see HtmlEncoder#getInstance()
      */
-    public WithFontAwesome(@NotNull Map<Level,String> levelIconMap) {
+    public WithFontAwesome(@NotNull Map<Level,? extends Collection<String>> levelIconMap) {
       this(HtmlEncoder.getInstance(), levelIconMap);
     }
 
@@ -512,12 +527,18 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
      *
      * @since 1.7.0
      */
-    public WithFontAwesome(@NotNull HtmlEncoder encoder, @NotNull Map<Level,String> levelIconMap)
+    public WithFontAwesome(@NotNull HtmlEncoder encoder, @NotNull Map<Level,? extends Collection<String>> levelIconMap)
     {
       super(encoder);
 
-      this.levelIconMap = new TreeMap<>(SORT_DESCENDING);
-      this.levelIconMap.putAll(levelIconMap);
+      this.levelIconMap = levelIconMap
+          .entrySet()
+          .stream()
+          .collect(
+              () -> new TreeMap<>(SORT_DESCENDING),
+              (map, entry) ->
+                  map.put(entry.getKey(), new LinkedHashSet<>(entry.getValue())),
+              TreeMap::putAll);
     }
 
 
@@ -550,15 +571,17 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
 
     /**
-     * Generates the Font Awesome icon HTML for the given icon class name.
+     * Generates the Font Awesome icon HTML for the given icon class names.
      *
-     * @param iconClassName  Font Awesome CSS class name, or {@code null}
+     * @param iconClassNames  Font Awesome CSS class names, not {@code null}
      *
      * @return  HTML for the icon element, never {@code null}
+     *
+     * @throws IllegalArgumentException  if an icon class name is not a valid CSS class name
      */
     @Contract(pure = true)
-    protected @NotNull String htmlPart(String iconClassName) {
-      return "<span class=\"fa-li\"><i" + classFromArray(iconClassName) + "></i></span>";
+    protected @NotNull String htmlPart(@NotNull Set<String> iconClassNames) {
+      return "<span class=\"fa-li\"><i" + classFromArray(iconClassNames.toArray(String[]::new)) + "></i></span>";
     }
 
 
@@ -571,7 +594,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
      * @return  Font Awesome CSS class name, or {@code null} if no mapping matches
      */
     @Contract(pure = true)
-    protected String getIconClassName(@NotNull GenericMessageWithLevel<M> message)
+    protected @NotNull Set<String> getIconClassName(@NotNull GenericMessageWithLevel<M> message)
     {
       final var level = message.getLevel();
       final var iconClassName = levelIconMap.get(level);
@@ -583,7 +606,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
         if (compare(level, levelIconClassEntry.getKey()) >= 0)
           return levelIconClassEntry.getValue();
 
-      return null;
+      return Set.of();
     }
   }
 }

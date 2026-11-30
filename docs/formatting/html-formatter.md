@@ -188,6 +188,12 @@ fine-grained visual customization.
 
 Each hook adds a single additional CSS class to a specific element. Returning `null` suppresses the extra class.
 
+Class names are written into the `class` attribute without encoding. They are therefore restricted to ASCII letters,
+digits, `_` and `-`. A class name containing any other character (e.g. a space or a quote) is rejected with an
+`IllegalArgumentException` when formatting, so it cannot break out of the attribute. The icon classes of
+`WithFontAwesome` are the only exception to the single class rule: they contain the class names separated by a single
+space (e.g. `fa fa-times`).
+
 ```java
 public class StyledFormatter extends HtmlProtocolFormatter<String>
 {
@@ -291,7 +297,8 @@ The `levelToHtmlClass(Level)` method converts a level to the CSS class used on `
 headers. The default implementation returns `level-` followed by the lowercased level name (producing classes like
 `level-info`, `level-debug`). The name is converted independently of the default locale. Levels which do not provide
 their own `toString()` implementation, like levels created as lambda expressions, are represented by their severity
-(e.g. `level-250`).
+(e.g. `level-250`). The severity is also used if the lowercased level name is not a valid class name (see below), e.g.
+because it contains spaces.
 
 Override this method to map levels to custom class names, for example to consolidate multiple severity levels under
 a single visual style. The returned value is used as the complete class name, without any prefix. Returning `null`
