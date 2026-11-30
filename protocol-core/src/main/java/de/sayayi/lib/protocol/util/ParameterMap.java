@@ -20,16 +20,15 @@ import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.jetbrains.annotations.UnmodifiableView;
 
-import java.lang.reflect.Array;
 import java.util.*;
 import java.util.Map.Entry;
-import java.util.function.Predicate;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
 
 import static java.lang.System.arraycopy;
 import static java.util.Arrays.copyOf;
 import static java.util.Collections.emptyIterator;
+import static java.util.Collections.unmodifiableMap;
 import static java.util.Objects.requireNonNull;
 import static java.util.Spliterator.DISTINCT;
 import static java.util.Spliterator.NONNULL;
@@ -265,13 +264,18 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
 
   /**
    * Returns an unmodifiable {@link Map} view of the merged parameters.
+   * <p>
+   * The view reflects later changes of this map and its parents. It fully adheres to the {@link Map} contract,
+   * including {@link Map#equals(Object) equals} and {@link Map#hashCode() hashCode}, so it compares equal to any other
+   * map with the same mappings. All modifying operations, including those of its collection views, throw an
+   * {@link UnsupportedOperationException}.
    *
    * @return  unmodifiable map view, never {@code null}
    */
   @Contract(value = "-> new", pure = true)
   @UnmodifiableView
   public @NotNull Map<String,Object> unmodifyableMap() {
-    return new UnmodifyableMap(this);
+    return unmodifiableMap(new MapView(this));
   }
 
 
@@ -298,151 +302,24 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
 
 
   /**
-   * Unmodifiable {@link Map} view backed by a {@link ParameterMap}.
+   * Read-only {@link Map} view backed by a {@link ParameterMap}.
+   * <p>
+   * {@link AbstractMap} provides {@code equals}, {@code hashCode}, {@code keySet} and {@code values} according to the
+   * {@link Map} contract, based on {@link #entrySet()}. Modifications are rejected by the unmodifiable wrapper returned
+   * by {@link ParameterMap#unmodifyableMap()}.
    */
-  private static final class UnmodifyableMap extends AbstractMap<String,Object> implements Map<String,Object>
+  private static final class MapView extends AbstractMap<String,Object>
   {
     private final @NotNull ParameterMap map;
-
-    private Set<String> keySet;
     private Set<Entry<String,Object>> entrySet;
-    private Collection<Object> valueCollection;
 
 
     /**
-     * Creates a new unmodifiable map view.
+     * Creates a new map view.
      *
      * @param map  backing parameter map, not {@code null}
      */
-    private UnmodifyableMap(@NotNull ParameterMap map) {
-      this.map = map;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public int size() {
-      return map.size();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean containsKey(Object key) {
-      return key instanceof String string && map.has(string);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean containsValue(Object value) {
-      return values().contains(value);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public Object get(Object key) {
-      return key instanceof String string ? map.get(string) : null;
-    }
-
-
-    /**
-     * Unsupported operation.
-     *
-     * @throws UnsupportedOperationException always
-     */
-    @Override
-    public @Nullable Object put(String key, Object value) {
-      throw new UnsupportedOperationException("put");
-    }
-
-
-    /**
-     * Unsupported operation.
-     *
-     * @throws UnsupportedOperationException always
-     */
-    @Override
-    public Object remove(Object key) {
-      throw new UnsupportedOperationException("remove");
-    }
-
-
-    /**
-     * Unsupported operation.
-     *
-     * @throws UnsupportedOperationException always
-     */
-    @Override
-    public void putAll(@NotNull Map<? extends String,?> m) {
-      throw new UnsupportedOperationException("putAll");
-    }
-
-
-    /**
-     * Unsupported operation.
-     *
-     * @throws UnsupportedOperationException always
-     */
-    @Override
-    public void clear() {
-      throw new UnsupportedOperationException("clear");
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public @NotNull Set<String> keySet()
-    {
-      if (keySet == null)
-        keySet = new UnmodifyableKeySet(map);
-
-      return keySet;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public @NotNull Collection<Object> values()
-    {
-      if (valueCollection == null)
-        valueCollection = new UnmodifyableValueCollection(map);
-
-      return valueCollection;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public @NotNull Set<Entry<String,Object>> entrySet()
-    {
-      if (entrySet == null)
-        entrySet = new UnmodifyableEntrySet(map);
-
-      return entrySet;
-    }
-  }
-
-
-
-
-  /**
-   * Base class for the unmodifiable collection views backed by a {@link ParameterMap}.
-   *
-   * @param <T>  collection element type
-   */
-  private abstract static class AbstractUnmodifyableCollection<T> implements Collection<T>
-  {
-    protected final @NotNull ParameterMap map;
-
-
-    /**
-     * Creates a new collection view.
-     *
-     * @param map  backing parameter map, not {@code null}
-     */
-    protected AbstractUnmodifyableCollection(@NotNull ParameterMap map) {
+    private MapView(@NotNull ParameterMap map) {
       this.map = map;
     }
 
@@ -461,122 +338,57 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
     }
 
 
-    /**
-     * Unsupported operation.
-     *
-     * @throws UnsupportedOperationException always
-     */
+    /** {@inheritDoc} */
     @Override
-    public boolean add(T e) {
-      throw new UnsupportedOperationException("add");
-    }
-
-
-    /**
-     * Unsupported operation.
-     *
-     * @throws UnsupportedOperationException always
-     */
-    @Override
-    public boolean remove(Object o) {
-      throw new UnsupportedOperationException("remove");
-    }
-
-
-    /**
-     * Unsupported operation.
-     *
-     * @throws UnsupportedOperationException always
-     */
-    @Override
-    public boolean addAll(@NotNull Collection<? extends T> c) {
-      throw new UnsupportedOperationException("addAll");
-    }
-
-
-    /**
-     * Unsupported operation.
-     *
-     * @throws UnsupportedOperationException always
-     */
-    @Override
-    public void clear() {
-      throw new UnsupportedOperationException("clear");
-    }
-
-
-    /**
-     * Unsupported operation.
-     *
-     * @throws UnsupportedOperationException always
-     */
-    @Override
-    public boolean removeAll(@NotNull Collection<?> c) {
-      throw new UnsupportedOperationException("removeAll");
-    }
-
-
-    /**
-     * Unsupported operation.
-     *
-     * @throws UnsupportedOperationException always
-     */
-    @Override
-    public boolean removeIf(@NotNull Predicate<? super T> filter) {
-      throw new UnsupportedOperationException("removeIf");
-    }
-
-
-    /**
-     * Unsupported operation.
-     *
-     * @throws UnsupportedOperationException always
-     */
-    @Override
-    public boolean retainAll(@NotNull Collection<?> c) {
-      throw new UnsupportedOperationException("retainAll");
+    public boolean containsKey(Object key) {
+      return key instanceof String parameter && map.has(parameter);
     }
 
 
     /** {@inheritDoc} */
-    public boolean containsAll(Collection<?> c)
+    @Override
+    public Object get(Object key) {
+      return key instanceof String parameter ? map.get(parameter) : null;
+    }
+
+
+    /** {@inheritDoc} */
+    @Override
+    public @NotNull Set<Entry<String,Object>> entrySet()
     {
-      for(var e: c)
-        if (!contains(e))
-          return false;
-
-      return true;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean equals(Object o)
-    {
-      return this == o || o instanceof AbstractUnmodifyableCollection &&
-                          map.equals(((AbstractUnmodifyableCollection<?>)o).map);
-    }
+      if (entrySet == null)
+      {
+        entrySet = new AbstractSet<>() {
+          @Override
+          public @NotNull Iterator<Entry<String,Object>> iterator() {
+            return map.iterator();
+          }
 
 
-    /** {@inheritDoc} */
-    @Override
-    public int hashCode() {
-      return map.hashCode();
-    }
+          @Override
+          public int size() {
+            return map.size();
+          }
 
 
-    /** {@inheritDoc} */
-    public String toString()
-    {
-      var iterator = this.iterator();
-      if (!iterator.hasNext())
-        return "[]";
+          @Override
+          public boolean isEmpty() {
+            return map.isEmpty();
+          }
 
-      final var s = new StringJoiner(", ", "[", "]");
 
-      iterator.forEachRemaining(e -> s.add(e.toString()));
+          @Override
+          public boolean contains(Object o)
+          {
+            return o instanceof Entry<?,?> entry &&
+                   entry.getKey() instanceof String parameter &&
+                   map.has(parameter) &&
+                   Objects.equals(map.get(parameter), entry.getValue());
+          }
+        };
+      }
 
-      return s.toString();
+      return entrySet;
     }
   }
 
@@ -584,262 +396,8 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
 
 
   /**
-   * Unmodifiable key set view backed by a {@link ParameterMap}.
-   */
-  private static final class UnmodifyableKeySet
-      extends AbstractUnmodifyableCollection<String>
-      implements Set<String>
-  {
-    /**
-     * Creates a new key set view.
-     *
-     * @param map  backing parameter map, not {@code null}
-     */
-    private UnmodifyableKeySet(@NotNull ParameterMap map) {
-      super(map);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean contains(Object o) {
-      return o instanceof String && map.has((String)o);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public @NotNull Iterator<String> iterator()
-    {
-      final var iterator = map.iterator();
-
-      return new Iterator<>() {
-        @Override
-        public boolean hasNext() {
-          return iterator.hasNext();
-        }
-
-
-        @Override
-        public String next() {
-          return iterator.next().getKey();
-        }
-      };
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public Object @NotNull [] toArray() {
-      return map.stream().map(Entry::getKey).toArray();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    @SuppressWarnings("unchecked")
-    public <T> T @NotNull [] toArray(T @NotNull [] a)
-    {
-      final var size = map.size();
-
-      if (a.length < size)
-        a = (T[])Array.newInstance(a.getClass().getComponentType(), size);
-      else if (a.length > size)
-        a[size] = null;
-
-      var n = 0;
-      for(var entry: map)
-        a[n++] = (T)entry.getKey();
-
-      return a;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public @NotNull Spliterator<String> spliterator() {
-      return Spliterators.spliterator(iterator(), super.size(), ORDERED | SORTED | DISTINCT | NONNULL);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean equals(Object o) {
-      return super.equals(o) && o instanceof UnmodifyableKeySet;
-    }
-  }
-
-
-
-
-  /**
-   * Unmodifiable entry set view backed by a {@link ParameterMap}.
-   */
-  private static final class UnmodifyableEntrySet
-      extends AbstractUnmodifyableCollection<Entry<String,Object>>
-      implements Set<Entry<String,Object>>
-  {
-    /**
-     * Creates a new entry set view.
-     *
-     * @param map  backing parameter map, not {@code null}
-     */
-    private UnmodifyableEntrySet(@NotNull ParameterMap map) {
-      super(map);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean contains(Object o)
-    {
-      if (o instanceof Entry)
-        for(var entry: map)
-          if (Objects.equals(entry, o))
-            return true;
-
-      return false;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public @NotNull Iterator<Entry<String,Object>> iterator() {
-      return map.iterator();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public Object @NotNull [] toArray() {
-      return map.stream().toArray();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    @SuppressWarnings("unchecked")
-    public <T> T @NotNull [] toArray(T @NotNull [] a)
-    {
-      final var size = map.size();
-
-      if (a.length < size)
-        a = (T[])Array.newInstance(a.getClass().getComponentType(), size);
-      else if (a.length > size)
-        a[size] = null;
-
-      var n = 0;
-      for(var entry: map)
-        a[n++] = (T)entry;
-
-      return a;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public @NotNull Spliterator<Entry<String,Object>> spliterator() {
-      return map.spliterator();
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean equals(Object o) {
-      return super.equals(o) && o instanceof UnmodifyableEntrySet;
-    }
-  }
-
-
-
-
-  /**
-   * Unmodifiable values collection view backed by a {@link ParameterMap}.
-   */
-  private static final class UnmodifyableValueCollection
-      extends AbstractUnmodifyableCollection<Object>
-      implements Collection<Object>
-  {
-    /**
-     * Creates a new values collection view.
-     *
-     * @param map  backing parameter map, not {@code null}
-     */
-    private UnmodifyableValueCollection(@NotNull ParameterMap map) {
-      super(map);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean contains(Object o)
-    {
-      for(var entry: map)
-        if (Objects.equals(entry.getValue(), o))
-          return true;
-
-      return false;
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public @NotNull Iterator<Object> iterator()
-    {
-      final var iterator = map.iterator();
-
-      return new Iterator<>() {
-        @Override
-        public boolean hasNext() {
-          return iterator.hasNext();
-        }
-
-
-        @Override
-        public Object next() {
-          return iterator.next().getValue();
-        }
-      };
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public @NotNull Spliterator<Object> spliterator() {
-      return Spliterators.spliterator(iterator(), super.size(), ORDERED);
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public Object @NotNull [] toArray() {
-      return map.stream().map(Entry::getValue).toArray();
-    }
-
-
-    /**
-     * Unsupported operation.
-     *
-     * @throws UnsupportedOperationException always
-     */
-    @Override
-    public <T> T @NotNull [] toArray(T @NotNull [] a) {
-      throw new UnsupportedOperationException("toArray");
-    }
-
-
-    /** {@inheritDoc} */
-    @Override
-    public boolean equals(Object o) {
-      return super.equals(o) && o instanceof UnmodifyableValueCollection;
-    }
-  }
-
-
-
-
-  /**
-   * Immutable key-value entry used internally by {@link ParameterMap}.
+   * Key-value entry used internally by {@link ParameterMap}. The value is replaced in place by
+   * {@link ParameterMap#put(String, Object)}; {@link #setValue(Object)} is not supported.
    */
   private static final class ParameterEntry implements Entry<String,Object>
   {
@@ -885,17 +443,28 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
     }
 
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     * <p>
+     * As defined by {@link Entry#equals(Object)}, this entry equals any map entry with the same key and value.
+     */
     @Override
-    public boolean equals(Object o) {
-      return this == o || o instanceof ParameterEntry that && key.equals(that.key) && Objects.equals(value, that.value);
+    public boolean equals(Object o)
+    {
+      return this == o || o instanceof Entry<?,?> that &&
+             key.equals(that.getKey()) &&
+             Objects.equals(value, that.getValue());
     }
 
 
-    /** {@inheritDoc} */
+    /**
+     * {@inheritDoc}
+     * <p>
+     * As defined by {@link Entry#hashCode()}, the hash code combines the hash codes of key and value.
+     */
     @Override
     public int hashCode() {
-      return key.hashCode();
+      return key.hashCode() ^ Objects.hashCode(value);
     }
 
 
