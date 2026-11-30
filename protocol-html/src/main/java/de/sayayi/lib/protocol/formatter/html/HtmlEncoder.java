@@ -18,8 +18,21 @@ import static java.lang.Thread.currentThread;
  * Abstract base class for HTML encoding strategies. Implementations delegate to a specific HTML escaping library
  * (e.g. Spring Web, Guava, Apache Commons Text, Unbescape, or OWASP).
  * <p>
- * The active encoder is resolved automatically via Java {@link ServiceLoader} or by probing the classpath for known
- * libraries. A single shared instance is obtained through {@link #getInstance()}.
+ * A single shared instance is obtained through {@link #getInstance()}. It is resolved on first use, with the following
+ * precedence:
+ * <ol>
+ *   <li>
+ *     Custom implementations registered with {@link ServiceLoader}. If several providers are registered, the first one
+ *     in service loader iteration order is used. This order depends on the module path and class path layout and should
+ *     not be relied upon; register at most one provider.
+ *   </li>
+ *   <li>
+ *     The bridge to the first library found on the class path, probed in this order: Spring Web, Google Guava, Apache
+ *     Commons Text, Unbescape and OWASP Java Encoder.
+ *   </li>
+ * </ol>
+ * To use a specific encoder regardless of the providers and libraries present, pass it to the formatter explicitly,
+ * e.g. {@link HtmlProtocolFormatter#HtmlProtocolFormatter(HtmlEncoder)}.
  *
  * @author Jeroen Gremmen
  * @since 1.6.0
@@ -61,11 +74,12 @@ public abstract class HtmlEncoder
 
   /**
    * Returns the shared {@link HtmlEncoder} instance. On first invocation, the encoder is resolved via
-   * {@link ServiceLoader} or by probing the classpath for known HTML escaping libraries.
+   * {@link ServiceLoader} or by probing the classpath for known HTML escaping libraries, as described in the
+   * {@linkplain HtmlEncoder class documentation}. The resolved instance is cached.
    *
    * @return  shared encoder instance, never {@code null}
    *
-   * @throws UnsupportedOperationException  if no supported HTML encoding library is found
+   * @throws IllegalStateException  if neither a service provider nor a supported HTML encoding library is found
    */
   public static @NotNull HtmlEncoder getInstance()
   {
@@ -83,7 +97,7 @@ public abstract class HtmlEncoder
 
           if (instance == null)
           {
-            throw new UnsupportedOperationException("no html encoders found, please provide any of " +
+            throw new IllegalStateException("no html encoders found, please provide any of " +
                ENCODER_MAP.keySet());
           }
 

@@ -50,10 +50,14 @@ one of the following libraries must be present at runtime:
 - Unbescape (`org.unbescape.html.HtmlEscape`)
 - OWASP Java Encoder (`org.owasp.encoder.Encode`)
 
-The `HtmlEncoder.getInstance()` method resolves the active encoder on first use. It first consults Java's
-`ServiceLoader` mechanism for a custom `HtmlEncoder` implementation. If none is registered, it probes the classpath
-for the libraries listed above in the order shown and instantiates a bridge to the first one found. If no supported
-library is available, an `UnsupportedOperationException` is thrown.
+The `HtmlEncoder.getInstance()` method resolves the active encoder on first use, with the following precedence:
+
+1. A custom `HtmlEncoder` implementation registered with Java's `ServiceLoader` mechanism (see below). If several
+   providers are registered, the first one in service loader iteration order is used. This order depends on the
+   module path and class path layout, so register at most one provider.
+2. A bridge to the first of the libraries listed above found on the classpath, probed in the order shown.
+
+If neither a provider nor a supported library is available, an `IllegalStateException` is thrown.
 
 The resolved instance is cached as a singleton protected by a `ReentrantLock`, making the initial resolution
 thread-safe. Subsequent calls to `getInstance()` return the cached encoder without locking overhead.
@@ -61,6 +65,10 @@ thread-safe. Subsequent calls to `getInstance()` return the cached encoder witho
 A custom `HtmlEncoder` implementation can be registered via `ServiceLoader` by placing a provider configuration file
 at `META-INF/services/de.sayayi.lib.protocol.formatter.html.HtmlEncoder` containing the fully qualified class name
 of the implementation. This takes precedence over classpath probing.
+
+To use a specific encoder regardless of the registered providers and the libraries present, pass it to the formatter
+explicitly (see [Creating and Using the Formatter](#creating-and-using-the-formatter)). This bypasses
+`HtmlEncoder.getInstance()` completely.
 
 !!! warning "Security"
     Never bypass or disable HTML encoding when rendering protocol messages that may contain user-supplied input. The
@@ -339,6 +347,14 @@ icons.put(Level.Shared.LOWEST, "fas fa-cog");
 
 HtmlProtocolFormatter<String> fmt =
     new HtmlProtocolFormatter.WithFontAwesome<>(icons);
+```
+
+Like `HtmlProtocolFormatter`, `WithFontAwesome` accepts an explicit encoder as its first constructor argument:
+
+```java
+HtmlProtocolFormatter<String> fmt =
+    new HtmlProtocolFormatter.WithFontAwesome<>(myCustomEncoder,
+        HtmlProtocolFormatter.WithFontAwesome.FA5_LEVEL_ICON_CLASSES);
 ```
 
 Include the appropriate Font Awesome stylesheet in the HTML page for the icons to render. For Font Awesome 5:

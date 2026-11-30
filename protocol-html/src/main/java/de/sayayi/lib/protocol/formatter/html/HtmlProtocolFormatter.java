@@ -87,6 +87,10 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
   /**
    * Creates a new HTML formatter using the default {@link HtmlEncoder}.
+   *
+   * @throws IllegalStateException  if no default HTML encoder is available
+   *
+   * @see HtmlEncoder#getInstance()
    */
   public HtmlProtocolFormatter() {
     this(HtmlEncoder.getInstance());
@@ -99,7 +103,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * @param encoder  HTML encoder to use for escaping text, not {@code null}
    */
   public HtmlProtocolFormatter(@NotNull HtmlEncoder encoder) {
-    this.encoder = requireNonNull(encoder);
+    this.encoder = requireNonNull(encoder, "encoder must not be null");
   }
 
 
@@ -486,12 +490,32 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
 
     /**
-     * Creates a new Font Awesome HTML formatter with the given level-to-icon-class mapping.
+     * Creates a new Font Awesome HTML formatter with the given level-to-icon-class mapping, using the default
+     * {@link HtmlEncoder}.
      *
      * @param levelIconMap  mapping from severity level to Font Awesome CSS class names, not {@code null}
+     *
+     * @throws IllegalStateException  if no default HTML encoder is available
+     *
+     * @see HtmlEncoder#getInstance()
      */
-    public WithFontAwesome(@NotNull Map<Level,String> levelIconMap)
+    public WithFontAwesome(@NotNull Map<Level,String> levelIconMap) {
+      this(HtmlEncoder.getInstance(), levelIconMap);
+    }
+
+
+    /**
+     * Creates a new Font Awesome HTML formatter with the given HTML encoder and level-to-icon-class mapping.
+     *
+     * @param encoder       HTML encoder to use for escaping text, not {@code null}
+     * @param levelIconMap  mapping from severity level to Font Awesome CSS class names, not {@code null}
+     *
+     * @since 1.7.0
+     */
+    public WithFontAwesome(@NotNull HtmlEncoder encoder, @NotNull Map<Level,String> levelIconMap)
     {
+      super(encoder);
+
       this.levelIconMap = new TreeMap<>(SORT_DESCENDING);
       this.levelIconMap.putAll(levelIconMap);
     }
