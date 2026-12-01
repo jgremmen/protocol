@@ -25,7 +25,6 @@ import de.sayayi.lib.protocol.message.GenericMessageWithId;
 import org.jetbrains.annotations.NotNull;
 
 import static java.util.Objects.requireNonNull;
-import static java.util.UUID.randomUUID;
 
 
 /**
@@ -140,6 +139,6 @@ public class MessageAccessorMessageProcessor implements MessageProcessor<Message
   {
     return message instanceof Message.WithCode messageWithCode
         ? messageWithCode.getCode()
-        : randomUUID().toString();
+        : MessageProcessor.super.getIdFromMessage(message);
   }
 }

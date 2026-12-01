@@ -32,6 +32,7 @@
  *       limit of an enclosing group</li>
  *   <li>{@code ProtocolStructureIterator} and {@code ProtocolSpliterator}: iteration over the visible protocol
  *       structure</li>
+ *   <li>{@code RandomMessageId}: generation of random message identifiers</li>
  * </ul>
  * <p>
  * The entry types of {@link de.sayayi.lib.protocol.ProtocolIterator} are sealed interfaces whose permitted

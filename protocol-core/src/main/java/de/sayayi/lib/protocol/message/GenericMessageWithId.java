@@ -16,10 +16,9 @@
 package de.sayayi.lib.protocol.message;
 
 import de.sayayi.lib.protocol.ProtocolFactory.MessageProcessor.MessageWithId;
+import de.sayayi.lib.protocol.internal.RandomMessageId;
 
 import org.jetbrains.annotations.NotNull;
-
-import static java.util.UUID.randomUUID;
 
 
 /**
@@ -41,7 +40,7 @@ public record GenericMessageWithId<M>(@NotNull String id, @NotNull M message) im
    * @param message  processed message object, not {@code null}
    */
   public GenericMessageWithId(@NotNull M message) {
-    this(randomUUID().toString(), message);
+    this(RandomMessageId.next(), message);
   }
 
 

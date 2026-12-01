@@ -17,13 +17,12 @@ package de.sayayi.lib.protocol;
 
 import de.sayayi.lib.protocol.Protocol.GenericMessage;
 import de.sayayi.lib.protocol.exception.ProtocolException;
+import de.sayayi.lib.protocol.internal.RandomMessageId;
 import de.sayayi.lib.protocol.message.processor.ResourceBundleMessageProcessor;
 import de.sayayi.lib.protocol.message.processor.StringMessageProcessor;
 
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
-
-import java.util.UUID;
 
 
 /**
@@ -119,7 +118,8 @@ public interface ProtocolFactory<M> extends ProtocolMessageMatcher
 
 
     /**
-     * Returns the id from an already processed message. The default implementation generates a unique UUID.
+     * Returns the id from an already processed message. The default implementation generates a random UUID, which is
+     * unique but not cryptographically unpredictable.
      *
      * @param message  processed message, not {@code null}
      *
@@ -129,7 +129,7 @@ public interface ProtocolFactory<M> extends ProtocolMessageMatcher
      */
     @Contract(pure = true)
     default @NotNull String getIdFromMessage(@NotNull M message) {
-      return UUID.randomUUID().toString();
+      return RandomMessageId.next();
     }
 
 
