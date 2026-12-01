@@ -582,7 +582,7 @@ public interface Protocol<M> extends ProtocolQueryable
    *
    * @param name  group name to search for, not {@code null}
    *
-   * @return  optional instance of the group pr empty if no matching protocol group was found
+   * @return  optional instance of the group or empty if no matching protocol group was found
    *
    * @since 1.0.0
    */
@@ -591,12 +591,11 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Performs {@code action} on all groups with names that match the given regular expression
-   * {@code regex}.
+   * Performs {@code action} on all groups with names that match the given regular expression {@code regex}.
    * <p>
    * The search probes every descendant group starting from this protocol for matching groups.
    *
-   * @param regex  regular expression for matching group names, not {@code null} or empty
+   * @param regex   regular expression for matching group names, not {@code null} or empty
    * @param action  action to perform on matching groups, not {@code null}
    *
    * @since 1.0.0
@@ -622,9 +621,8 @@ public interface Protocol<M> extends ProtocolQueryable
   /**
    * Builder pattern for creating a protocol message.
    * <p>
-   * The builder collects tag and throwable information to be associated with the message.
-   * The message itself is added to the protocol when the {@link #message(String)} method is
-   * invoked.
+   * The builder collects tag and throwable information to be associated with the message. The message itself is added
+   * to the protocol when the {@link #message(String)} method is invoked.
    *
    * @param <M>  internal message object type
    */
@@ -832,7 +830,7 @@ public interface Protocol<M> extends ProtocolQueryable
   interface GenericMessage<M>
   {
     /**
-     * Returns the id for this message. The id must not be unique.
+     * Returns the id for this message. The id need not be unique.
      *
      * @return  id for this message, never {@code null}
      *

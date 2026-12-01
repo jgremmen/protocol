@@ -24,10 +24,9 @@ import java.util.List;
 
 
 /**
- * Represents a single entry in the protocol hierarchy. An entry is either a plain message
- * ({@link Message}) or a nested protocol group ({@link Group}). Both types support querying
- * via {@link ProtocolQueryable}, so callers can check visibility and entry counts without
- * having to cast to the concrete sub-type first.
+ * Represents a single entry in the protocol hierarchy. An entry is either a plain message ({@link Message}) or a nested
+ * protocol group ({@link Group}). Both types support querying via {@link ProtocolQueryable}, so callers can check
+ * visibility and entry counts without having to cast to the concrete sub-type first.
  *
  * @param <M>  internal message object type
  *
@@ -41,9 +40,9 @@ import java.util.List;
 public interface ProtocolEntry<M> extends ProtocolQueryable
 {
   /**
-   * A protocol entry that represents a single protocol message. It combines the entry
-   * semantics of {@link ProtocolEntry} with the full message structure defined in
-   * {@link Protocol.Message}, providing access to level, tags, throwable, and parameter values.
+   * A protocol entry that represents a single protocol message. It combines the entry semantics of
+   * {@link ProtocolEntry} with the full message structure defined in {@link Protocol.Message}, providing access to
+   * level, tags, throwable, and parameter values.
    *
    * @param <M>  internal message object type
    */
@@ -63,18 +62,17 @@ public interface ProtocolEntry<M> extends ProtocolQueryable
 
 
   /**
-   * A protocol entry that represents a nested protocol group. It combines the entry semantics
-   * of {@link ProtocolEntry} with the group structure defined in {@link Protocol.Group}, and
-   * additionally provides methods to retrieve the group's visible entries, determine whether
-   * the group header is visible, and compute the aggregate severity level of the group.
+   * A protocol entry that represents a nested protocol group. It combines the entry semantics of {@link ProtocolEntry}
+   * with the group structure defined in {@link Protocol.Group}, and additionally provides methods to retrieve the
+   * group's visible entries, determine whether the group header is visible, and compute the aggregate severity level of
+   * the group.
    *
    * @param <M>  internal message object type
    */
   interface Group<M> extends ProtocolEntry<M>, Protocol.Group<M>
   {
     /**
-     * Returns a list of protocol entries provided by this protocol object for the given
-     * {@code level} and {@code tagSelector}.
+     * Returns a list of protocol entries provided by this protocol object that match the given {@code matcher}.
      *
      * @param matcher  message matcher, not {@code null}
      *
@@ -102,11 +100,10 @@ public interface ProtocolEntry<M> extends ProtocolQueryable
     /**
      * Returns the level of the group header message for the given {@code matcher}.
      * <p>
-     * The group header message level is defined as the highest (= most severe) level of all
-     * containing messages and subgroups which are visible for the given {@code matcher}.
+     * The group header message level is defined as the highest (= most severe) level of all containing messages and
+     * subgroups which are visible for the given {@code matcher}.
      * <p>
-     * If the group does not contain any messages, the returned value will be a level with the
-     * lowest possible severity.
+     * If the group does not contain any messages, the returned value will be a level with the lowest possible severity.
      *
      * @param matcher  message matcher, not {@code null}
      *

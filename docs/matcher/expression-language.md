@@ -355,7 +355,7 @@ protocol.matches("tag('my-tag')");
 protocol.matches("tag(\"my-tag\")");
 ```
 
-Four escape sequences are available within quoted strings:
+Five escape sequences are available within quoted strings:
 
 | Sequence | Meaning                     |
 |----------|-----------------------------|

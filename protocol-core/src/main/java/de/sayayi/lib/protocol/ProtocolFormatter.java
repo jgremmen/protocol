@@ -26,9 +26,9 @@ import org.jetbrains.annotations.NotNull;
 
 
 /**
- * Defines the contract for formatting a protocol into a result of type {@code R}. A formatter
- * receives protocol entries from a {@link ProtocolIterator} and assembles them into the desired
- * output format (e.g. plain text, HTML, a data structure, etc.).
+ * Defines the contract for formatting a protocol into a result of type {@code R}. A formatter receives protocol entries
+ * from a {@link ProtocolIterator} and assembles them into the desired output format (e.g. plain text, HTML, a data
+ * structure, etc.).
  * <p>
  * The formatting lifecycle follows a fixed sequence of method calls:
  * <ol>
@@ -38,8 +38,8 @@ import org.jetbrains.annotations.NotNull;
  *   <li>{@link #protocolEnd} – called after the last entry has been processed</li>
  *   <li>{@link #getResult} – called to retrieve the assembled result</li>
  * </ol>
- * Default no-op implementations are provided for {@code protocolStart}, {@code groupStart} and
- * {@code groupEnd}, so implementors only need to override the methods relevant to their output.
+ * Default no-op implementations are provided for {@code protocolStart}, {@code groupStart} and {@code groupEnd}, so
+ * implementors only need to override the methods relevant to their output.
  *
  * @param <M>  internal message object type
  * @param <R>  formatting result type
@@ -53,15 +53,14 @@ import org.jetbrains.annotations.NotNull;
 public interface ProtocolFormatter<M,R>
 {
   /**
-   * This method is invoked before any other formatting methods are invoked and must initialize
-   * the formatter in such way that it can be reused.
+   * This method is invoked before any other formatting methods are invoked and must initialize the formatter in such
+   * way that it can be reused.
    *
    * @param factory              protocol factory, never {@code null}
    * @param matcher              message matcher, never {@code null}
-   * @param estimatedGroupDepth  the estimated depth of nested protocol groups ({@code 0} means the
-   *                             protocol contains no groups). The real depth depends on
-   *                             {@code level}, {@code tags} and group visibility settings but is
-   *                             never greater than the estimated depth.
+   * @param estimatedGroupDepth  the estimated depth of nested protocol groups ({@code 0} means the protocol contains
+   *                             no groups). The real depth depends on {@code matcher} and group visibility settings but
+   *                             is never greater than the estimated depth.
    *
    * @see Protocol#format(ProtocolFormatter, MessageMatcher)
    *
@@ -93,9 +92,8 @@ public interface ProtocolFormatter<M,R>
   /**
    * Format the given message.
    * <p>
-   * This method is used for both regular messages and group header messages for groups
-   * with no containing messages. A distinction can be made by checking
-   * {@link MessageEntry#isGroupMessage()}.
+   * This method is used for both regular messages and group header messages for groups with no containing messages. A
+   * distinction can be made by checking {@link MessageEntry#isGroupMessage()}.
    *
    * @param message  message, never {@code null}
    *
@@ -134,8 +132,7 @@ public interface ProtocolFormatter<M,R>
 
 
   /**
-   * Formats a {@code protocol} using this formatter, iterating over all entries matched by
-   * {@code matcher}.
+   * Formats a {@code protocol} using this formatter, iterating over all entries matched by {@code matcher}.
    *
    * @param protocol  protocol to be formatted, never {@code null}
    * @param matcher   message matcher, never {@code null}
@@ -154,10 +151,10 @@ public interface ProtocolFormatter<M,R>
 
 
   /**
-   * Extension of {@link ProtocolFormatter} that carries its own {@link MessageMatcher}
-   * configuration. This makes the formatter self-contained so it can be passed directly to
-   * {@link Protocol#format(ConfiguredProtocolFormatter)} without supplying a separate matcher,
-   * which is useful for formatters that always operate on a fixed set of levels or tags.
+   * Extension of {@link ProtocolFormatter} that carries its own {@link MessageMatcher} configuration. This makes the
+   * formatter self-contained so it can be passed directly to {@link Protocol#format(ConfiguredProtocolFormatter)}
+   * without supplying a separate matcher, which is useful for formatters that always operate on a fixed set of levels
+   * or tags.
    *
    * @param <M>  internal message object type
    * @param <R>  formatting result type

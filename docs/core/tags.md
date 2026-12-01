@@ -149,15 +149,17 @@ The expression syntax for tag selectors supports `any`, `none`, bare tag names, 
 
 ### Propagation Inheritance in Groups
 
-Propagation rules are scoped to the protocol or group on which they are defined. Each protocol and group maintains its
-own propagation map. When a message is added to a group, only that group's propagation rules are evaluated. Rules
-defined on the parent protocol do **not** automatically apply to messages added to a child group.
+Each protocol and group maintains its own propagation rules. When a message is added to a group, the rules of that
+group are evaluated together with the rules of all its parent groups and the root protocol. A rule defined on the root
+protocol therefore applies to messages added anywhere in the protocol, while a rule defined on a group applies only to
+messages added to that group or its sub-groups.
 
-If the same propagation behavior is needed across multiple groups, the rule must be defined on each group individually.
+All rules are evaluated against the original tags of the message. A tag added by one rule does not trigger another
+rule, regardless of whether the rules are defined on the same group or on different levels.
 
 ```java
-// rule on the root protocol — applies to
-// messages added directly to the root
+// rule on the root protocol: applies to messages
+// added to the root and to all of its groups
 protocol
     .propagate("audit")
     .to("compliance");
@@ -168,10 +170,10 @@ protocol
     .message("Import started");
 // carries: audit, compliance, default
 
-// the group has its own propagation scope
 ProtocolGroup<String> group = protocol.createGroup("order");
 
-// this rule only applies within the group
+// rule on the group: applies to messages added
+// to this group and its sub-groups only
 group
     .propagate("validation")
     .to("ui");
@@ -182,31 +184,21 @@ group
     .message("Missing delivery date");
 // carries: validation, ui, default
 
-// the root's audit→compliance rule does NOT
-// apply here because the message is added
-// to the group, not to the root
+// the root's audit→compliance rule applies here
+// as well, because the group belongs to the root
 group
     .info()
     .forTag("audit")
     .message("Order received");
-// carries: audit, default (no compliance)
-```
+// carries: audit, compliance, default
 
-To make a propagation rule effective inside a group, define it on that group directly.
-
-```java
-ProtocolGroup<String> group = protocol.createGroup("order");
-
-// replicate the root rule on the group
-group
-    .propagate("audit")
-    .to("compliance");
-
-group
-    .info()
-    .forTag("audit")
-    .message("Order received");
-// now carries: audit, compliance, default
+// the group's validation→ui rule does not apply
+// to messages added to the root
+protocol
+    .warn()
+    .forTag("validation")
+    .message("Invalid configuration");
+// carries: validation, default (no ui)
 ```
 
 

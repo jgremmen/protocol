@@ -228,20 +228,20 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
 
   /**
-   * This method provides the json object entries for a message and can be overridden to customize the
-   * values generated in the json object.
+   * This method provides the json object entries for a message and can be overridden to customize the values generated
+   * in the json object.
    * <p>
-   * On method entry, the {@code messageEntries} map already contains values for {@code level}, {@code message}
-   * and {@code group}. The default implementation adds {@code group-message}, {@code creation-time},
-   * {@code message-id} and {@code level-severity}.
+   * On method entry, the {@code messageEntries} map already contains values for {@code level}, {@code message} and
+   * {@code group}. The default implementation adds {@code group-message}, {@code creation-time}, {@code message-id},
+   * {@code level-severity} and {@code throwable}.
    * <p>
    * By overriding this method, additional entries can be added and existing ones can be overridden or deleted.
    * <p>
    * Entry values are limited to string, number and boolean. Arrays and complex objects are not converted properly.
    *
    * @param message         message entry, not {@code null}
-   * @param messageEntries  modifiable map containing key/value entries for the json object
-   *                        representing the message, not {@code null}
+   * @param messageEntries  modifiable map containing key/value entries for the json object representing the message,
+   *                        not {@code null}
    */
   @Contract(mutates = "param2")
   protected void decorateMessageEntries(@NotNull MessageEntry<M> message, @NotNull Map<String,Object> messageEntries)
@@ -268,8 +268,8 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
    *   }
    * </pre>
    *
-   * The default implementation returns the tag names from the message without the default tag or {@code null} if
-   * the default tag is the only tag
+   * The default implementation returns the tag names from the message without the default tag or {@code null} if the
+   * default tag is the only tag
    *
    * @param message  message entry, not {@code null}
    *
@@ -291,8 +291,8 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * <p>
    * The default implementation returns the lowercase {@link Object#toString() toString()} representation of the level
    * (e.g. {@code info} for {@link Level.Shared#INFO}), converted independently of the default locale. Levels which do
-   * not provide their own {@code toString()} implementation, like levels created as lambda expressions, are
-   * represented by their severity (e.g. {@code 250}).
+   * not provide their own {@code toString()} implementation, like levels created as lambda expressions, are represented
+   * by their severity (e.g. {@code 250}).
    *
    * @param level  level, not {@code null}
    *

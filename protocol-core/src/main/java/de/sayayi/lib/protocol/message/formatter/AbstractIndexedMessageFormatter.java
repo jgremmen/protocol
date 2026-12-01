@@ -72,10 +72,11 @@ public abstract class AbstractIndexedMessageFormatter<M> implements MessageForma
   /**
    * This method replaces {@code formatMessage(GenericMessage)}.
    * <p>
-   * Message parameters are collected into an {@code Object[]} by using the parameter name as an
-   * index in the array. The resulting array has a size equal to the largest index number
-   * found + 1. In order to prevent large numbers leading to allocating huge amounts of memory,
-   * the maximum index taken into account is {@code 31}.
+   * Message parameters are collected into an {@code Object[]} by using the parameter name as an index in the array. The
+   * resulting array has a size of at least {@code 4}; if the largest index found does not fit, the size is the smallest
+   * power of two greater than that index. The array may therefore be longer than the largest index + 1. In order to
+   * prevent large numbers leading to allocating huge amounts of memory, the maximum index taken into account is
+   * {@code 31}.
    * <br>
    * Missing indices will be initialized with {@code null} in the resulting array.
    *
