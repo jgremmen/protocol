@@ -61,9 +61,6 @@ test {
 }
 
 
-jar.dependsOn test
-
-
 // Java version of the toolchain compiler, recorded in the jar manifest
 def compilerVersion = javaToolchains.compilerFor(java.toolchain).map { it.metadata.javaRuntimeVersion }
 

@@ -41,10 +41,8 @@ tasks.register('releaseAllDryRun', Sync) {
 
   into layout.buildDirectory.dir('repository')
 
-  configure(subprojects) { subproject ->
-    def publishTask = subproject.tasks.named('publishToProjectLocalRepository')
-    if (publishTask != null)
-      from publishTask
+  from subprojects.collect {
+    it.tasks.named('publishToProjectLocalRepository')
   }
 }
 

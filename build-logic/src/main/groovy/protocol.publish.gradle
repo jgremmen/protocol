@@ -18,9 +18,6 @@
 //file:noinspection SpellCheckingInspection
 
 
-import org.gradle.util.internal.TextUtil
-
-
 plugins {
   id 'protocol.base'
   id 'org.danilopianini.publish-on-central'
@@ -36,7 +33,7 @@ publishOnCentral {
   licenseUrl = 'https://www.apache.org/licenses/LICENSE-2.0'
 
   projectUrl = 'https://github.com/jgremmen/protocol'
-  scmConnection = 'scm:git:git://github.com/jgremmen/protocol.git'
+  scmConnection = 'scm:git:https://github.com/jgremmen/protocol.git'
 }
 
 
@@ -91,12 +88,13 @@ tasks.named('zipMavenCentralPortalPublication') {
 }
 
 
-ext.releaseTask = tasks.register(TextUtil.toLowerCamelCase("release-${project.name}-artifacts")) {
+ext.releaseTask = tasks.register("release${project.name.split('-')*.capitalize().join()}Artifacts") {
   group = 'release'
   description = "Release ${project.name} ${snapshot ? 'snapshot ' : ''}artifacts to Maven Central Repository."
 
   inputs.property('snapshot', snapshot)
 
+  dependsOn 'check'
   dependsOn 'publishToProjectLocalRepository'
 
   if (snapshot)
