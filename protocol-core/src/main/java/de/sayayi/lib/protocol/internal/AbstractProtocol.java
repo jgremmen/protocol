@@ -38,6 +38,8 @@ import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
 import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
@@ -92,20 +94,28 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
   /** Tag propagation rules of this protocol: target tag names by source tag selector, in definition order. */
   final @NotNull Map<TagSelector,Set<String>> tagPropagationMap;
 
+  /**
+   * Named groups by name, shared by the root protocol and all of its groups. Registering a name is atomic, so group
+   * names remain unique even if separate groups are used by different threads.
+   */
+  final @NotNull ConcurrentMap<String,ProtocolGroup<M>> groupsByName;
+
 
   /**
-   * Creates a new protocol with a unique id using the given factory and parent parameter map.
+   * Creates a new protocol with a unique id using the given factory. A protocol group inherits the parameters and
+   * shares the group name registry of its parent protocol.
    *
-   * @param factory             protocol factory, not {@code null}
-   * @param parentParameterMap  parent parameter map to inherit from, or {@code null}
+   * @param factory  protocol factory, not {@code null}
+   * @param parent   parent protocol, or {@code null} for a root protocol
    */
-  protected AbstractProtocol(@NotNull ProtocolFactory<M> factory, ParameterMap parentParameterMap)
+  protected AbstractProtocol(@NotNull ProtocolFactory<M> factory, AbstractProtocol<M,?> parent)
   {
     id = PROTOCOL_ID.incrementAndGet();
 
     this.factory = factory;
 
-    parameterMap = new ParameterMap(parentParameterMap);
+    parameterMap = new ParameterMap(parent == null ? null : parent.parameterMap);
+    groupsByName = parent == null ? new ConcurrentHashMap<>() : parent.groupsByName;
     entries = new ArrayList<>(8);
     tagPropagationMap = new LinkedHashMap<>(8);
   }
@@ -308,31 +318,14 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
   @Override
   public @NotNull ProtocolGroup<M> createGroup(String name)
   {
-    checkUniqueGroupName(name);
+    @SuppressWarnings("unchecked")
+    final var group = new ProtocolGroupImpl<>((AbstractProtocol<M,ProtocolMessageBuilder<M>>)this);
 
-    return createGroup().setName(name);
-  }
+    // registers the name atomically and throws before the group is attached if the name is not unique
+    group.setName(name);
+    entries.add(group);
 
-
-  /**
-   * Checks that no group in the protocol structure this protocol belongs to has the given {@code name}. A {@code null}
-   * or empty name is always accepted, as it removes the group name.
-   *
-   * @param name  group name to check, or {@code null}
-   *
-   * @throws ProtocolException  if a group with the given {@code name} already exists
-   */
-  void checkUniqueGroupName(String name)
-  {
-    if (name != null && !name.isEmpty())
-    {
-      Protocol<M> rootProtocol = this;
-      for(Protocol<M> parent; (parent = rootProtocol.getParent()) != null;)
-        rootProtocol = parent;
-
-      if (rootProtocol.getGroupByName(name).isPresent())
-        throw new ProtocolException("group name '" + name + "' must be unique");
-    }
+    return group;
   }
 
 

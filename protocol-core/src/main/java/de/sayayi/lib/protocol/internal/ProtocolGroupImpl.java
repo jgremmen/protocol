@@ -23,6 +23,7 @@ import de.sayayi.lib.protocol.ProtocolGroup;
 import de.sayayi.lib.protocol.ProtocolGroup.ProtocolMessageBuilder;
 import de.sayayi.lib.protocol.ProtocolIterator;
 import de.sayayi.lib.protocol.TagSelector;
+import de.sayayi.lib.protocol.exception.ProtocolException;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
 import org.jetbrains.annotations.ApiStatus.Internal;
@@ -87,7 +88,7 @@ final class ProtocolGroupImpl<M>
    */
   ProtocolGroupImpl(@NotNull AbstractProtocol<M,Protocol.ProtocolMessageBuilder<M>> parent)
   {
-    super(parent.getFactory(), parent.parameterMap);
+    super(parent.getFactory(), parent);
 
     this.parent = parent;
 
@@ -377,15 +378,30 @@ final class ProtocolGroupImpl<M>
   }
 
 
-  /** {@inheritDoc} */
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The new name is registered before the old name is released, so if the new name is not unique, the group keeps its
+   * current name.
+   */
   @Override
   public @NotNull ProtocolGroup<M> setName(String name)
   {
     if (name == null || name.isEmpty())
+    {
+      if (this.name != null)
+        groupsByName.remove(this.name, this);
+
       this.name = null;
+    }
     else if (!name.equals(this.name))
     {
-      checkUniqueGroupName(name);
+      if (groupsByName.putIfAbsent(name, this) != null)
+        throw new ProtocolException("group name '" + name + "' must be unique");
+
+      if (this.name != null)
+        groupsByName.remove(this.name, this);
+
       this.name = name;
     }
 
