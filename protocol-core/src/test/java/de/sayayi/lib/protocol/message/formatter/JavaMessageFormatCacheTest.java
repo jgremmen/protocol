@@ -99,6 +99,41 @@ class JavaMessageFormatCacheTest
   }
 
 
+  @Test
+  @DisplayName("Concurrent formatting with many distinct patterns keeps the cache bounded and correct")
+  void concurrentEviction() throws Exception
+  {
+    final var formatter = new JavaMessageFormatFormatter(ROOT);
+    final var tasks = new ArrayList<Callable<Boolean>>();
+
+    for(var t = 0; t < 8; t++)
+    {
+      final var thread = t;
+
+      tasks.add(() -> {
+        for(var n = 0; n < CACHE_SIZE * 4; n++)
+        {
+          // patterns overlap between threads, so the same pattern is inserted and evicted concurrently
+          final var pattern = "item " + ((n + thread * 37) % (CACHE_SIZE * 2)) + ": {0}";
+          final var expected = pattern.replace("{0}", "t" + thread);
+
+          if (!expected.equals(formatter.formatMessage(message(pattern), new Object[] { "t" + thread })))
+            return false;
+        }
+
+        return true;
+      });
+    }
+
+    try(var executor = Executors.newFixedThreadPool(8)) {
+      for(Future<Boolean> result: executor.invokeAll(tasks))
+        assertEquals(true, result.get());
+    }
+
+    assertEquals(CACHE_SIZE, formatter.getCacheSize());
+  }
+
+
   @SuppressWarnings("unchecked")
   private static GenericMessage<String> message(String pattern)
   {

@@ -20,10 +20,11 @@ import de.sayayi.lib.protocol.Protocol.GenericMessage;
 import org.jetbrains.annotations.NotNull;
 
 import java.text.MessageFormat;
-import java.util.LinkedHashMap;
+import java.util.ArrayDeque;
+import java.util.Deque;
 import java.util.Locale;
-import java.util.Map;
-import java.util.Map.Entry;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 
 import static java.util.Objects.requireNonNull;
 
@@ -32,15 +33,15 @@ import static java.util.Objects.requireNonNull;
  * A {@link de.sayayi.lib.protocol.ProtocolFactory.MessageFormatter MessageFormatter} that formats messages using
  * {@link MessageFormat} with indexed parameters.
  * <p>
- * Parsed message patterns are kept in a cache which holds the {@value #CACHE_SIZE} most recently used patterns. This
+ * Parsed message patterns are kept in a cache which holds the {@value #CACHE_SIZE} most recently added patterns. This
  * avoids parsing frequently used patterns over and over again, while message texts built from dynamic content cannot
  * make the cache grow without limit.
  * <p>
  * The message text is used as the format pattern. Values from external sources must therefore be passed as message
  * parameters and never be concatenated into the message text.
  * <p>
- * Instances are thread safe: access to the cache is synchronized and each message is formatted with a private copy of
- * the cached {@link MessageFormat}.
+ * Instances are thread safe: cached patterns are looked up without locking, patterns are parsed outside of any lock and
+ * each message is formatted with a private copy of the cached {@link MessageFormat}.
  *
  * @author Jeroen Gremmen
  * @since 0.7.0
@@ -55,13 +56,14 @@ public final class JavaMessageFormatFormatter extends AbstractIndexedMessageForm
   /** Maximum number of parsed message patterns kept in the cache. */
   static final int CACHE_SIZE = 256;
 
-  /** Parsed message patterns by pattern text, in access order, limited to {@value #CACHE_SIZE} entries. */
-  private final Map<String,MessageFormat> cache = new LinkedHashMap<>(64, 0.75f, true) {
-    @Override
-    protected boolean removeEldestEntry(Entry<String,MessageFormat> eldest) {
-      return size() > CACHE_SIZE;
-    }
-  };
+  /** Parsed message patterns by pattern text, limited to {@value #CACHE_SIZE} entries. */
+  private final ConcurrentMap<String,MessageFormat> cache = new ConcurrentHashMap<>();
+
+  /**
+   * Cached pattern texts in insertion order, used to evict the oldest pattern. Insertions into and evictions from the
+   * cache are guarded by the monitor of this deque.
+   */
+  private final Deque<String> insertionOrder = new ArrayDeque<>();
 
   /** Locale used for parsing and formatting message patterns. */
   private final Locale locale;
@@ -82,10 +84,22 @@ public final class JavaMessageFormatFormatter extends AbstractIndexedMessageForm
   protected @NotNull String formatMessage(@NotNull GenericMessage<String> message, @NotNull Object[] parameters)
   {
     final var pattern = message.getMessage();
-    MessageFormat messageFormat;
 
-    synchronized(cache) {
-      messageFormat = cache.computeIfAbsent(pattern, p -> new MessageFormat(p, locale));
+    var messageFormat = cache.get(pattern);
+    if (messageFormat == null)
+    {
+      final var parsedMessageFormat = new MessageFormat(pattern, locale);
+
+      synchronized(insertionOrder) {
+        if ((messageFormat = cache.putIfAbsent(pattern, parsedMessageFormat)) == null)
+        {
+          messageFormat = parsedMessageFormat;
+          insertionOrder.addLast(pattern);
+
+          if (insertionOrder.size() > CACHE_SIZE)
+            cache.remove(insertionOrder.removeFirst());
+        }
+      }
     }
 
     // MessageFormat is not thread-safe; format with a private copy instead of the shared cached instance
@@ -98,10 +112,7 @@ public final class JavaMessageFormatFormatter extends AbstractIndexedMessageForm
    *
    * @return  number of cached message patterns
    */
-  int getCacheSize()
-  {
-    synchronized(cache) {
-      return cache.size();
-    }
+  int getCacheSize() {
+    return cache.size();
   }
 }
