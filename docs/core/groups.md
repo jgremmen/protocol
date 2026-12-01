@@ -1,649 +1,532 @@
 # Groups
 
-A `ProtocolGroup` is a nested scope within a protocol that organizes related messages under an optional header.
-Groups give structure to protocol output. Instead of producing a flat list of dozens of messages, an import job can
-create one group per order, a validation pass can create one group per checked entity, and each group carries its own
-header message, visibility rules, and level limit. The result is a hierarchy that formatters render as indented trees,
-nested JSON arrays, or any other structured representation.
+An import of fifty orders produces a few messages per order. In a flat list, the reader has to work out which message
+belongs to which order. A `ProtocolGroup` collects the messages of one order under a header such as "Order 1002", and
+formatters render the group as a nested structure: an indented subtree, a nested JSON array or a nested HTML list.
 
-Because `ProtocolGroup` extends `Protocol`, every operation available on a protocol is also available on a group:
-adding messages, setting parameters, defining tag propagation rules, creating sub-groups, querying, and formatting.
-A group is simply a protocol that lives inside another protocol.
+`ProtocolGroup` extends `Protocol`. Everything that works on a protocol also works on a group: adding messages,
+setting parameters, defining tag propagation rules, creating subgroups, querying and formatting. On top of that, a
+group has a header message, a name, a visibility and a level limit.
 
 
 ## Creating Groups
 
-Groups are created through the `createGroup()` method on any `Protocol` or `ProtocolGroup` instance. The method
-returns a new, empty `ProtocolGroup` that is a direct child of the protocol it was called on.
+`createGroup()` creates a new, empty group as the last entry of the protocol or group it is called on. Messages are
+added to the group with the same builder methods as on a protocol.
 
 ```java
 import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.ProtocolGroup;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-StringProtocolFactory factory =
-    StringProtocolFactory.createJavaMessageFormatFactory();
+Protocol<String> protocol = StringProtocolFactory
+    .createJavaMessageFormatFactory()
+    .createProtocol();
 
-Protocol<String> protocol = factory.createProtocol();
+protocol.info().message("Import started");
 
-// unnamed group
-ProtocolGroup<String> group = protocol.createGroup();
+ProtocolGroup<String> order = protocol.createGroup();
+order.setGroupMessage("Order {0}").with("0", "1002");
+order.info().message("3 line items read");
+order.warn().message("Delivery address is missing");
 
-// named group (convenience overload)
-ProtocolGroup<String> orderGroup = protocol.createGroup("order-4711");
+protocol.info().message("Import finished");
+
+String tree = protocol.toStringTree();
+// ■──Import started  {level=INFO,tags=[default]}
+// │
+// ├──Order 1002  {level=WARN}
+// │  │
+// │  ├──3 line items read  {level=INFO,tags=[default]}
+// │  │
+// │  └──Delivery address is missing  {level=WARN,tags=[default]}
+// │
+// └──Import finished  {level=INFO,tags=[default]}
 ```
 
-The no-argument `createGroup()` produces a group without a name. The overload `createGroup(String)` is a convenience
-shortcut that calls `createGroup().setName(name)`. Both forms return the new group immediately, ready for messages.
-
-Once created, a group receives messages through the same builder chain used on a protocol. The group header message,
-visibility, and level limit can be configured on the returned `ProtocolGroup` reference before or after messages are
-added.
-
-```java
-ProtocolGroup<String> group = protocol.createGroup("validation");
-
-group
-    .info()
-    .message("Checking address fields");
-group
-    .warn()
-    .forTag("ui")
-    .message("ZIP code {0} is invalid")
-    .with("0", "ABCDE");
-```
+Entries keep the order in which they were added. The group was created after the first message and before the last
+one, so it appears between them.
 
 
-## Group Naming
+## Group Names
 
-Every group can carry an optional name that uniquely identifies it across the entire protocol hierarchy. The name is
-set via `setName(String)` and retrieved via `getName()`. When no name has been assigned, `getName()` returns `null`.
+A group can have a name that identifies it within the protocol. `createGroup(String)` creates a group and sets its
+name, `setName(String)` sets or replaces the name later, and `getName()` returns it. A group created without a name
+returns `null`.
+
+Names are unique within the whole hierarchy of a root protocol, across all groups at all depths. A name that is
+already used by another group is rejected with a `ProtocolException`, even if that group is in a different branch.
+`createGroup(String)` checks the name before it creates the group, so a rejected name leaves the protocol unchanged.
+Names derived from data are most prone to such collisions: the first line item of every order would be named `line-1`.
+Prefixing the name with the kind of group and including the identifier of the enclosing group, as in `order-1002` and
+`line-1002-1`, keeps the names apart.
 
 ```java
-ProtocolGroup<String> group = protocol.createGroup();
-// group.getName() == null
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.exception.ProtocolException;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-group.setName("shipping");
-// group.getName() == "shipping"
-```
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
 
-The uniqueness constraint spans the full tree rooted at the top-level protocol. Attempting to assign a name that is
-already in use by any other group anywhere in the hierarchy throws a `ProtocolException`. This guarantee makes names
-safe to use as lookup keys.
+ProtocolGroup<String> order = protocol.createGroup("order-1002");
+ProtocolGroup<String> line = order.createGroup("line-1");
 
-```java
-protocol.createGroup("order-100");
-
-// throws ProtocolException: name already in use
-protocol.createGroup("order-100");
-```
-
-Passing `null` or an empty string to `setName()` removes the name from the group. A group whose name has been removed
-can receive a new name later, and its previous name becomes available for other groups.
-
-```java
-ProtocolGroup<String> group = protocol.createGroup("temp");
-
-group.setName(null);
-// group.getName() == null
-
-// "temp" is now available again
-ProtocolGroup<String> other = protocol.createGroup("temp");
-```
-
-
-## Looking Up Groups
-
-Named groups can be retrieved from any point in the protocol hierarchy. The lookup methods search recursively through
-all descendant groups starting from the protocol or group they are called on.
-
-`getGroupByName(String)` returns an `Optional<ProtocolGroup<M>>` that is present if a group with the given name exists
-among the descendants, and empty otherwise.
-
-```java
-protocol.createGroup("order-100");
-protocol.createGroup("order-200");
-
-Optional<ProtocolGroup<String>> found =
-    protocol.getGroupByName("order-100");
-// found.isPresent() == true
-
-Optional<ProtocolGroup<String>> missing =
-    protocol.getGroupByName("order-999");
-// missing.isPresent() == false
-```
-
-`forEachGroupByRegex(String, Consumer)` applies an action to every named descendant group whose name matches the given
-regular expression. This is useful for batch operations across groups that follow a naming convention.
-
-```java
-protocol.createGroup("order-100");
-protocol.createGroup("order-200");
-protocol.createGroup("shipment-100");
-
-// matches "order-100" and "order-200"
-protocol.forEachGroupByRegex(
-    "order-.*",
-    g -> g.setVisibility(
-        ProtocolGroup.Visibility.FLATTEN));
-```
-
-For iterating over the direct child groups of a protocol without filtering by name, `groupIterator()` returns a
-standard `Iterator<ProtocolGroup<M>>` and `groupSpliterator()` returns a `Spliterator<ProtocolGroup<M>>`. Both
-traverse only the immediate children, not the full descendant tree.
-
-```java
-import java.util.Iterator;
-import java.util.Spliterator;
-import java.util.stream.StreamSupport;
-
-Iterator<ProtocolGroup<String>> it = protocol.groupIterator();
-while(it.hasNext())
-{
-  ProtocolGroup<String> g = it.next();
-  // process each direct child group
+try {
+  protocol.createGroup("line-1");
+} catch(ProtocolException ex) {
+  // the name is already used by a group further down
 }
 
-// stream-based approach using the spliterator
-Spliterator<ProtocolGroup<String>> split = protocol.groupSpliterator();
-StreamSupport
-    .stream(split, false)
-    .filter(g -> g.getName() != null)
-    .forEach(g -> System.out.println(g.getName()));
+String message = "";
+try {
+  line.setName("order-1002");
+} catch(ProtocolException ex) {
+  message = ex.getMessage();
+}
+// message == "group name 'order-1002' must be unique"
+// line keeps its name "line-1"
 ```
 
-The spliterator reports `ORDERED`, `DISTINCT`, and `NONNULL` characteristics, making it suitable for sequential
-stream processing.
-
-
-## Group Header Messages
-
-A group can carry a header message that represents the group as a whole during formatting. The header appears as the
-parent node in a tree, the title in a JSON group object, or whatever representation the formatter defines for group
-entries. Groups without a header message behave differently depending on their visibility setting, as described in the
-next section.
-
-The header is set with `setGroupMessage(String)`, which accepts a message string processed by the factory's
-`MessageProcessor` in the same way as regular `message()` calls. The method returns a `MessageParameterBuilder` that
-allows parameters to be attached to the header, and also exposes the full `ProtocolGroup` interface for continued
-fluent configuration.
+Setting the name to `null` or to an empty string removes the name. The name becomes available again for another
+group.
 
 ```java
-ProtocolGroup<String> group = protocol
-    .createGroup("order-4711")
-    .setGroupMessage("Order {0}")
-    .with("0", 4711);
+line.setName(null);
+// line.getName() == null
 
-// messages within the group
-group.info().message("Validated");
-group.info().message("Dispatched");
-
-// tree output:
-// ├──Order 4711  {level=INFO,...}
-// │  │
-// │  ├──Validated  {level=INFO,...}
-// │  │
-// │  └──Dispatched  {level=INFO,...}
+ProtocolGroup<String> other = protocol.createGroup("line-1");
+// succeeds, because "line-1" is no longer in use
 ```
 
-The fluent chain returned by `setGroupMessage()` supports the same `with()` overloads as the regular message builder,
-including typed variants for `boolean`, `int`, `long`, `float`, and `double`. Because the builder also implements
-`ProtocolGroup`, visibility and level limit can be set directly in the same chain.
+
+## Finding Groups
+
+`getGroupByName(String)` searches the groups below a protocol or group, at any depth, and returns an `Optional`. When
+it is called on a group, the group itself is included in the search.
+
+`forEachGroupByRegex(String, Consumer)` passes every group whose name matches a regular expression to an action. The
+expression must match the whole name. An empty expression is rejected with a `ProtocolException`, and an invalid one
+with a `PatternSyntaxException`.
 
 ```java
-ProtocolGroup<String> group = protocol
-    .createGroup("batch-7")
-    .setGroupMessage("Batch {0}: {1} items")
-    .with("0", 7)
-    .with("1", 250)
-    .setVisibility(ProtocolGroup.Visibility.SHOW_HEADER_ALWAYS)
-    .setLevelLimit(Level.Shared.WARN);
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Optional;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
+
+ProtocolGroup<String> order = protocol.createGroup("order-1002");
+order.createGroup("line-1");
+order.createGroup("line-2");
+protocol.createGroup("order-1003");
+
+Optional<ProtocolGroup<String>> line =
+    protocol.getGroupByName("line-2");
+// line.isPresent() == true
+
+Optional<ProtocolGroup<String>> missing =
+    protocol.getGroupByName("order-1004");
+// missing.isPresent() == false
+
+List<String> orders = new ArrayList<>();
+protocol.forEachGroupByRegex(
+    "order-\\d+", group -> orders.add(group.getName()));
+// orders == [order-1002, order-1003]
 ```
 
-To remove a previously set header, call `removeGroupMessage()`. After removal the group has no header, and its
-effective visibility may change as a result.
+`groupIterator()` and `groupSpliterator()` return only the direct child groups of a protocol or group, in the order
+they were created. The spliterator reports the characteristics `ORDERED`, `DISTINCT` and `NONNULL`.
 
 ```java
-group.removeGroupMessage();
-// the group now has no header message
+import de.sayayi.lib.protocol.ProtocolGroup;
+
+import java.util.List;
+import java.util.stream.StreamSupport;
+
+List<String> children = StreamSupport
+    .stream(order.groupSpliterator(), false)
+    .map(ProtocolGroup::getName)
+    .toList();
+// children == [line-1, line-2]
 ```
 
-When a group header is rendered, the formatter receives a computed severity level for the header. This level equals the
-highest severity found among the group's visible child messages, capped by the group's level limit. If the group
-contains only `INFO` messages, the header appears at `INFO` level. If the group contains an `ERROR` message, the
-header appears at `ERROR` level (or at the level limit if one is set and the limit is lower). The header itself does
-not carry tags or a throwable.
 
+## Header Messages
 
-## Group Visibility
+The header message describes the group as a whole. Formatters render it as the parent node of the group's entries,
+as the `message` property of a JSON group object or as the text of a nested HTML list.
 
-The `Visibility` enum controls how a group and its entries are presented during formatting and iteration. Each group
-carries a visibility setting that determines whether the group header is shown, whether the child entries are shown,
-or whether the group is suppressed entirely. The default visibility for a newly created group is
-`SHOW_HEADER_IF_NOT_EMPTY`.
+`setGroupMessage(String)` sets the header. The text is processed by the factory's message processor, exactly like the
+text passed to `message(...)`. The method returns a `ProtocolGroup.MessageParameterBuilder`, which accepts parameters
+for the header and is at the same time the group itself. Visibility and level limit can therefore be set in the same
+chain.
 
 ```java
+import de.sayayi.lib.protocol.Level;
+import de.sayayi.lib.protocol.ProtocolGroup;
 import de.sayayi.lib.protocol.ProtocolGroup.Visibility;
 
-group.setVisibility(Visibility.FLATTEN);
-
-Visibility v = group.getVisibility();
-// v == Visibility.FLATTEN
+ProtocolGroup<String> batch = protocol
+    .createGroup("batch-7")
+    .setGroupMessage("Batch {0} with {1} orders")
+    .with("0", 7)
+    .with("1", 50)
+    .setVisibility(Visibility.SHOW_HEADER_ALWAYS)
+    .setLevelLimit(Level.Shared.WARN);
+// a group with header "Batch 7 with 50 orders", always shown,
+// whose messages count as warnings at most
 ```
 
-The six visibility modes cover the full range of common rendering scenarios.
+A header has no level of its own. When a protocol is formatted, the header receives the highest level among the
+visible messages of the group, limited by the group's level limit. A group with an error shows its header as an error,
+so the severity of the group is visible even when the group is collapsed. Headers have no tags and no exception.
+
+`removeGroupMessage()` removes the header. Without a header, the group is displayed differently, as the next section
+explains.
+
+
+## Visibility
+
+A group's visibility decides what a formatter shows of it: the header, the entries, both or nothing. The visibility is
+set with `setVisibility(Visibility)` and read with `getVisibility()`. A new group has the visibility
+`SHOW_HEADER_IF_NOT_EMPTY`.
+
+The following sections show each visibility with the same scenario: an import whose protocol contains a message
+before and after the group.
 
 
 ### SHOW_HEADER_IF_NOT_EMPTY
 
-This is the default. The group header is shown only when the group contains at least one visible child entry for the
-current matcher. If the group is empty or all its entries are filtered out by the matcher, the group disappears from
-the output entirely. This mode is the safest choice for groups that may or may not end up containing messages.
+The header is shown if the group contains at least one message that is visible for the current matcher. A group that is
+empty, or whose messages are all excluded by the matcher, does not appear at all. This default suits groups that may
+or may not receive messages, such as one group per order.
 
 ```java
-ProtocolGroup<String> group = protocol
-    .createGroup()
-    .setGroupMessage("Validation")
-    .setVisibility(
-        Visibility.SHOW_HEADER_IF_NOT_EMPTY);
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-// no messages added yet
-// tree output: (nothing — the group is empty)
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.isWarn;
 
-group
-    .warn()
-    .message("Field X is missing");
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
 
-// tree output now includes the group:
-// ├──Validation  {level=WARN,...}
-// │  │
-// │  └──Field X is missing  {level=WARN,...}
+ProtocolGroup<String> order = protocol.createGroup();
+order.setGroupMessage("Order 1002");
+order.info().message("3 line items read");
+
+String warnings = protocol.format(
+    new de.sayayi.lib.protocol.formatter.JsonProtocolFormatter<>(),
+    isWarn());
+// warnings == "[]": the group is left out, because no message
+// is a warning
+
+order.warn().message("Delivery address is missing");
+
+String tree = protocol.toStringTree();
+// ■──Order 1002  {level=WARN}
+//    │
+//    ├──3 line items read  {level=INFO,tags=[default]}
+//    │
+//    └──Delivery address is missing  {level=WARN,tags=[default]}
 ```
 
 
 ### SHOW_HEADER_ALWAYS
 
-The group header is shown regardless of whether the group contains visible entries. An empty group still produces a
-header entry in the output. This is useful when the header itself carries meaningful information and must always be
-visible, such as a status line or a section title.
+The header is shown even if the group has no visible messages. A section title or a status line that must always
+appear uses this visibility. An empty group's header is shown with the level `LOWEST`.
 
 ```java
-ProtocolGroup<String> group = protocol
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup.Visibility;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
+
+protocol
     .createGroup()
     .setGroupMessage("Compliance checks")
     .setVisibility(Visibility.SHOW_HEADER_ALWAYS);
 
-// no messages added
-// tree output still shows the header:
-// └──Compliance checks  {level=LOWEST,...}
+String tree = protocol.toStringTree();
+// ■──Compliance checks  {level=LOWEST,tags=[]}
 ```
 
 
 ### SHOW_HEADER_ONLY
 
-Only the group header is shown. Child entries are suppressed, even if the group contains messages that match the
-current filter. This mode is useful when the group is used as a summary line and the individual entries are not
-relevant for the current output.
+Only the header is shown, never the messages. The group acts as a summary line: the messages are kept for queries and
+other formatters, but this view shows the header alone. Its level is still derived from the hidden messages.
 
 ```java
-ProtocolGroup<String> group = protocol
-    .createGroup()
-    .setGroupMessage("3 records processed")
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.ProtocolGroup.Visibility;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
+
+ProtocolGroup<String> lines = protocol.createGroup();
+lines
+    .setGroupMessage("3 line items checked")
     .setVisibility(Visibility.SHOW_HEADER_ONLY);
+lines.debug().message("Line 1 is valid");
+lines.debug().message("Line 2 is valid");
+lines.warn().message("Line 3 has a zero quantity");
 
-group.debug().message("Record 1 OK");
-group.debug().message("Record 2 OK");
-group.debug().message("Record 3 OK");
-
-// tree output:
-// └──3 records processed  {level=DEBUG,...}
-// (child messages are suppressed)
+String tree = protocol.toStringTree();
+// ■──3 line items checked  {level=WARN,tags=[]}
 ```
-
-The `isShowEntries()` method on the `Visibility` enum returns `false` for this mode, indicating that formatters should
-not expect child entries.
 
 
 ### FLATTEN
 
-The group header is not shown. All child entries are merged into the parent protocol as if they had been added directly
-to the parent. This mode is useful when the group serves only as an organizational container in code but should not
-create a visible hierarchy in the output.
+The header is not shown, and the messages appear as if they had been added to the enclosing protocol. A group used
+only to structure code, for example to apply a level limit or tag propagation rules to a part of the operation, can be
+made invisible this way.
 
 ```java
-protocol
-    .info()
-    .message("Step 1 complete");
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.ProtocolGroup.Visibility;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-ProtocolGroup<String> group = protocol
-    .createGroup()
-    .setGroupMessage("Internal grouping")
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
+
+protocol.info().message("Import started");
+
+ProtocolGroup<String> steps = protocol.createGroup();
+steps
+    .setGroupMessage("Internal steps")
     .setVisibility(Visibility.FLATTEN);
+steps.info().message("File decoded");
+steps.warn().message("2 empty lines skipped");
 
-group.info().message("Step 2 complete");
-group.warn().message("Step 3 had warnings");
+protocol.info().message("Import finished");
 
-protocol
-    .info()
-    .message("Step 4 complete");
-
-// tree output (flat, no group nesting):
-// ■──Step 1 complete  {level=INFO,...}
+String tree = protocol.toStringTree();
+// ■──Import started  {level=INFO,tags=[default]}
 // │
-// ├──Step 2 complete  {level=INFO,...}
+// ├──File decoded  {level=INFO,tags=[default]}
 // │
-// ├──Step 3 had warnings  {level=WARN,...}
+// ├──2 empty lines skipped  {level=WARN,tags=[default]}
 // │
-// └──Step 4 complete  {level=INFO,...}
+// └──Import finished  {level=INFO,tags=[default]}
 ```
 
 
 ### FLATTEN_ON_SINGLE_ENTRY
 
-This mode is a conditional hybrid. If the group contains more than one visible entry, it behaves like
-`SHOW_HEADER_IF_NOT_EMPTY` and shows the header with all entries nested below it. If the group contains exactly one
-visible entry, it flattens that entry into the parent without showing the header. If the group contains no visible
-entries, the group does not appear in the output.
-
-This mode is practical for groups where the header adds value only when there are multiple entries. A group that ended
-up collecting just a single message can present that message directly without the overhead of a nested structure.
+The group is shown with its header if it contains more than one visible message, and flattened if it contains exactly
+one. A group without visible messages does not appear. An order with a single finding is then shown as one line,
+while an order with several findings gets its own subtree.
 
 ```java
-ProtocolGroup<String> singleGroup = protocol
-    .createGroup()
-    .setGroupMessage("Order {0}")
-    .with("0", 100)
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.ProtocolGroup.Visibility;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
+
+ProtocolGroup<String> order1002 = protocol.createGroup();
+order1002
+    .setGroupMessage("Order 1002")
     .setVisibility(Visibility.FLATTEN_ON_SINGLE_ENTRY);
+order1002.info().message("Order 1002 imported");
 
-singleGroup
-    .info()
-    .message("Order accepted");
+ProtocolGroup<String> order1003 = protocol.createGroup();
+order1003
+    .setGroupMessage("Order 1003")
+    .setVisibility(Visibility.FLATTEN_ON_SINGLE_ENTRY);
+order1003.info().message("3 line items read");
+order1003.warn().message("Delivery address is missing");
 
-// only 1 entry → flattened:
-// └──Order accepted  {level=INFO,...}
-
-ProtocolGroup<String> multiGroup = protocol
-    .createGroup()
-    .setGroupMessage("Order {0}")
-    .with("0", 200)
-    .setVisibility(
-        Visibility.FLATTEN_ON_SINGLE_ENTRY);
-
-multiGroup
-    .info()
-    .message("Validated");
-multiGroup
-    .warn()
-    .message("Backordered");
-
-// 2 entries → header shown:
-// └──Order 200  {level=WARN,...}
+String tree = protocol.toStringTree();
+// ■──Order 1002 imported  {level=INFO,tags=[default]}
+// │
+// └──Order 1003  {level=WARN}
 //    │
-//    ├──Validated  {level=INFO,...}
+//    ├──3 line items read  {level=INFO,tags=[default]}
 //    │
-//    └──Backordered  {level=WARN,...}
+//    └──Delivery address is missing  {level=WARN,tags=[default]}
 ```
 
 
 ### HIDDEN
 
-The group and all its entries are completely suppressed. Nothing is shown in the output, regardless of the group's
-content. This is useful for temporarily disabling a group without removing it from the protocol.
+Neither the header nor the messages are shown. The messages are still part of the protocol, but every formatter and
+every count ignores them. This visibility suits diagnostic details that are only needed in special situations: the
+visibility can be switched back before formatting.
 
 ```java
-ProtocolGroup<String> group = protocol
-    .createGroup()
-    .setGroupMessage("Debug internals")
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.ProtocolGroup.Visibility;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.any;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
+
+ProtocolGroup<String> internals = protocol.createGroup();
+internals
+    .setGroupMessage("Cache statistics")
     .setVisibility(Visibility.HIDDEN);
+internals.debug().message("Hit ratio 0.92");
 
-group.debug().message("Cache hit ratio: 0.92");
-group.debug().message("Thread pool size: 8");
-
-// tree output: (nothing)
+int visible = protocol.getVisibleEntryCount(any());
+// visible == 0
 ```
 
-Like `SHOW_HEADER_ONLY`, the `isShowEntries()` method returns `false` for `HIDDEN`.
+`Visibility.isShowEntries()` returns `false` for `SHOW_HEADER_ONLY` and `HIDDEN`, the two visibilities that never
+show the group's messages.
 
 
 ## Effective Visibility
 
-The visibility setting alone does not fully determine how a group renders. When a group has no header message, the
-modes that depend on a header to be present are automatically transformed. This transformed result is the
-**effective visibility**, retrieved via `getEffectiveVisibility()`.
+Most visibilities show a header, but a header can only be shown if the group has one. For a group without a header
+message, the visibility is therefore replaced by an effective visibility, which `getEffectiveVisibility()` returns.
+Formatting, iteration and queries always use the effective visibility.
 
-The transformation rules are:
+| Visibility                 | Effective visibility without header |
+|----------------------------|-------------------------------------|
+| `SHOW_HEADER_ALWAYS`       | `FLATTEN`                           |
+| `SHOW_HEADER_IF_NOT_EMPTY` | `FLATTEN`                           |
+| `FLATTEN_ON_SINGLE_ENTRY`  | `FLATTEN`                           |
+| `FLATTEN`                  | `FLATTEN`                           |
+| `SHOW_HEADER_ONLY`         | `HIDDEN`                            |
+| `HIDDEN`                   | `HIDDEN`                            |
 
-| Configured Visibility      | Effective Visibility (No Header) |
-|----------------------------|----------------------------------|
-| `SHOW_HEADER_ALWAYS`       | `FLATTEN`                        |
-| `SHOW_HEADER_IF_NOT_EMPTY` | `FLATTEN`                        |
-| `SHOW_HEADER_ONLY`         | `HIDDEN`                         |
-| `FLATTEN_ON_SINGLE_ENTRY`  | `FLATTEN`                        |
-| `FLATTEN`                  | `FLATTEN`                        |
-| `HIDDEN`                   | `HIDDEN`                         |
-
-The logic follows a simple principle. If the visibility mode requires a header to be shown but no header exists, the
-group falls back to `FLATTEN`, merging its entries into the parent. If the mode shows only the header and nothing else,
-a missing header means there is nothing to show, so the group becomes `HIDDEN`.
-
-When a group does have a header message, `getEffectiveVisibility()` returns the configured visibility unchanged.
+The rule behind the table is simple. A visibility that shows the messages flattens them into the enclosing protocol,
+and a visibility that shows nothing but the header shows nothing at all. With a header, the effective visibility is
+the configured one. `Visibility.forAbsentHeader()` performs the same mapping for a single value.
 
 ```java
-ProtocolGroup<String> group = protocol.createGroup();
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.ProtocolGroup.Visibility;
 
-// no header message set
-group.setVisibility(Visibility.SHOW_HEADER_ALWAYS);
+ProtocolGroup<String> group = protocol
+    .createGroup()
+    .setVisibility(Visibility.SHOW_HEADER_ALWAYS);
 
-Visibility configured = group.getVisibility();
-// configured == SHOW_HEADER_ALWAYS
+Visibility withoutHeader = group.getEffectiveVisibility();
+// withoutHeader == FLATTEN
 
-Visibility effective = group.getEffectiveVisibility();
-// effective == FLATTEN (no header present)
-
-// now set a header
 group.setGroupMessage("Batch results");
 
-effective = group.getEffectiveVisibility();
-// effective == SHOW_HEADER_ALWAYS
+Visibility withHeader = group.getEffectiveVisibility();
+// withHeader == SHOW_HEADER_ALWAYS
 ```
 
-This mechanism ensures that groups without a header never produce empty header entries in the output. A group created
-as an organizational container without calling `setGroupMessage()` automatically flattens its entries into the parent,
-regardless of the configured visibility.
+As a consequence, a group without a header never produces an empty header line. A group created only to organize code
+shows its messages as part of the enclosing protocol, whatever visibility it has, unless the visibility is
+`SHOW_HEADER_ONLY` or `HIDDEN`.
 
 
 ## Level Limits
 
-A level limit caps the severity of all messages within a group during iteration and formatting. The default limit is
-`Level.Shared.HIGHEST`, which effectively means no capping. Setting a lower limit causes any message whose severity
-exceeds the limit to appear at the limit's severity in the output.
+Some parts of an operation must not escalate the result of the whole operation. An optional plausibility check might
+find problems that are worth a warning but never an error, even if its code reports them as errors. A level limit caps
+the level of all messages in a group.
+
+`setLevelLimit(Level)` sets the limit, and `getLevelLimit()` returns it. The default limit is `Level.Shared.HIGHEST`,
+which caps nothing. A message whose level is above the limit is formatted, queried and iterated as if it had the level
+of the limit. The message itself is not changed.
 
 ```java
 import de.sayayi.lib.protocol.Level;
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-ProtocolGroup<String> group = protocol
-    .createGroup()
-    .setGroupMessage("Batch results")
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.isError;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
+
+ProtocolGroup<String> check = protocol.createGroup();
+check
+    .setGroupMessage("Plausibility check")
     .setLevelLimit(Level.Shared.WARN);
+check.error().message("Unit price differs from the catalog");
 
-group
-    .info()
-    .message("Record 1 processed");
-group
-    .error()
-    .message("Record 2 failed");
-group
-    .warn()
-    .message("Record 3 suspicious");
+boolean failed = protocol.matches(isError());
+// failed == false: the error counts as a warning
 
-// during formatting, "Record 2 failed"
-// appears at WARN severity instead of ERROR
-// because the level limit caps it
+String tree = protocol.toStringTree();
+// ■──Plausibility check  {level=WARN}
+//    │
+//    └──Unit price differs from the catalog  {level=WARN,tags=[default]}
 ```
 
-The capping is transparent: the original severity stored on the message object is not modified. Only the iterator and
-formatter infrastructure applies the limit. Direct access to the message through the `Protocol.Message` interface
-still returns the original `ERROR` level.
-
-```java
-Level limit = group.getLevelLimit();
-// limit == Level.Shared.WARN
-```
-
-Level limits are particularly useful when a group represents a subsystem whose findings should not elevate the overall
-protocol severity beyond a certain threshold. For example, an optional validation step might use a level limit of
-`INFO` so that even if it internally records warnings, those warnings do not influence the parent protocol's perceived
-severity.
-
-Because the group header level is computed as the maximum severity of its children (capped by the limit), a level
-limit also affects the severity displayed on the group header itself.
+Level limits of nested groups combine. A message is capped by the lowest limit of all groups that contain it, so a
+subgroup cannot raise the limit set by an enclosing group. The header level of a group is capped by its limit as well.
 
 
 ## Nested Groups
 
-Groups can be nested to arbitrary depth by calling `createGroup()` on an existing group. Each nested group is a fully
-independent `ProtocolGroup` with its own header message, visibility, level limit, parameters, and tag propagation
-rules.
+Groups can be nested to any depth by calling `createGroup()` on a group. Each subgroup has its own header, name,
+visibility, level limit, parameters and tag propagation rules. Parameters and propagation rules of enclosing groups
+apply to the subgroup as well.
 
 ```java
-Protocol<String> protocol = factory.createProtocol();
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-ProtocolGroup<String> importGroup = protocol
-    .createGroup("import")
-    .setGroupMessage("Import run");
+Protocol<String> protocol = StringProtocolFactory
+    .createJavaMessageFormatFactory()
+    .createProtocol();
 
-ProtocolGroup<String> orderGroup = importGroup
-    .createGroup("order-500")
-    .setGroupMessage("Order {0}")
-    .with("0", 500);
+ProtocolGroup<String> order = protocol.createGroup("order-1002");
+order.setGroupMessage("Order {0}").with("0", "1002");
 
-ProtocolGroup<String> lineGroup = orderGroup
-    .createGroup("line-1")
-    .setGroupMessage("Line item {0}")
-    .with("0", 1);
+ProtocolGroup<String> line = order.createGroup("line-1");
+line.setGroupMessage("Line item {0}").with("0", 1);
+line.warn().message("Quantity exceeds the stock");
 
-lineGroup
-    .warn()
-    .message("Quantity exceeds stock");
+order.info().message("Order 1002 imported");
 
-// tree output:
-// ■──Import run  {level=WARN,...}
-// │  │
-// │  └──Order 500  {level=WARN,...}
-// │     │
-// │     └──Line item 1  {level=WARN,...}
-// │        │
-// │        └──Quantity exceeds stock  ...
-```
-
-`getParent()` returns the immediate parent protocol of a group. For a top-level group created directly on the root
-protocol, the parent is the root protocol itself. For a nested group, the parent is the group it was created on.
-`getRootProtocol()` walks up the chain and always returns the top-level protocol, regardless of nesting depth.
-
-```java
-Protocol<String> root = lineGroup.getRootProtocol();
-// root == protocol
-
-Protocol<String> parent = lineGroup.getParent();
-// parent == orderGroup
-```
-
-Naming and lookup operate across the full hierarchy. A name assigned to a deeply nested group must still be unique
-across all groups in the tree, and `getGroupByName()` called on the root protocol finds groups at any depth.
-
-```java
-Optional<ProtocolGroup<String>> found =
-    protocol.getGroupByName("line-1");
-// found.get() == lineGroup
-```
-
-Level limits compound across nested groups. If a parent group has a limit of `WARN` and a child group has a limit of
-`INFO`, messages in the child group are capped at `INFO` because the child's limit is more restrictive. The effective
-cap for any message is the minimum of all level limits along its path from the root.
-
-```java
-ProtocolGroup<String> outer = protocol
-    .createGroup()
-    .setGroupMessage("Outer")
-    .setLevelLimit(Level.Shared.WARN);
-
-ProtocolGroup<String> inner = outer
-    .createGroup()
-    .setGroupMessage("Inner")
-    .setLevelLimit(Level.Shared.INFO);
-
-inner
-    .error()
-    .message("Critical failure");
-
-// the message appears at INFO severity
-// (the more restrictive of WARN and INFO)
+String tree = protocol.toStringTree();
+// ■──Order 1002  {level=WARN}
+//    │
+//    ├──Line item 1  {level=WARN}
+//    │  │
+//    │  └──Quantity exceeds the stock  {level=WARN,tags=[default]}
+//    │
+//    └──Order 1002 imported  {level=INFO,tags=[default]}
 ```
 
 
-## Groups in Iteration and Formatting
+## Groups in Formatting and Iteration
 
-When a protocol is iterated or formatted, groups produce structural entries that formatters use to build hierarchical
-output. The `ProtocolIterator` yields a depth-first sequence of typed `DepthEntry` instances, and groups contribute
-three entry types to this sequence.
+Formatters do not see groups directly. They receive a sequence of entries, and a group contributes structural entries
+to that sequence: a group start entry before its messages and a group end entry after them, or a single group message
+entry if only the header is visible. The visibility and the level limit determine which entries a group produces. The
+[Iterating and Streaming](../formatting/iterating.md) page describes the entries and their order.
 
-A `GroupStartEntry` is emitted when a group has a visible header and at least one visible child entry. It carries the
-group header message, the computed severity level, the group name, and the count of visible child messages at the
-group's depth. The entries that follow belong to the group until a matching `GroupEndEntry` is emitted.
-
-A `GroupMessageEntry` is emitted when a group has a visible header but no visible child entries. This happens with
-`SHOW_HEADER_ALWAYS` when the group is empty, or with `SHOW_HEADER_ONLY` regardless of content. The entry is treated
-like a regular message entry from the formatter's perspective, but it carries the group name and reports
-`isGroupMessage()` as `true`.
-
-A `GroupEndEntry` closes a group that was opened by a `GroupStartEntry`. It carries only the depth, and formatters
-typically use it to close structural elements like closing tags, brackets, or indentation levels.
-
-Each group increases the depth counter by one. Messages directly inside a group have a depth one level higher than the
-group header. This depth information allows formatters to render indentation, tree connectors, or nested HTML elements.
-
-The visibility and level limit settings directly influence which of these entries are emitted. A `FLATTEN` group
-produces no structural entries at all; its children appear at the same depth as if they were part of the parent. A
-`HIDDEN` group produces no entries whatsoever. The `isHeaderVisible(MessageMatcher)` method on `ProtocolGroup` can be
-used to check programmatically whether a group header would be visible for a given matcher.
-
-```java
-import de.sayayi.lib.protocol.ProtocolIterator;
-import de.sayayi.lib.protocol.ProtocolIterator.DepthEntry;
-import de.sayayi.lib.protocol.ProtocolIterator.GroupStartEntry;
-import de.sayayi.lib.protocol.ProtocolIterator.GroupEndEntry;
-import de.sayayi.lib.protocol.ProtocolIterator.MessageEntry;
-import static de.sayayi.lib.protocol.matcher.MessageMatchers.any;
-
-ProtocolIterator<String> it = protocol.iterator(any());
-
-while(it.hasNext()) 
-{
-  DepthEntry<String> entry = it.next();
-
-  switch(entry) 
-  {
-    case GroupStartEntry<String> gs ->
-      System.out.println(
-          "  ".repeat(gs.getDepth()) +
-          "GROUP: " + gs.getGroupMessage().getMessage() +
-          " (" + gs.getMessageCount() + " entries)");
-
-    case GroupEndEntry<String> ge ->
-      System.out.println(
-          "  ".repeat(ge.getDepth()) +
-          "END GROUP");
-
-    case MessageEntry<String> me ->
-      System.out.println(
-          "  ".repeat(me.getDepth()) +
-          me.getLevel() + ": " + me.getMessage());
-
-    default -> {}
-  }
-}
-```
-
-The `format()` method on `Protocol` handles this iteration internally and passes each entry to the supplied
-`ProtocolFormatter`. Details on the formatter contract and built-in formatters are covered in the
-[Formatting](../formatting/protocol-formatter.md) and [Iterating](../formatting/iterating.md) sections.
+`isHeaderVisible(MessageMatcher)` tells whether a group's header would appear for a given matcher, which helps
+custom code that renders groups itself.

@@ -1,240 +1,284 @@
 # Parameters
 
-Parameters supply dynamic values to protocol messages at formatting time. They bridge the gap between a static message
-template (such as `"Processed {0} of {1} records"`) and the concrete values that should appear in the final output.
-The protocol library distinguishes between two scopes of parameters: protocol-level parameters that apply to all
-messages within a protocol or group, and message-level parameters that are specific to a single message.
+Messages often contain values that differ from one call to the next: an order number, a count, a file name. These
+values could be concatenated into the message text, but then the text is different for every order. Such messages
+cannot be translated, cannot be recognized by their id, and their values cannot be formatted for a locale. Parameters
+keep the values apart from the text. The message text contains placeholders, the values are attached as named
+parameters, and the factory's message formatter combines both when the protocol is formatted.
+
+There are two kinds of parameters. Protocol parameters are set on a protocol or group and are visible to all its
+messages. Message parameters belong to a single message.
 
 
-## Protocol-Level Parameters
+## Message Parameters
 
-Protocol-level parameters are set directly on a `Protocol` or `ProtocolGroup` instance via the `set(String, Object)`
-method and its typed overloads for `boolean`, `int`, `long`, `float`, and `double`. Once set, a protocol-level
-parameter is available to every message and group that belongs to that protocol. This makes protocol-level parameters
-ideal for shared context values such as a batch identifier, a user name, or an operation timestamp.
+`message(...)` returns a `MessageParameterBuilder`. Its `with(String, Object)` method attaches a parameter to the
+message, and overloads for `boolean`, `int`, `long`, `float` and `double` accept primitive values. `with(Map)` attaches
+all entries of a `Map<String,Object>`.
 
 ```java
 import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-StringProtocolFactory factory =
-    StringProtocolFactory.createJavaMessageFormatFactory();
-Protocol<String> protocol = factory.createProtocol();
-
-// set shared context values
-protocol.set("batchId", "B-2026-08");
-protocol.set("retryCount", 3);
-protocol.set("dryRun", true);
-protocol.set("progress", 0.75);
-```
-
-The `set` method returns the protocol instance, so calls can be chained if multiple parameters need to be established
-in sequence.
-
-```java
-protocol
-    .set("tenant", "acme-corp")
-    .set("region", "eu-west")
-    .set("version", 2L);
-```
-
-Protocol-level parameters are retrieved with `get(String)` or the type-safe `get(String, Class)`. The untyped variant
-returns an `Object` (or `null` if the parameter has not been set). The typed variant returns the value only if it is
-assignable to the specified class; otherwise it returns `null`.
-
-```java
-// untyped retrieval
-Object batchId = protocol.get("batchId");
-// batchId == "B-2026-08"
-
-// type-safe retrieval
-String id = protocol.get("batchId", String.class);
-// id == "B-2026-08"
-
-Integer retries = protocol.get("retryCount", Integer.class);
-// retries == 3
-
-// type mismatch returns null
-String wrong = protocol.get("retryCount", String.class);
-// wrong == null
-```
-
-
-### Inheritance in Groups
-
-When a `ProtocolGroup` is created from a protocol, the group's internal parameter map is linked to the parent
-protocol's parameter map. A parameter lookup on the group first checks the group's own parameters and then falls
-through to the parent. This means that protocol-level parameters set on the parent are automatically visible inside
-child groups without any additional configuration.
-
-```java
-protocol.set("tenant", "acme-corp");
-
-var group = protocol.createGroup("validation");
-
-// inherited from parent
-String tenant = group.get("tenant", String.class);
-// tenant == "acme-corp"
-
-// override in the group
-group.set("tenant", "beta-inc");
-String overridden = group.get("tenant", String.class);
-// overridden == "beta-inc"
-
-// parent is unchanged
-String parentTenant = protocol.get("tenant", String.class);
-// parentTenant == "acme-corp"
-```
-
-Setting a parameter on a group does not modify the parent. The override exists only within the group's scope and is
-visible to any nested sub-groups created from that group.
-
-
-## Message-Level Parameters
-
-Message-level parameters are attached to a specific message through the `MessageParameterBuilder` returned by
-`message()`. The `with(String, Object)` method and its typed overloads for `boolean`, `int`, `long`, `float`, and
-`double` associate a named value with the message. Multiple calls can be chained, and `with(Map)` sets several
-parameters at once.
-
-```java
-protocol
-    .info()
-    .message("Imported {0} records from {1}")
-    .with("0", 1500)
-    .with("1", "orders.csv");
-
-protocol
-    .warn()
-    .message("Retry {0} of {1} failed")
-    .with("0", 3)
-    .with("1", 5);
-```
-
-```java
 import java.util.Map;
 
-// bulk assignment with a map
+Protocol<String> protocol = StringProtocolFactory
+    .createJavaMessageFormatFactory()
+    .createProtocol();
+
 protocol
     .info()
-    .message("User {0} ({1}) logged in")
-    .with(Map.of("0", "jdoe", "1", "admin"));
+    .message("Imported {0} orders from {1}")
+    .with("0", 48)
+    .with("1", "orders.csv");
+
+Map<String,Object> values = Map.of("0", "1002", "1", "jdoe");
+protocol
+    .warn()
+    .message("Order {0} was changed by {1}")
+    .with(values);
+
+String tree = protocol.toStringTree();
+// ■──Imported 48 orders from orders.csv  {level=INFO,tags=[default]}
+// │
+// └──Order 1002 was changed by jdoe  {level=WARN,tags=[default]}
 ```
 
-If a parameter with the same name is set more than once on the same message, the last value wins. This applies both
-within chained `with()` calls and between `with(Map)` and individual `with()` calls.
+If the same parameter is set more than once, the last value replaces the earlier ones. A parameter name must not be
+empty; an empty name is rejected with an `IllegalArgumentException`.
+
+
+## Protocol Parameters
+
+A protocol or group carries parameters of its own, set with `set(String, Object)` and its overloads for primitive
+values. They describe the context of an operation: the import file, the user who started it, the tenant. Every
+message of the protocol, and every message in its groups, sees these parameters as if they had been attached to the
+message.
+
+`set(...)` returns the protocol, so several calls can be chained. `get(String)` returns the value of a parameter or
+`null`, and `get(String, Class)` returns it only if it is an instance of the given class. A primitive class such as
+`int.class` stands for its wrapper class.
 
 ```java
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createJavaMessageFormatFactory()
+    .createProtocol();
+
 protocol
-    .info()
-    .message("Status: {0}")
-    .with("0", "pending")
-    .with("0", "confirmed");
-// parameter "0" == "confirmed"
+    .set("file", "orders.csv")
+    .set("retries", 3);
+
+Object file = protocol.get("file");
+// file == "orders.csv"
+
+Integer retries = protocol.get("retries", int.class);
+// retries == 3
+
+String wrongType = protocol.get("retries", String.class);
+// wrongType == null: the value is not a String
+
+// "{1}" is not attached to the message; it comes from the protocol
+protocol
+    .set("1", "orders.csv")
+    .error()
+    .message("Order {0} in file {1} is invalid")
+    .with("0", "1002");
+
+String tree = protocol.toStringTree();
+// ■──Order 1002 in file orders.csv is invalid
+//      {level=ERROR,tags=[default]}
+```
+
+The type argument `void.class` and `Void.class` are rejected with an `IllegalArgumentException`, because no value can
+have such a type.
+
+
+### Inheritance
+
+A group sees the parameters of its parent, and the parent sees those of its own parent. Looking up a parameter checks
+the message first, then the group the message was added to, and then each enclosing group up to the root protocol.
+The first value found wins. A group can therefore override a parameter for its own messages without affecting the
+rest of the protocol.
+
+```java
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createJavaMessageFormatFactory()
+    .createProtocol();
+
+protocol.set("0", "EUR");
+
+ProtocolGroup<String> order = protocol.createGroup();
+order.set("0", "USD");
+order.setGroupMessage("Order 1002");
+order.info().message("Prices are in {0}");
+
+protocol.info().message("Prices are in {0}");
+
+String inherited = order.get("0", String.class);
+// inherited == "USD": the group's own value
+
+String unchanged = protocol.get("0", String.class);
+// unchanged == "EUR": setting it on the group did not change it
+
+String tree = protocol.toStringTree();
+// ■──Order 1002  {level=INFO}
+// │  │
+// │  └──Prices are in USD  {level=INFO,tags=[default]}
+// │
+// └──Prices are in EUR  {level=INFO,tags=[default]}
+```
+
+A message parameter overrides a protocol parameter with the same name in the same way.
+
+
+### Values Are Resolved When Formatting
+
+A message does not copy the protocol parameters when it is added. It keeps a reference to its protocol and looks the
+values up when the protocol is formatted. A protocol parameter that is set or changed after a message was added is
+therefore visible to that message. This allows a context value that is only known at the end of an operation, such as
+the total number of orders, to be used in messages that were added earlier.
+
+```java
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createJavaMessageFormatFactory()
+    .createProtocol();
+
+protocol.info().message("Import of {0} orders started");
+
+// known only after all orders have been read
+protocol.set("0", 50);
+
+String tree = protocol.toStringTree();
+// ■──Import of 50 orders started  {level=INFO,tags=[default]}
 ```
 
 
-### Overriding Protocol-Level Parameters
+## Value Types
 
-Message-level parameters take precedence over protocol-level parameters when both define the same name. The merged
-parameter map seen by the `MessageFormatter` during formatting contains the union of protocol-level and message-level
-parameters, with message-level values shadowing any equally-named protocol-level values.
+Parameters accept any object, including `null`. How a value is rendered depends on the message formatter of the
+factory. `JavaMessageFormatFormatter` passes the values to `java.text.MessageFormat`, which formats numbers and dates
+according to the locale and the format style of the placeholder. `JavaStringFormatFormatter` uses `String.format`,
+where the conversion of the placeholder decides. The message-format library's `MessageFormatFormatter` has its own
+type system with configurable formatters.
 
 ```java
-protocol.set("env", "production");
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import de.sayayi.lib.protocol.message.formatter
+    .JavaMessageFormatFormatter;
+
+import java.util.Locale;
+
+// a formatter with a fixed locale makes the output predictable
+Protocol<String> protocol = new StringProtocolFactory(
+    new JavaMessageFormatFormatter(Locale.US))
+    .createProtocol();
 
 protocol
     .info()
-    .message("Running in {0}")
-    .with("0", protocol.get("env"));
-// formatted: "Running in production"
+    .message("Order total {0,number,#,##0.00} for {1} items")
+    .with("0", 1234.5)
+    .with("1", 3);
 
-// message-level override
 protocol
     .info()
-    .message("Running in {0}")
-    .with("0", "staging");
-// formatted: "Running in staging"
+    .message("Order number {0} and {1,number,#}")
+    .with("0", 1002)
+    .with("1", 1002);
+
+String tree = protocol.toStringTree();
+// ■──Order total 1,234.50 for 3 items  {level=INFO,tags=[default]}
+// │
+// └──Order number 1,002 and 1002  {level=INFO,tags=[default]}
 ```
 
-
-## Supported Value Types
-
-Both `set()` (protocol-level) and `with()` (message-level) accept any `Object` as a parameter value. Typed overloads
-exist for the six primitive-adjacent types: `boolean`, `int`, `long`, `float`, `double`, and `Object`. The actual
-interpretation of the value depends on the `MessageFormatter` in use. `JavaMessageFormatFormatter` passes values to
-`java.text.MessageFormat`, which supports `Number`, `Date`, and `String` natively.
-`JavaStringFormatFormatter` passes values to `String.format`, where the format specifier in the message determines how
-the value is rendered. The message-format library's `MessageFormatFormatter` can handle any type through its own type
-system and data converters.
-
-```java
-// various types with JavaMessageFormatFormatter
-protocol
-    .info()
-    .message("{0} items at {1,number,currency}")
-    .with("0", 42)
-    .with("1", 9.99);
-// formatted: "42 items at $9.99"
-
-protocol
-    .info()
-    .message("Active: {0}")
-    .with("0", true);
-// formatted: "Active: true"
-
-protocol
-    .info()
-    .message("Size: {0,number,#,###} bytes")
-    .with("0", 1048576L);
-// formatted: "Size: 1,048,576 bytes"
-```
+The second message shows a common surprise: `MessageFormat` formats a plain number placeholder with grouping
+separators, so the order number 1002 appears as "1,002". Identifiers that happen to be numbers are best passed as
+strings, or formatted with a pattern such as `{1,number,#}`.
 
 
-## How Parameters Are Used During Formatting
+## Parameters of Indexed Formatters
 
-When a protocol message is formatted, the `MessageFormatter` receives a `GenericMessage<M>` that exposes the merged
-parameter map through `getParameterValues()`. This map is an unmodifiable `Map<String, Object>` containing all
-parameters from both the protocol level and the message level, with message-level values taking priority.
-
-For the indexed formatters (`JavaMessageFormatFormatter` and `JavaStringFormatFormatter`), parameter names must be
-numeric strings representing array indices. The formatter collects these into an `Object[]` where the parameter named
-`"0"` occupies index 0, `"1"` occupies index 1, and so on. The maximum supported index is 31; parameter names that
-are not valid integers or exceed 31 are silently skipped. Missing indices result in `null` values in the array.
+`JavaMessageFormatFormatter` and `JavaStringFormatFormatter` refer to parameters by position, while the protocol stores
+them by name. These formatters therefore use the names `"0"` to `"31"` as positions. Parameters with other names, and
+numbers above 31, are ignored by these formatters. A position without a parameter is passed as `null`.
 
 ```java
-// indices 0 and 2 are set, index 1 is null
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createJavaMessageFormatFactory()
+    .createProtocol();
+
 protocol
+    .set("user", "jdoe")
     .info()
     .message("{0} / {1} / {2}")
     .with("0", "A")
     .with("2", "C");
-// formatted: "A / null / C"
+
+String tree = protocol.toStringTree();
+// ■──A / null / C  {level=INFO,tags=[default]}
 ```
 
-For the message-format library's `MessageFormatFormatter`, parameters are passed by name directly to the formatting
-engine. There is no index restriction; any valid parameter name can be referenced in the message template.
+The message-format library's formatter uses the names directly. Its message templates refer to parameters by name,
+so descriptive names such as `"order"` or `"count"` are the norm there.
 
 
-## Parameter Naming
+## Parameter Names
 
-Parameter names must have a length of at least one character. Although there are no hard restrictions enforced by the
-API, the recommended convention is that parameter names match the regular expression `\p{Alnum}\p{Graph}*`. This means
-the name starts with an alphanumeric character and may be followed by any printable non-whitespace characters.
+A parameter name must not be empty. Beyond that, the library enforces no rule, but names that match the regular
+expression `\p{Alnum}\p{Graph}*` are recommended: a letter or digit, followed by visible characters without spaces.
+Message templates and matchers can refer to such names without quoting problems.
 
-For the indexed formatters, parameter names are typically just the digits `"0"` through `"31"` corresponding to
-placeholder positions. For the message-format library, names can be descriptive identifiers like `"count"`,
-`"userName"`, or `"order.total"`.
+Matchers can select messages by parameter. `hasParam("order")` matches messages that see a parameter `order`, whether
+attached to the message or inherited from the protocol. The
+[Property Matchers](../matcher/programmatic-matchers/property-matchers.md#parameter-matchers) page describes these
+matchers.
 
 
-## The ParameterMap Utility
+## ParameterMap
 
-Internally, the protocol library uses `ParameterMap` to store and resolve parameters. This class maintains a sorted
-array of parameter entries and supports optional parent chaining for the inheritance mechanism described above.
-Application code does not interact with `ParameterMap` directly under normal circumstances, but it is part of the
-public API in the `de.sayayi.lib.protocol.util` package for advanced use cases such as building custom formatters or
-protocol entry adapters.
+`de.sayayi.lib.protocol.util.ParameterMap` is the map type that stores parameters inside the library. It is part of the
+public API because custom code can use it for the same purpose: a sorted, mutable map of named values with an optional
+parent map whose entries are visible through the child. Formatters and message formatters do not need it; they
+receive the merged parameters of a message as an unmodifiable `Map<String,Object>` from
+`GenericMessage.getParameterValues()`.
 
-Key characteristics of `ParameterMap` include sorted storage by parameter name for efficient binary-search lookups,
-parent chaining where lookups fall through to the parent when a local entry is not found, and a merged iterator that
-returns entries from both the local map and the parent with local entries shadowing parent entries of the same name.
+```java
+import de.sayayi.lib.protocol.util.ParameterMap;
+
+ParameterMap protocolParams = new ParameterMap();
+protocolParams.put("file", "orders.csv");
+protocolParams.put("user", "jdoe");
+
+ParameterMap messageParams = new ParameterMap(protocolParams);
+messageParams.put("user", "admin");
+
+Object user = messageParams.get("user");
+// user == "admin": the child's own value
+
+String merged = messageParams.toString();
+// merged == "[file=orders.csv,user=admin]"
+```
+
+/// warning | Deprecated
+`ParameterMap.unmodifyableMap()` is deprecated because of its misspelled name. It behaves like its
+replacement `unmodifiableMap()`, which returns an unmodifiable live view of the merged parameters.
+///
+
+Iteration returns the entries of the map and its parents merged and sorted by name. A child entry hides a parent entry
+with the same name. `put(...)` rejects an empty name with an `IllegalArgumentException`. Like a protocol, a
+`ParameterMap` is not thread safe, and its iterators fail with a `ConcurrentModificationException` if the map or one
+of its parents is changed during iteration.

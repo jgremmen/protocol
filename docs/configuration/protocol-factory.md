@@ -1,184 +1,212 @@
 # Factories
 
-The `ProtocolFactory` interface is the entry point for creating `Protocol` instances. A factory encapsulates two
-strategies: how to convert the string that application code passes to `message()` into an internal representation, and
-how to render that internal representation back into a displayable string when formatting takes place. These two
-responsibilities are handled by a `MessageProcessor` and a `MessageFormatter` respectively. Both components are shared
-across all protocols created by the same factory, so configuring the factory once during application startup is
-sufficient for the entire lifecycle of the application.
+A `ProtocolFactory` creates protocols and holds the configuration they share. It combines three strategies. The
+`MessageProcessor` turns the text passed to `message(...)` into the internal message representation. The
+`MessageFormatter` turns that representation and its parameters into the final text. The `ProtocolMessageMatcher`
+parses matcher expressions. Because all protocols of a factory share these strategies, an application usually creates
+its factory once during startup and keeps it for its whole lifetime.
 
 
-## The M Type Parameter
+## The Message Type
 
-Every `ProtocolFactory<M>` is parameterized by `M`, the type of the internal message representation. This type flows
-through the entire protocol pipeline: the factory creates `Protocol<M>` instances, messages are stored as `M` objects
-internally, and the `MessageFormatter<M>` knows how to turn an `M` into a formatted `String` at output time.
+`ProtocolFactory<M>` is generic in `M`, the internal message representation. The type flows through the whole
+pipeline. The factory creates `Protocol<M>` instances, the message processor produces `M` objects, and the message
+formatter formats them.
 
-For the majority of use cases, `M` is simply `String`. The text passed to `message()` is stored as-is, and the
-formatter applies parameter substitution at format time. More advanced setups use `M = Message` (from the
-message-format library) where the internal representation is a parsed, structured message template. The choice of `M`
-is entirely determined by the factory configuration. Application code that records and reads messages rarely needs to
-interact with `M` directly.
-
-
-## GenericProtocolFactory
-
-`GenericProtocolFactory<M>` is the base implementation of `ProtocolFactory`. It combines a `MessageProcessor<M>` and a
-`MessageFormatter<M>` into a working factory that can create protocol instances. Additionally, it detects a
-`ProtocolMessageMatcher` implementation via the `ServiceLoader` mechanism, which enables expression-based matching
-(the `matches(String)` and `propagate(String)` methods on protocols).
-
-```java
-import de.sayayi.lib.protocol.factory.GenericProtocolFactory;
-import de.sayayi.lib.protocol.message.processor
-    .ResourceBundleMessageProcessor;
-import de.sayayi.lib.protocol.message.formatter
-    .JavaMessageFormatFormatter;
-import java.util.ResourceBundle;
-import java.util.Locale;
-
-ResourceBundle bundle = ResourceBundle.getBundle("messages", Locale.US);
-
-var factory = new GenericProtocolFactory<>(
-    new ResourceBundleMessageProcessor(bundle),
-    new JavaMessageFormatFormatter(Locale.US)
-);
-
-var protocol = factory.createProtocol();
-protocol
-    .info()
-    .message("import.started");
-```
-
-When the `protocol-message-matcher` module is on the classpath, the `ServiceLoader` automatically discovers the
-matcher implementation and registers it with the factory. If the module is not present, expression-based matching
-throws a `MessageMatcherException` at runtime. A custom matcher can be injected explicitly through the three-argument
-constructor or via `setMessageMatcher()`.
-
-```java
-import de.sayayi.lib.protocol.ProtocolMessageMatcher;
-
-ProtocolMessageMatcher customMatcher = ...;
-
-// explicit matcher via constructor
-var factory = new GenericProtocolFactory<>(
-    processor, formatter, customMatcher);
-
-// or override after construction
-factory.setMessageMatcher(customMatcher);
-```
+With the factories of `StringProtocolFactory`, `M` is `String`: the text passed to `message(...)` is the message. With
+the message-format integration, `M` is the library's `Message` type, a parsed template looked up by its code. Code that
+records messages passes strings in both cases and never handles `M` directly. Only code that implements processors or
+formatters, or that adds messages with `withMessage(M)`, works with the concrete type.
 
 
 ## StringProtocolFactory
 
-`StringProtocolFactory` is a convenience subclass of `GenericProtocolFactory<String>` that uses
-`StringMessageProcessor` as its processor and provides static factory methods for the three most common formatting
-strategies. It is the fastest way to get a working protocol factory when messages are simple text strings.
+`StringProtocolFactory` is a `GenericProtocolFactory<String>` that uses `StringMessageProcessor`: the message text is
+stored as it is and also serves as message id. Three static methods create factories with different message formatters.
+
+`createPlainTextFactory()` uses `ToStringMessageFormatter.IDENTITY`, which returns the text unchanged.
+`createJavaMessageFormatFactory()` uses `JavaMessageFormatFormatter.INSTANCE` with `java.text.MessageFormat` patterns,
+and `createJavaStringFormatFactory()` uses `JavaStringFormatFormatter.INSTANCE` with `String.format` patterns. The
+constructor `StringProtocolFactory(MessageFormatter<String>)` accepts any other formatter, for example one with a fixed
+locale.
+
+```java
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import de.sayayi.lib.protocol.message.formatter.JavaMessageFormatFormatter;
+
+import java.util.Locale;
+
+Protocol<String> plain = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
+plain.info().message("Imported {0} orders").with("0", 1500);
+
+Protocol<String> pattern = StringProtocolFactory
+    .createJavaMessageFormatFactory()
+    .createProtocol();
+pattern.info().message("Imported {0} orders").with("0", 1500);
+
+Protocol<String> printf = StringProtocolFactory
+    .createJavaStringFormatFactory()
+    .createProtocol();
+printf.info().message("Imported %d orders").with("0", 1500);
+
+Protocol<String> german = new StringProtocolFactory(
+    new JavaMessageFormatFormatter(Locale.GERMANY))
+    .createProtocol();
+german.info().message("Imported {0} orders").with("0", 1500);
+
+String texts = plain.toStringTree() + pattern.toStringTree()
+    + printf.toStringTree() + german.toStringTree();
+// with an English default locale, texts contains these four lines:
+// ■──Imported {0} orders  {level=INFO,tags=[default]}
+// ■──Imported 1,500 orders  {level=INFO,tags=[default]}
+// ■──Imported 1500 orders  {level=INFO,tags=[default]}
+// ■──Imported 1.500 orders  {level=INFO,tags=[default]}
+```
+
+The predefined `INSTANCE` formatters use the default locale of the JVM at the time their class is loaded. Applications
+that format for a specific locale, or that run on servers with an unpredictable default locale, create a formatter with
+an explicit locale.
 
 
-### createPlainTextFactory
+## GenericProtocolFactory
 
-`createPlainTextFactory()` creates a factory that stores messages as-is and returns them without any parameter
-substitution during formatting. Messages are treated as plain text literals.
+`GenericProtocolFactory<M>` combines any message processor with any message formatter of the same type `M`. The
+following factory looks up message texts by key in a resource bundle and formats them with `MessageFormat`. The message
+id is the key, so the messages can be recognized regardless of the language.
+
+```java title="BundleFactoryExample.java"
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolFactory;
+import de.sayayi.lib.protocol.factory.GenericProtocolFactory;
+import de.sayayi.lib.protocol.message.formatter.JavaMessageFormatFormatter;
+import de.sayayi.lib.protocol.message.processor.ResourceBundleMessageProcessor;
+
+import java.util.ListResourceBundle;
+import java.util.Locale;
+import java.util.ResourceBundle;
+
+public class BundleFactoryExample
+{
+  // stands in for a messages.properties file
+  public static class Messages extends ListResourceBundle
+  {
+    @Override
+    protected Object[][] getContents()
+    {
+      return new Object[][] {
+          { "import.started", "Import of {0} started" },
+          { "order.no.address", "Order {0} has no delivery address" }
+      };
+    }
+  }
+
+  public static void main(String[] args)
+  {
+    ResourceBundle bundle = new Messages();
+
+    ProtocolFactory<String> factory = new GenericProtocolFactory<>(
+        new ResourceBundleMessageProcessor(bundle),
+        new JavaMessageFormatFormatter(Locale.US));
+
+    Protocol<String> protocol = factory.createProtocol();
+    protocol.info().message("import.started").with("0", "orders.csv");
+    protocol.warn().message("order.no.address").with("0", "1002");
+
+    System.out.print(protocol.toStringTree());
+    // prints:
+    // ■──Import of orders.csv started  {level=INFO,tags=[default]}
+    // │
+    // └──Order 1002 has no delivery address  {level=WARN,tags=[default]}
+  }
+}
+```
+
+In a real application, the bundle is loaded with `ResourceBundle.getBundle(...)` from properties files. The
+[Resource Bundle](processor/resource-bundle.md) page describes the processor, and the
+[Message Processor](processor/index.md) pages list the alternatives.
+
+
+## The Message Matcher
+
+A factory also parses [matcher expressions](../matcher/expression-language/index.md): it implements
+`ProtocolMessageMatcher` with the methods `parseMessageMatcher(String)` and `parseTagSelector(String)`. All methods of
+`Protocol` that accept expressions use the factory of the protocol.
+
+`GenericProtocolFactory` delegates parsing to a `ProtocolMessageMatcher` service. The constructors that take no
+matcher look for a service provider with `ServiceLoader`. The two-argument constructor uses the context class loader
+of the calling thread, and the constructor with a `ClassLoader` argument uses that class loader. The
+`protocol-message-matcher` module provides such a service. If no provider is found, the factory uses a placeholder
+that throws a `MessageMatcherException` for every expression.
+
+The constructor with a `ProtocolMessageMatcher` argument and the method `setMessageMatcher(ProtocolMessageMatcher)` set
+the matcher explicitly, for example to use a parser with a
+[level resolver](../matcher/expression-language/level-resolver.md).
+`setMessageMatcher(...)` is not synchronized; it should be called while the factory is being configured, before other
+threads use it.
 
 ```java
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
-var factory = StringProtocolFactory.createPlainTextFactory();
+StringProtocolFactory factory =
+    StringProtocolFactory.createPlainTextFactory();
 
-var protocol = factory.createProtocol();
-protocol
-    .info()
-    .message("Import complete");
-// formatted: "Import complete"
-
-// placeholders are NOT expanded
-protocol
-    .info()
-    .message("Count: {0}")
-    .with("0", 42);
-// formatted: "Count: {0}" (literal output)
+// with protocol-message-matcher on the class path
+MessageMatcher matcher = factory.parseMessageMatcher("warn and ui");
+// matcher.toString() == "(level(WARN) and tag(ui))"
 ```
 
 
-### createJavaMessageFormatFactory
+## Custom Factories
 
-`createJavaMessageFormatFactory()` creates a factory that formats messages using `java.text.MessageFormat`. This is
-the most commonly used factory for applications that need simple indexed parameter substitution.
-
-```java
-var factory = StringProtocolFactory.createJavaMessageFormatFactory();
-
-var protocol = factory.createProtocol();
-protocol
-    .info()
-    .message("Imported {0} records from {1}")
-    .with("0", 500)
-    .with("1", "orders.csv");
-// formatted: "Imported 500 records from orders.csv"
-```
-
-
-### createJavaStringFormatFactory
-
-`createJavaStringFormatFactory()` creates a factory that formats messages using `String.format`. Messages use the
-familiar `%s`, `%d`, `%f` placeholder syntax from Java's format strings.
+`MessageProcessor` and `MessageFormatter` each have a single abstract method, so small adaptations need no classes of
+their own. The following factory stores the text unchanged and appends the message parameters to the formatted text,
+which is handy while developing message texts. The processor is `StringMessageProcessor.INSTANCE`, and the formatter
+is a lambda.
 
 ```java
-var factory = StringProtocolFactory.createJavaStringFormatFactory();
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolFactory;
+import de.sayayi.lib.protocol.ProtocolFactory.MessageFormatter;
+import de.sayayi.lib.protocol.factory.GenericProtocolFactory;
+import de.sayayi.lib.protocol.message.processor.StringMessageProcessor;
 
-var protocol = factory.createProtocol();
+// appends the parameters to the message text
+MessageFormatter<String> formatter = message ->
+    message.getMessage() + " " + message.getParameterValues();
+
+ProtocolFactory<String> factory = new GenericProtocolFactory<>(
+    StringMessageProcessor.INSTANCE, formatter);
+
+Protocol<String> protocol = factory.createProtocol();
 protocol
     .warn()
-    .message("Disk usage at %d%% (%s)")
-    .with("0", 92)
-    .with("1", "/data");
-// formatted: "Disk usage at 92% (/data)"
+    .message("Order rejected")
+    .with("order", "1002")
+    .with("reason", "no address");
+
+String tree = protocol.toStringTree();
+// ■──Order rejected {order=1002, reason=no address}
+//      {level=WARN,tags=[default]}
+// (a single line; wrapped here)
 ```
 
-
-## Creating Custom Factories
-
-For scenarios where none of the built-in processors or formatters fit, a custom factory can be assembled from any
-combination of `MessageProcessor` and `MessageFormatter`. Both are single-method interfaces, so lambda expressions or
-small classes are sufficient.
-
-The following example creates a factory that prepends a timestamp to every formatted message. The processor stores the
-raw string, while the formatter adds a prefix during rendering.
-
-```java
-import de.sayayi.lib.protocol.Protocol.GenericMessage;
-import de.sayayi.lib.protocol.ProtocolFactory.MessageFormatter;
-import de.sayayi.lib.protocol.ProtocolFactory.MessageProcessor;
-import de.sayayi.lib.protocol.factory.GenericProtocolFactory;
-import de.sayayi.lib.protocol.message.GenericMessageWithId;
-import java.time.Instant;
-
-MessageProcessor<String> processor = message ->
-    new GenericMessageWithId<>(message);
-
-MessageFormatter<String> formatter = msg -> {
-  long millis = msg.getTimeMillis();
-  var ts = Instant.ofEpochMilli(millis);
-  return "[" + ts + "] " + msg.getMessage();
-};
-
-var factory = new GenericProtocolFactory<>(processor, formatter);
-
-var protocol = factory.createProtocol();
-protocol
-    .info()
-    .message("Job started");
-// formatted: "[2026-08-10T19:08:15Z] Job started"
-```
-
-When implementing a custom `MessageProcessor`, the `getIdFromMessage(M)` method can be overridden to control how
-message IDs are derived from already-processed messages. The default implementation generates a random UUID, but a
-custom processor might return a hash, a sequence number, or a domain-specific identifier.
+The [Custom Message Processors](processor/custom-processor.md) and
+[Custom Message Formatters](formatter/custom-formatter.md) pages show complete implementations.
 
 
-## The DEFAULT_TAG_NAME Constant
+## The Default Tag Name
 
-`ProtocolFactory.DEFAULT_TAG_NAME` holds the string `default`. Every message implicitly carries this tag, as
-described in the [Tags](../core/tags.md) section. The constant is useful when defining tag selectors, propagation rules, or
-matchers that need to reference the default tag programmatically rather than through a string literal.
+`ProtocolFactory.DEFAULT_TAG_NAME` holds the name of the tag that every message carries, `"default"`. Code that refers
+to this tag, for example in a [tag selector](../core/tags.md#the-default-tag), uses the constant instead of the literal.
+
+
+## Sharing a Factory
+
+A factory is meant to be shared. `GenericProtocolFactory` keeps no mutable state apart from the message matcher, so
+it can be used by several threads once it is configured, provided that its message processor and message formatter
+are thread safe. All processors and formatters of the library are. The [Thread Safety](../reference/thread-safety.md)
+page covers the details.

@@ -1,20 +1,27 @@
 # String Message Processor
 
-`StringMessageProcessor` is the simplest processor. It stores the message string as-is, using the string itself as
-both the message content and its identifier. Because the message string serves as the ID, two calls to `message()`
-with the same text produce entries with the same message ID.
+`StringMessageProcessor` treats the string passed to `message(...)` as the message itself. It stores the string
+unchanged and uses it as the message id as well. It is the processor of all factories created by
+`StringProtocolFactory`, and the natural choice for applications whose messages are written in the code.
+
+The processor is the enum constant `StringMessageProcessor.INSTANCE`. It never fails, because every string is a valid
+message.
 
 ```java
-import de.sayayi.lib.protocol.ProtocolFactory.MessageProcessor;
+import de.sayayi.lib.protocol.ProtocolFactory.MessageProcessor.MessageWithId;
 import de.sayayi.lib.protocol.message.processor.StringMessageProcessor;
 
-MessageProcessor<String> processor = StringMessageProcessor.INSTANCE;
+MessageWithId<String> processed =
+    StringMessageProcessor.INSTANCE.processMessage("Order {0} imported");
 
-// message and id are both the input string
-var result = processor.processMessage("Upload complete");
-// result.id() == "Upload complete"
-// result.message() == "Upload complete"
+String id = processed.id();
+// id == "Order {0} imported"
+
+String message = processed.message();
+// message == "Order {0} imported"
 ```
 
-This processor is used internally by `StringProtocolFactory` and suits any scenario where messages are inline text
-literals rather than lookup keys.
+Because the id is the unformatted text, all messages created from the same text share an id, whatever their
+parameters. The id therefore identifies the kind of message, and `hasMessage("Order {0} imported")` finds every order
+that was imported. Messages added with `withMessage(String)` get the same id, because `getIdFromMessage(String)`
+returns the string as well.

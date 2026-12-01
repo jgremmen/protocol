@@ -1,238 +1,208 @@
+---
+icon: material/code-json
+---
+
 # JSON Formatter
 
-The `JsonProtocolFormatter` renders a protocol as a JSON document without requiring an external JSON library on the
-classpath. It produces a JSON array where each element is an object representing either a message or a group. Groups
-contain a nested `messages` array holding their child entries, preserving the full protocol hierarchy in a single
-self-contained structure. This makes the output suitable for logging pipelines, REST responses, diagnostic endpoints,
-or any consumer that expects structured data.
+A user interface that displays the findings of an import, a REST endpoint that returns them, and a log pipeline that
+indexes them all need the protocol as structured data. The `JsonProtocolFormatter` renders a protocol as a JSON array
+without any JSON library. Each message becomes an object, and each group becomes an object with a nested array of
+its entries.
 
 
-## Creating a Formatter
+## Creating the Formatter
 
-The no-argument constructor creates a formatter that produces indented (pretty-printed) output. Pass `false` to the
-constructor to generate compact JSON without whitespace or line breaks.
+The no-argument constructor creates a formatter for indented, multi-line output. `new JsonProtocolFormatter<>(false)`
+creates one for compact output without whitespace. The formatter is an ordinary protocol formatter, so `format(...)`
+needs a matcher.
 
 ```java
-// pretty-printed output (default)
-JsonProtocolFormatter<String> pretty = new JsonProtocolFormatter<>();
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import de.sayayi.lib.protocol.formatter.JsonProtocolFormatter;
 
-// compact output
-JsonProtocolFormatter<String> compact = new JsonProtocolFormatter<>(false);
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.any;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
+
+protocol.info().forTag("audit").message("Import started");
+
+ProtocolGroup<String> order = protocol.createGroup("order-1002");
+order.setGroupMessage("Order 1002");
+order.warn().forTag("ui").message("Delivery address is missing");
+
+String compact =
+    protocol.format(new JsonProtocolFormatter<>(false), any());
+// the document on a single line
+
+String pretty = protocol.format(new JsonProtocolFormatter<>(), any());
+// the document below, indented by two spaces per level
 ```
 
-`JsonProtocolFormatter` is a plain `ProtocolFormatter`, not a `ConfiguredProtocolFormatter`. A matcher must be
-supplied when invoking `format()`:
-
-```java
-String json = protocol.format(
-    new JsonProtocolFormatter<>(),
-    MessageMatchers.any());
-
-// or with a matcher expression
-String json = protocol.format(
-    new JsonProtocolFormatter<>(false),
-    "level >= 'info'");
+```json title="Output"
+// value of pretty; creation times differ from run to run
+[
+  {
+    "creation-time": "2026-12-01T20:04:36.750Z",
+    "group": false,
+    "group-message": false,
+    "level": "info",
+    "level-severity": 200,
+    "message": "Import started",
+    "message-id": "Import started",
+    "throwable": false,
+    "tags": [
+      "audit"
+    ]
+  },
+  {
+    "creation-time": "2026-12-01T20:04:36.752Z",
+    "group": true,
+    "group-message": true,
+    "level": "warn",
+    "level-severity": 300,
+    "message": "Order 1002",
+    "message-id": "Order 1002",
+    "name": "order-1002",
+    "messages": [
+      {
+        "creation-time": "2026-12-01T20:04:36.753Z",
+        "group": false,
+        "group-message": false,
+        "level": "warn",
+        "level-severity": 300,
+        "message": "Delivery address is missing",
+        "message-id": "Delivery address is missing",
+        "throwable": false,
+        "tags": [
+          "ui"
+        ]
+      }
+    ]
+  }
+]
 ```
 
 
 ## Output Structure
 
-The top-level structure is a JSON array. Each element is an object with the following default properties:
+The document is an array with one object per entry at the top level of the protocol. A message object has the
+following properties.
 
-| Property         | Type    | Description                                                     |
-|------------------|---------|-----------------------------------------------------------------|
-| `level`          | string  | Lowercased level name (e.g. `"info"`, `"error"`)                |
-| `message`        | string  | Formatted message text                                          |
-| `group`          | boolean | `true` for group entries, `false` for regular messages          |
-| `group-message`  | boolean | Whether this entry is a standalone group header                 |
-| `creation-time`  | string  | ISO-8601 instant of message creation                            |
-| `message-id`     | number  | Internal message identifier                                     |
-| `level-severity` | number  | Numeric severity value of the level                             |
-| `throwable`      | boolean | Whether the message has an associated exception (messages only) |
-| `tags`           | array   | Tag names (excluding `"default"`), omitted if no explicit tags  |
-| `name`           | string  | Group name, present only on named groups                        |
-| `messages`       | array   | Child entries (groups only)                                     |
+| Property         | Type    | Content                                                               |
+|------------------|---------|-----------------------------------------------------------------------|
+| `level`          | string  | the level, see [Levels](#levels)                                      |
+| `message`        | string  | the message text, formatted by the factory's message formatter        |
+| `group`          | boolean | `false`                                                               |
+| `group-message`  | boolean | `true` for a group shown with its header only, otherwise `false`      |
+| `creation-time`  | string  | the creation time as an ISO-8601 instant in UTC                       |
+| `message-id`     | string  | the message id assigned by the message processor                      |
+| `level-severity` | number  | the severity of the level                                             |
+| `throwable`      | boolean | `true` if the message has an exception                                |
+| `tags`           | array   | the tags without `default`; omitted if there are none, and for groups |
 
-Group objects contain all properties listed above except `throwable` and `tags`, and add a `messages` array that
-holds the child entries of the group using the same object format recursively.
+A group whose entries follow becomes an object with `group` and `group-message` set to `true`. It contains `level`,
+`message`, `creation-time`, `message-id` and `level-severity` as well, and `name` if the group has a name. The level is
+the header level derived from the group's messages. The group's entries follow in the array `messages`, using the same
+object format.
 
-Given a simple protocol:
+The properties of an object are written in alphabetical order, followed by `tags` or `messages`. The exception
+itself, the parameters and the time of day in the local time zone are not part of the output; a
+[subclass](#customization) can add them.
 
-```java
-Protocol<String> protocol = factory.createProtocol();
-
-protocol
-    .info()
-    .forTag("audit")
-    .message("Session started");
-
-ProtocolGroup<String> group = protocol
-    .createGroup()
-    .setGroupMessage("Validation");
-group
-    .warn()
-    .forTag("validation")
-    .message("Missing required field");
-
-protocol
-    .info()
-    .forTag("audit")
-    .message("Session ended");
-```
-
-Formatting with `new JsonProtocolFormatter<>()` and `MessageMatchers.any()` produces (with properties sorted
-alphabetically as the formatter uses a `TreeMap`):
-
-```json
-[
-  {
-    "creation-time": "2026-08-12T10:00:00.123Z",
-    "group": false,
-    "group-message": false,
-    "level": "info",
-    "level-severity": 500,
-    "message": "Session started",
-    "message-id": 1,
-    "tags": [ "audit" ],
-    "throwable": false
-  },
-  {
-    "creation-time": "2026-08-12T10:00:00.200Z",
-    "group": true,
-    "group-message": true,
-    "level": "warn",
-    "level-severity": 700,
-    "message": "Validation",
-    "messages": [
-      {
-        "creation-time": "2026-08-12T10:00:00.250Z",
-        "group": false,
-        "group-message": false,
-        "level": "warn",
-        "level-severity": 700,
-        "message": "Missing required field",
-        "message-id": 3,
-        "tags": [ "validation" ],
-        "throwable": false
-      }
-    ],
-    "name": "process-2"
-  },
-  {
-    "creation-time": "2026-08-12T10:00:00.300Z",
-    "group": false,
-    "group-message": false,
-    "level": "info",
-    "level-severity": 500,
-    "message": "Session ended",
-    "message-id": 4,
-    "tags": [ "audit" ],
-    "throwable": false
-  }
-]
-```
-
-The compact formatter produces the same structure without indentation or line breaks.
+String values are escaped so that the output consists of ASCII characters only and can be embedded in HTML. Quotes,
+backslashes and the control characters with a short escape (`\b`, `\f`, `\n`, `\r`, `\t`) use that escape. The
+characters `<`, `>`, `&` and `=`, all other control characters and all characters outside the ASCII range are written
+as `\uXXXX`. The JSON value can therefore be placed inside an HTML `<script>` element without breaking out of it.
 
 
-## String Escaping
+## Levels
 
-The formatter escapes all string values to produce ASCII-safe JSON output. Standard JSON escape sequences are used for
-control characters (`\n`, `\t`, `\r`, `\b`, `\f`), backslash (`\\`), and double quotes (`\"`). Characters that could
-interfere with HTML embedding (`<`, `>`, `&`, `=`) are escaped as Unicode sequences (`\u003c`, `\u003e`, `\u0026`,
-`\u003d`). Any character outside the printable ASCII range is written as a `\u` escape. This ensures the output can be
-safely embedded in HTML pages or transmitted over ASCII-only channels without additional post-processing.
+The `level` property contains the level's name in lowercase, such as `"warn"`. The name is the result of the level's
+`toString()` method, converted independently of the default locale. Levels whose class does not override `toString()`,
+such as lambdas, have no name; for them, the property contains the severity as a string, such as `"250"`. The
+`level-severity` property always contains the severity as a number.
 
 
 ## Customization
 
-The formatter provides four protected methods that subclasses can override to tailor the JSON output. Entry values in
-the decoration maps are limited to `String`, `Number`, and `Boolean`; arrays and complex objects are not converted
-properly by the internal serializer.
+The formatter can be subclassed. Four protected methods control the content of the objects, while the structure of
+the document stays fixed.
 
+`decorateMessageEntries(MessageEntry, Map)` receives a sorted map that already contains `level`, `message` and `group`,
+and adds the remaining properties of a message object. `decorateGroupEntries(GroupStartEntry, Map)` does the same for
+group objects. An override can add, replace or remove properties. The values must be `null`, a `Boolean`, a
+`CharSequence` or a `Number`. Numbers are written as whole numbers, so fractions are lost, and values of other types
+produce invalid JSON.
 
-### decorateMessageEntries
+`extractTagNames(MessageEntry)` returns the tags written to `tags`, or `null` to omit the property. The default
+removes `default` and returns `null` if no tag remains. `levelToString(Level)` returns the value of `level`.
 
-Called for every message entry after the base properties (`level`, `message`, `group`) have been placed in the map.
-The default implementation adds `message-id`, `creation-time`, `group-message`, `level-severity`, and `throwable`.
-Override this method to add, remove, or replace properties on message objects.
+```java title="OrderJsonFormatter.java"
+import de.sayayi.lib.protocol.Level;
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolIterator.MessageEntry;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import de.sayayi.lib.protocol.formatter.JsonProtocolFormatter;
 
-```java
-// add a "time" property with a local time format
-// and remove the internal message-id
-public class CustomJsonFormatter
-    extends JsonProtocolFormatter<String>
+import java.util.Map;
+
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.any;
+
+// adds the order number and the exception message, and writes
+// the level in upper case
+public class OrderJsonFormatter extends JsonProtocolFormatter<String>
 {
-  @Override
-  protected void decorateMessageEntries(
-      MessageEntry<String> message,
-      Map<String,Object> messageEntries)
-  {
-    super.decorateMessageEntries(message, messageEntries);
-
-    messageEntries.remove("message-id");
-    messageEntries.put("time",
-        LocalTime.ofInstant(
-            Instant.ofEpochMilli(message.getTimeMillis()),
-            ZoneId.systemDefault()
-        ).toString());
+  public OrderJsonFormatter() {
+    super(false);
   }
-}
-```
 
+  @Override
+  protected void decorateMessageEntries(MessageEntry<String> message,
+                                        Map<String,Object> entries)
+  {
+    super.decorateMessageEntries(message, entries);
 
-### decorateGroupEntries
+    entries.remove("message-id");
+    entries.put("order", message.getParameterValues().get("order"));
 
-Called for every group start entry after the base properties have been placed in the map. The default implementation
-adds `name` (if set), `group-message`, `creation-time`, `message-id`, and `level-severity`. Override this method to
-customize group object properties in the same way as message entries.
+    if (message.getThrowable() != null)
+      entries.put("error", message.getThrowable().getMessage());
+  }
 
-```java
-@Override
-protected void decorateGroupEntries(
-    GroupStartEntry<String> group,
-    Map<String,Object> groupEntries)
-{
-  super.decorateGroupEntries(group, groupEntries);
+  @Override
+  protected String levelToString(Level level) {
+    return super.levelToString(level).toUpperCase();
+  }
 
-  // add the number of child messages
-  groupEntries.put("child-count", group.getMessageCount());
-}
-```
+  public static void main(String[] args)
+  {
+    Protocol<String> protocol = StringProtocolFactory
+        .createPlainTextFactory()
+        .createProtocol();
 
+    protocol
+        .error(new IllegalStateException("table locked"))
+        .message("Order could not be saved")
+        .with("order", "1003");
 
-### extractTagNames
-
-Controls which tags appear in the `tags` array of message objects. The default implementation returns all tag names
-except the implicit `"default"` tag, or `null` if no explicit tags exist (which omits the `tags` property entirely).
-Return `null` to suppress the property, or return a custom set to filter or transform tag names.
-
-```java
-@Override
-protected Set<String> extractTagNames(MessageEntry<String> message)
-{
-  // include all tags, including "default"
-  return message.getTagNames();
-}
-```
-
-
-### levelToString
-
-Converts a `Level` to its string representation for the `level` property. The default implementation returns the
-lowercased level name. Override this to use custom level labels.
-
-```java
-@Override
-protected String levelToString(Level level) {
-  return level.toString().toUpperCase();
+    System.out.println(
+        protocol.format(new OrderJsonFormatter(), any()));
+    // prints (on one line, wrapped here):
+    // [{"creation-time":"2026-12-01T20:04:37.102Z",
+    //   "error":"table locked","group":false,"group-message":false,
+    //   "level":"ERROR","level-severity":400,
+    //   "message":"Order could not be saved","order":"1003",
+    //   "throwable":true}]
+  }
 }
 ```
 
 
 ## Thread Safety
 
-`JsonProtocolFormatter` is not thread-safe. It maintains a `StringBuilder` and internal state stack that are
-reset on each `init()` call. Concurrent formatting from multiple threads requires either a new instance per
-thread or external synchronization around the `format()` call. For sequential use, a single instance can be
-reused safely because `init()` clears all prior state.
+A formatter instance collects its output in fields and must not be used by several threads at the same time. It can be
+reused for sequential formatting runs, because `init(...)` resets its state.

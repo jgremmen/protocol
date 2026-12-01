@@ -1,308 +1,296 @@
 # Tags
 
-Tags classify protocol messages by audience or purpose. While levels indicate severity, tags indicate who or what a
-message is intended for. A message tagged `ui` might be shown to end users, while a message tagged `ops` is
-directed at operations teams. A message tagged `audit` could feed into compliance logs, and `validation` might
-drive a summary of business rule violations. Tags are free-form strings, so no upfront registration or configuration
-is required.
+A level states how severe a message is, but not who needs to read it. In an order import, the clerk who uploaded a
+file needs to know which orders were rejected and why. The operations team needs to know that the database was slow,
+and an audit trail needs to record who started the import. All three kinds of messages end up in the same protocol.
+Tags assign messages to such audiences or purposes, so that each consumer can select its messages.
+
+Tags are free-form, non-empty strings. They need no declaration, and the library attaches no meaning to them, with
+the single exception of the tag `default`.
 
 
-## Assigning Tags to Messages
+## Assigning Tags
 
-Tags are attached to a message through the `forTag(String)` and `forTags(String...)` methods on the message builder.
-Both methods can be called multiple times, and each call adds to the set of tags already associated with the message.
+The message builder provides `forTag(String)` for one tag and `forTags(String...)` for several. Both can be called
+repeatedly, and every call adds to the tags collected so far. Duplicates are ignored, because the tags of a message
+form a set.
 
 ```java
-// single tag
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
+
 protocol
     .warn()
-    .forTag("validation")
-    .message("Field 'email' is missing");
+    .forTag("ui")
+    .message("Order 1002 has no delivery address");
 
-// multiple tags in one call
 protocol
     .error()
     .forTags("ui", "ops")
-    .message("Payment gateway timeout");
+    .message("Order 1003 could not be saved");
 
-// combining forTag and forTags
 protocol
     .info()
     .forTag("audit")
-    .forTags("ui", "compliance")
-    .message("User {0} logged in")
-    .with("0", "jdoe");
+    .forTags("audit", "compliance")
+    .message("Import started by user jdoe");
+
+String tree = protocol.toStringTree();
+// ■──Order 1002 has no delivery address  {level=WARN,tags=[default,ui]}
+// │
+// ├──Order 1003 could not be saved  {level=ERROR,tags=[default,ops,ui]}
+// │
+// └──Import started by user jdoe
+//      {level=INFO,tags=[audit,compliance,default]}
 ```
+
+The tree formatter prints all tags of each message, sorted by name. (The last line is wrapped here; the formatter
+writes it on one line.)
 
 
 ## The Default Tag
 
-Every message implicitly carries the tag `default`. This tag is added automatically when the message builder is
-created and cannot be removed. The constant `ProtocolFactory.DEFAULT_TAG_NAME` holds its value.
+Every message carries the tag `default`, whether or not other tags were assigned. The builder adds it when it is
+created, and it cannot be removed. The constant `ProtocolFactory.DEFAULT_TAG_NAME` holds the name.
 
-The default tag ensures that every message is reachable by at least one tag, even when no explicit tag is assigned.
-When matchers such as `hasTag("default")` are used, they match all messages regardless of any additional tags. The
-`MessageMatchers.any()` matcher exploits this property internally: since every message has the default tag,
-`hasTag("default")` and `any()` are equivalent.
+The default tag guarantees that every message has at least one tag. As a consequence, a matcher for `default` matches
+every message: `hasTag("default")` returns the same matcher as `any()`. To select the messages for one audience, a
+matcher must therefore name that audience's tag and not `default`.
 
-```java
-// no explicit tag — still has "default"
-protocol
-    .info()
-    .message("Starting import");
-
-// explicit tag — has both "ui" and "default"
-protocol
-    .info()
-    .forTag("ui")
-    .message("Upload complete");
-```
-
-When filtering, be aware that messages without explicit tags still match `hasTag("default")`. To select only messages
-that were explicitly tagged for a specific audience, filter on that audience's tag name rather than on `default`.
+Group headers are an exception. A group header message has no tags at all, not even `default`.
 
 
 ## Tag Propagation
 
-Tag propagation automates the association of additional tags based on tags that are already present on a message. A
-propagation rule is defined on a protocol (or group) and states: "whenever a message carries tags matching a given
-selector, also add a target tag." This is useful for ensuring that certain audiences always see messages originally
-intended for a more specific audience, without requiring every call site to list all relevant tags.
+Some audiences are supersets of others. Every message for the user interface may also belong in the support team's
+view, and every message for the operations team may also have to go to a monitoring system. Listing all these tags at
+every call site is repetitive and easy to forget. Tag propagation rules add the additional tags automatically.
 
-Consider a scenario where every message tagged `validation` should also be visible to the UI layer. Without
-propagation, every call site would need to specify both `validation` and `ui`. With a propagation rule, specifying
-`validation` is enough.
+A rule consists of a tag selector and one or more target tags. When a message is added, each rule's selector is
+evaluated against the tags of the message. If the selector matches, the target tags are added to the message.
 
 ```java
-// define the rule: validation → ui
-protocol
-    .propagate(MessageMatchers.hasTag("validation").asTagSelector())
-    .to("ui");
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-// this message will carry "validation",
-// "ui", and "default"
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
+
+// every message for the user interface is also shown to support
+protocol
+    .propagate(hasTag("ui").asTagSelector())
+    .to("support");
+
 protocol
     .warn()
-    .forTag("validation")
-    .message("Delivery date is in the past");
+    .forTag("ui")
+    .message("Order 1002 has no delivery address");
+
+String tree = protocol.toStringTree();
+// ■──Order 1002 has no delivery address
+//      {level=WARN,tags=[default,support,ui]}
 ```
 
-The rule applies to all messages added **after** it is defined. Messages that were added before the rule was registered
-are not retroactively modified.
+`propagate(TagSelector)` starts a rule and returns a `TargetTagBuilder`. Its `to(String)` and `to(String...)` methods
+complete the rule and return the protocol, so further calls can follow in the same chain. A target tag must not be
+empty, and `to(String...)` requires at least one target; otherwise an `IllegalArgumentException` is thrown and no rule
+is registered.
+
+Rules affect only messages that are added after the rule. Messages already in the protocol keep their tags, and the
+tags of a message never change once it has been added.
 
 
-### Defining Propagation Rules
+### Selectors for Rules
 
-A propagation rule consists of a source criterion (a `TagSelector`) and one or more target tag names. The
-`Protocol.propagate(TagSelector)` method accepts the source criterion and returns a `TargetTagBuilder` whose `to()`
-method specifies the targets.
+The source of a rule is a `TagSelector`, a predicate on the tag names of a message. The tag matchers of
+`MessageMatchers` can be converted into tag selectors with `asTagSelector()`. This includes `hasTag(...)`,
+`hasAnyOf(...)`, `hasAllOf(...)`, `hasNoneOf(...)` and their combinations with `and(...)`, `or(...)` and `not(...)`.
 
 ```java
-import de.sayayi.lib.protocol.TagSelector;
-import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasAllOf;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasAnyOf;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;
 
-// single source tag, single target
-protocol
-    .propagate(hasTag("ops").asTagSelector())
-    .to("monitoring");
-
-// single source tag, multiple targets
+// one source tag, two targets
 protocol
     .propagate(hasTag("audit").asTagSelector())
     .to("compliance", "archive");
 
-// compound source selector: any message tagged
-// "ops" or "support" also gets "escalation"
+// any of several source tags
 protocol
     .propagate(hasAnyOf("ops", "support").asTagSelector())
     .to("escalation");
+
+// all of several source tags
+protocol
+    .propagate(hasAllOf("ui", "ops").asTagSelector())
+    .to("incident");
 ```
 
-The `TagSelector` passed to `propagate()` is evaluated against the tag set of each message at the time the message is
-added. If the selector matches, the target tags are merged into the message's tag set. Multiple propagation rules can
-coexist on the same protocol, and they are all evaluated independently.
+A rule's selector is always evaluated against the tags that were assigned at the call site, including `default`. Tags
+added by other rules are not considered. A message tagged `ui` therefore does not receive `escalation` through a chain
+of a rule `ui` to `support` and a rule `support` to `escalation`. Such a chain must be written as two rules with the
+original tag as their source.
 
 
-### Expression-Based Propagation
+### Rules as Expressions
 
-When the `protocol-message-matcher` module is on the classpath, propagation rules can be defined using tag selector
-expressions instead of programmatic `TagSelector` instances. The `Protocol.propagate(String)` overload parses the
-expression and uses the resulting selector as the source criterion.
+With the `protocol-message-matcher` module on the class path, `propagate(String)` accepts the selector as an
+expression. The expression is parsed by the factory's message matcher, which is described on the
+[Matchers and Tag Selectors](../matcher/expression-language/expressions.md#tag-selector-expressions) page.
 
 ```java
-// equivalent to the programmatic form above
-protocol
-    .propagate("validation")
-    .to("ui");
+// equivalent to propagate(hasTag("ui").asTagSelector())
+protocol.propagate("ui").to("support");
 
-// compound expression
-protocol
-    .propagate("any-of(ops, support)")
-    .to("escalation");
+// equivalent to propagate(hasAnyOf("ops", "support")...)
+protocol.propagate("any-of(ops, support)").to("escalation");
+
+// tags combined with logical operators
+protocol.propagate("audit and not(internal)").to("compliance");
 ```
 
-The expression syntax for tag selectors supports `any`, `none`, bare tag names, `tag(name)`, `any-of(...)`,
-`all-of(...)`, `none-of(...)`, and the logical operators `and`, `or`, and `not`. The full grammar is documented in the
-[Expression Language](../matcher/expression-language.md) section.
+Without the module, `propagate(String)` throws a `MessageMatcherException`.
 
 
-### Propagation Inheritance in Groups
+### Rules in Groups
 
-Each protocol and group maintains its own propagation rules. When a message is added to a group, the rules of that
-group are evaluated together with the rules of all its parent groups and the root protocol. A rule defined on the root
-protocol therefore applies to messages added anywhere in the protocol, while a rule defined on a group applies only to
-messages added to that group or its sub-groups.
-
-All rules are evaluated against the original tags of the message. A tag added by one rule does not trigger another
-rule, regardless of whether the rules are defined on the same group or on different levels.
+Groups have their own rules. A message added to a group is subject to the rules of the group, of all enclosing groups
+and of the root protocol. A rule on the root protocol therefore applies everywhere, while a rule on a group applies
+only to messages in that group and its subgroups.
 
 ```java
-// rule on the root protocol: applies to messages
-// added to the root and to all of its groups
-protocol
-    .propagate("audit")
-    .to("compliance");
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-protocol
-    .info()
-    .forTag("audit")
-    .message("Import started");
-// carries: audit, compliance, default
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
 
-ProtocolGroup<String> group = protocol.createGroup("order");
+// applies to the whole protocol
+protocol.propagate("audit").to("compliance");
 
-// rule on the group: applies to messages added
-// to this group and its sub-groups only
-group
-    .propagate("validation")
-    .to("ui");
+ProtocolGroup<String> order = protocol.createGroup("order-1002");
 
-group
+// applies to this group only
+order.propagate("validation").to("ui");
+
+order
     .warn()
     .forTag("validation")
-    .message("Missing delivery date");
-// carries: validation, ui, default
+    .message("Delivery address is missing");
+// tags: default, ui, validation
 
-// the root's audit→compliance rule applies here
-// as well, because the group belongs to the root
-group
+order
     .info()
     .forTag("audit")
-    .message("Order received");
-// carries: audit, compliance, default
+    .message("Order 1002 approved by jdoe");
+// tags: audit, compliance, default
 
-// the group's validation→ui rule does not apply
-// to messages added to the root
 protocol
     .warn()
     .forTag("validation")
-    .message("Invalid configuration");
-// carries: validation, default (no ui)
+    .message("Import file has no header line");
+// tags: default, validation (the group rule does not apply)
 ```
 
 
-## The TagSelector Interface
+## Tag Selectors
 
-A `TagSelector` decides whether a given set of tag names satisfies a condition. Its single abstract method,
-`match(Iterable<String>)`, receives the tag names of a message and returns `true` or `false`.
-
-Tag selectors appear in two contexts. First, they serve as the source criterion in propagation rules, as described
-above. Second, they can be converted into a `MessageMatcher` via `asMessageMatcher()`, making them usable in any
-filtering or querying method that accepts a `MessageMatcher`.
+`TagSelector` has a single abstract method, `match(Iterable<String>)`, which receives the tag names of a message and
+returns whether they satisfy the selector. Selectors are used as the source of propagation rules. A selector can be
+turned back into a message matcher with `asMessageMatcher()`, or with the factory method
+`MessageMatchers.is(TagSelector)`, to use it for querying and formatting.
 
 ```java
 import de.sayayi.lib.protocol.TagSelector;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
+
+import java.util.List;
+
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;
 
-// obtain a TagSelector from a matcher
 TagSelector selector = hasTag("ops").asTagSelector();
 
-// use it in propagation
-protocol.propagate(selector).to("monitoring");
+boolean matches = selector.match(List.of("default", "ops"));
+// matches == true
 
-// convert back to a MessageMatcher for queries
 MessageMatcher matcher = selector.asMessageMatcher();
-boolean hasOps = protocol.matches(matcher);
+// usable with protocol.matches(...) and protocol.format(...)
 ```
 
-The conversion between `TagSelector` and `MessageMatcher` is bidirectional. Any `MessageMatcher` that is a pure
-tag-based selector (i.e., `isTagSelector()` returns `true`) can be converted to a `TagSelector` with `asTagSelector()`.
-This includes matchers created by `hasTag()`, `hasAnyOf()`, `hasAllOf()`, `hasNoneOf()`, and their logical
-combinations. Matchers that involve non-tag criteria (such as levels, parameters, or throwables) are not tag selectors,
-and calling `asTagSelector()` on them throws a `MessageMatcherException`.
+Only matchers that look at tags alone can be converted. A matcher that also checks levels, parameters, exceptions or
+the group of a message throws a `MessageMatcherException` from `asTagSelector()`. `isTagSelector()` tells whether a
+matcher can be converted. The
+[Tag Selector Conversion](../matcher/programmatic-matchers/tag-selector-conversion.md) page describes the conversion in
+detail.
 
 
-## Tags in Filtering and Formatting
+## Selecting Messages by Tag
 
-Tags become most powerful when used as filter criteria during formatting or querying. The `MessageMatchers` factory
-provides `hasTag(String)`, `hasAnyOf(String...)`, `hasAllOf(String...)`, and `hasNoneOf(String...)` for programmatic
-matchers. Alternatively, the expression language offers the equivalent `tag(name)`, `any-of(...)`, `all-of(...)`, and
-`none-of(...)` atoms.
+The tag matchers `hasTag(String)`, `hasAnyOf(String...)`, `hasAllOf(String...)` and `hasNoneOf(String...)` select
+messages for querying and formatting. In the expression language, the same matchers are written as a bare tag name or
+`tag(name)`, `any-of(...)`, `all-of(...)` and `none-of(...)`.
 
 ```java
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 import de.sayayi.lib.protocol.formatter.JsonProtocolFormatter;
-import static de.sayayi.lib.protocol.matcher.MessageMatchers.*;
 
-// format only messages for the UI audience
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.isWarn;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
+
+protocol.warn().forTag("ui").message("Order 1002 is incomplete");
+protocol.error().forTag("ops").message("Database timeout");
+
+// the messages for the user interface as JSON
 String uiJson = protocol.format(
-    new JsonProtocolFormatter<>(),
-    hasTag("ui"));
+    new JsonProtocolFormatter<>(), hasTag("ui"));
 
-// count validation messages at WARN or above
-int count = protocol.getVisibleEntryCount(
-    hasTag("validation").and(isWarn()));
+// warnings and errors for the operations team
+int opsProblems =
+    protocol.getVisibleEntryCount(hasTag("ops").and(isWarn()));
+// opsProblems == 1
 
-// expression-based filtering (requires
-// protocol-message-matcher module)
-String opsJson = protocol.format(
-    new JsonProtocolFormatter<>(),
-    "any-of(ops, support) and warn");
+// the same selection as an expression
+int opsProblemsToo = protocol.getVisibleEntryCount(
+    protocol.getFactory().parseMessageMatcher("ops and warn"));
+// opsProblemsToo == 1
 ```
 
 
-## Design Patterns for Tags
+## Choosing Tag Names
 
-Tags work best when a small, consistent set of tag names is established across the application. Defining tag names as
-constants prevents typos and makes refactoring easier.
+A small, fixed set of tag names is easier to maintain than names invented at each call site. Constants avoid typing
+errors and make it easy to find all messages for an audience.
 
-```java
-public final class Tags 
+```java title="Tags.java"
+// tag names used throughout the order import
+public final class Tags
 {
   public static final String UI = "ui";
   public static final String OPS = "ops";
   public static final String AUDIT = "audit";
   public static final String VALIDATION = "validation";
-  public static final String SUPPORT = "support";
 
-  private Tags() {}
+  private Tags() {
+  }
 }
 ```
 
-A common pattern in layered architectures is to assign tags that mirror the consumer hierarchy. The service layer tags
-messages for `validation` and `audit`, the controller layer filters on `ui` to build user-facing responses, and
-the operations dashboard filters on `ops`. Propagation rules can bridge these layers so that, for example, critical
-findings automatically reach additional audiences.
-
-```java
-// any validation finding should be visible to
-// end users as well
-protocol
-    .propagate(hasTag("validation").asTagSelector())
-    .to("ui");
-
-// support team sees everything ops sees
-protocol
-    .propagate(hasTag("ops").asTagSelector())
-    .to("support");
-
-protocol
-    .error()
-    .forTag("ops")
-    .message("Replication lag exceeded 5s");
-// carries: ops, support, default
-```
-
-The tag set for each message is determined at the moment the message is added to the protocol. Once committed, a
-message's tags are immutable. Changes to propagation rules after a message has been added do not affect that message.
+Tag names that should be usable in
+[matcher expressions](../matcher/expression-language/lexical-rules.md#identifiers) without quotes must be valid
+identifiers there: they start with a letter and contain letters, digits and hyphens. Names that collide with keywords
+of the expression language, such as `error` or `message`, must be quoted in expressions. Such names are best avoided.

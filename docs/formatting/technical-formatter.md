@@ -1,121 +1,100 @@
 # Technical Formatter
 
-The `TechnicalProtocolFormatter` renders a protocol as an ASCII tree structure using box-drawing characters. It is
-designed for debugging and diagnostics, producing a compact textual overview of the entire protocol hierarchy including
-metadata such as the level and tags of each message. Because it implements `ConfiguredProtocolFormatter`, no matcher
-needs to be supplied at format time; the formatter unconditionally matches all messages regardless of level or tags.
+During development and in support cases, the question is often simply what a protocol contains: which messages, at
+which level, with which tags, in which groups. The `TechnicalProtocolFormatter` answers it with a text tree that shows
+every message together with this metadata. Its output is meant for developers, log files and test assertions, not for
+end users.
 
 
-## Obtaining the Formatter
+## Using the Formatter
 
-`TechnicalProtocolFormatter` is accessed through a shared singleton. The generic message type parameter is inferred
-from the calling context, so the same instance can be used with any protocol factory.
-
-```java
-// obtain the shared singleton
-ConfiguredProtocolFormatter<String,String> fmt =
-    TechnicalProtocolFormatter.getInstance();
-```
-
-
-## Formatting a Protocol
-
-Because `TechnicalProtocolFormatter` is a `ConfiguredProtocolFormatter`, it can be passed directly to
-`Protocol.format()` without a matcher argument. The protocol also exposes a shorthand method `toStringTree()` that
-delegates to the same formatter internally.
+`TechnicalProtocolFormatter` is a [configured formatter](protocol-formatter.md#configuredprotocolformatter) that
+selects every message. It is passed to `format(...)` without a matcher. `Protocol.toStringTree()` is a shorthand that
+formats the protocol with a new instance of the formatter.
 
 ```java
-// explicit invocation
-String tree = protocol.format(TechnicalProtocolFormatter.getInstance());
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import de.sayayi.lib.protocol.formatter.TechnicalProtocolFormatter;
 
-// shorthand (equivalent to above)
-String tree = protocol.toStringTree();
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
+
+protocol.info().message("Import started");
+
+String explicit = protocol.format(new TechnicalProtocolFormatter<>());
+String shorthand = protocol.toStringTree();
+// both contain: ■──Import started  {level=INFO,tags=[default]}
 ```
-
-Both approaches produce identical output.
 
 
 ## Output Format
 
-After each formatted message text, the formatter appends technical metadata in braces: the level, and for regular
-messages also the assigned tag names. Group headers only show the level because they are not associated with tags
-directly.
+Each entry occupies one line, and entries are separated by a line that continues the tree. The first entry of the
+protocol starts with `■──`, further entries with `├──`, and the last entry at each depth with `└──`. Entries inside a
+group are indented below the group header.
+
+After the formatted message text, the formatter appends the metadata in braces. Messages show their level and their
+tags, sorted by name. A group header whose entries follow shows only its level, which is derived from the visible
+messages of the group. A group shown with its header only appears like a message with an empty tag list.
 
 ```java
-Protocol<String> protocol = factory.createProtocol();
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.ProtocolGroup.Visibility;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-protocol
-    .info()
-    .forTag("audit")
-    .message("Starting process");
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
 
-ProtocolGroup<String> validation = protocol
-    .createGroup()
-    .setGroupMessage("Validation");
-validation
-    .debug()
-    .forTag("field-check")
-    .message("Checking email format");
-validation
-    .warn()
-    .forTag("field-check")
-    .message("Phone number is empty");
+protocol.info().forTag("audit").message("Import started by jdoe");
 
-ProtocolGroup<String> persistence = protocol
-    .createGroup()
-    .setGroupMessage("Persistence");
+ProtocolGroup<String> order = protocol.createGroup();
+order.setGroupMessage("Order 1002");
+order.debug().forTag("check").message("Address checked");
+order.warn().forTag("ui").message("Delivery date is in the past");
 
-ProtocolGroup<String> dbOps = persistence
-    .createGroup()
-    .setGroupMessage("Database operations");
-dbOps
-    .info()
-    .forTag("db")
-    .message("Inserted customer record");
-dbOps
-    .info()
-    .forTag("db")
-    .message("Updated account balance");
+ProtocolGroup<String> lines = order.createGroup();
+lines
+    .setGroupMessage("3 line items")
+    .setVisibility(Visibility.SHOW_HEADER_ONLY);
+lines.info().message("Line 1 is valid");
 
-persistence
-    .info()
-    .forTag("cache")
-    .message("Cache invalidated");
+protocol.error().forTag("ops").message("Import aborted");
 
-protocol
-    .error()
-    .message("Process failed unexpectedly");
+String tree = protocol.toStringTree();
+// ■──Import started by jdoe  {level=INFO,tags=[audit,default]}
+// │
+// ├──Order 1002  {level=WARN}
+// │  │
+// │  ├──Address checked  {level=DEBUG,tags=[check,default]}
+// │  │
+// │  ├──Delivery date is in the past  {level=WARN,tags=[default,ui]}
+// │  │
+// │  └──3 line items  {level=INFO,tags=[]}
+// │
+// └──Import aborted  {level=ERROR,tags=[default,ops]}
 ```
 
-Calling `protocol.toStringTree()` produces:
+The level is written with its `toString()` representation. For the predefined levels this is the constant name, such
+as `WARN`. Levels implemented as lambdas show an unreadable class name, which is one reason to implement
+[user-defined levels](../configuration/user-defined-levels.md) as an enum.
 
-```text
-■──Starting process  {level=INFO,tags=[default,audit]}
-│
-├──Validation  {level=WARN}
-│  │
-│  ├──Checking email format  {level=DEBUG,tags=[default,field-check]}
-│  │
-│  └──Phone number is empty  {level=WARN,tags=[default,field-check]}
-│
-├──Persistence  {level=INFO}
-│  │
-│  ├──Database operations  {level=INFO}
-│  │  │
-│  │  ├──Inserted customer record  {level=INFO,tags=[default,db]}
-│  │  │
-│  │  └──Updated account balance  {level=INFO,tags=[default,db]}
-│  │
-│  └──Cache invalidated  {level=INFO,tags=[default,cache]}
-│
-└──Process failed unexpectedly  {level=ERROR,tags=[default]}
-```
-
-The group header level reflects the highest severity among its visible child messages.
+The message text is produced by the factory's message formatter, so placeholders are substituted as in any other
+output. The formatter does not escape the text, and it does not show parameters, exceptions or creation times.
 
 
 ## Thread Safety
 
-The `TechnicalProtocolFormatter` singleton is not thread-safe. It maintains internal state (a `StringBuilder` and
-prefix array) that is reset on each `init()` call. Concurrent formatting from multiple threads requires either
-separate instances created via subclassing, or external synchronization around the `format()` call.
+A `TechnicalProtocolFormatter` instance keeps its output in a field and must not be used by several threads at the
+same time. `toStringTree()` creates a new instance on every call and is therefore safe to use from any thread, as long
+as the protocol itself is not modified concurrently.
+
+
+## Customizing the Tree
+
+`TechnicalProtocolFormatter` is final. Its tree layout comes from `AbstractTreeProtocolFormatter`, which a formatter
+with a different line content can extend. The
+[Custom Formatters](custom-formatter.md#extending-abstracttreeprotocolformatter) page shows how.

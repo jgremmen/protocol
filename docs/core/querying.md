@@ -1,214 +1,213 @@
 # Querying
 
-Querying allows application code to inspect the contents of a protocol without formatting it. A typical use case is
-conditional logic that depends on whether certain messages have been recorded: checking if validation produced any
-warnings before proceeding, counting errors to decide whether a batch should be rolled back, or verifying that a group
-contains at least one matching entry before rendering it in a report. The querying API is built around the
-`ProtocolQueryable` interface and the `MessageMatcher` predicate that determines which messages qualify.
+An operation often has to react to what it recorded before the protocol is formatted. An import that recorded an
+error rolls back its transaction, a user interface shows a warning symbol only if there are warnings for the user,
+and a report states how many orders were rejected. Querying answers such questions without formatting the protocol.
+
+Queries use the same `MessageMatcher` predicates as formatting. A query therefore sees exactly the messages that a
+formatter with the same matcher would show.
 
 
 ## The ProtocolQueryable Interface
 
-`ProtocolQueryable` is the common query contract implemented by `Protocol`, `ProtocolGroup`, and `ProtocolEntry`. It
-provides two methods: `matches(MessageMatcher)` for existence checks, and `getVisibleEntryCount(MessageMatcher)` for
-counting. Because the interface sits at multiple levels of the protocol hierarchy, the same query semantics apply
-whether the target is a root protocol, a nested group, or an individual entry.
+`ProtocolQueryable` declares the two query methods. It is implemented by `Protocol`, and therefore by `ProtocolGroup`,
+and by `ProtocolEntry`, the entry type returned when the structure of a protocol is inspected.
+
+`matches(MessageMatcher)` returns `true` if at least one visible message matches the matcher.
+`getVisibleEntryCount(MessageMatcher)` returns the number of entries a formatter would show for the matcher, which
+includes the headers of visible groups.
 
 
-## Checking for Matching Entries
+## Checking for Messages
 
-`matches(MessageMatcher)` returns `true` if at least one entry within the protocol (or group) satisfies the given
-matcher. The search traverses the entire hierarchy rooted at the target: if a group is nested inside the protocol and
-contains a matching message, the root protocol's `matches()` call will return `true`.
+`matches(MessageMatcher)` searches the protocol and all its groups. It stops at the first matching message, which
+makes it cheaper than counting.
 
 ```java
-import static de.sayayi.lib.protocol.matcher.MessageMatchers.*;
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-protocol
-    .info()
-    .forTag("ui")
-    .message("Upload complete");
-protocol
-    .error()
-    .forTag("ops")
-    .message("Disk threshold exceeded");
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.isError;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.isWarn;
 
-// at least one error?
-boolean hasErrors = protocol.matches(isError());
-// hasErrors == true
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
 
-// any messages tagged "audit"?
-boolean hasAudit = protocol.matches(hasTag("audit"));
-// hasAudit == false
+protocol.info().forTag("ui").message("Import started");
 
-// combine matchers
-boolean hasOpsWarn = protocol.matches(hasTag("ops").and(isWarn()));
-// hasOpsWarn == true (ERROR >= WARN)
+ProtocolGroup<String> order = protocol.createGroup();
+order.setGroupMessage("Order 1003");
+order.error().forTag("ops").message("Order could not be saved");
 
-// no ui-level warnings exist
-boolean hasUiWarn = protocol.matches(hasTag("ui").and(isWarn()));
-// hasUiWarn == false (ui message is INFO)
+boolean failed = protocol.matches(isError());
+// failed == true: the error inside the group counts
+
+boolean auditTrail = protocol.matches(hasTag("audit"));
+// auditTrail == false
+
+boolean userWarnings = protocol.matches(hasTag("ui").and(isWarn()));
+// userWarnings == false: the only ui message is INFO
 ```
 
 
 ## Counting Visible Entries
 
-`getVisibleEntryCount(MessageMatcher)` returns the number of entries that match the given matcher and are visible
-according to the group visibility rules. This count reflects what a formatter would actually render: hidden groups and
-messages suppressed by visibility settings are excluded.
+`getVisibleEntryCount(MessageMatcher)` counts what a formatter would render: messages that match, plus the headers of
+groups that are shown. Groups whose visibility hides their messages contribute accordingly. A `HIDDEN` group adds
+nothing, a `SHOW_HEADER_ONLY` group adds its header, and a flattened group adds its messages but no header.
 
 ```java
-protocol.debug().message("trace A");
-protocol.info().message("step 1 done");
-protocol.info().message("step 2 done");
-protocol.warn().message("deprecated call");
-protocol.error().message("connection lost");
-
-// count all messages
-int total = protocol.getVisibleEntryCount(any());
-// total == 5
-
-// count only info and above
-int infoAndAbove = protocol.getVisibleEntryCount(isInfo());
-// infoAndAbove == 4
-
-// count only warnings
-int warnings = protocol.getVisibleEntryCount(isWarn());
-// warnings == 2 (warn + error)
-
-// exact level range
-int infoOnly = protocol.getVisibleEntryCount(
-    between(Level.Shared.INFO, Level.Shared.INFO)
-);
-// infoOnly == 2
-```
-
-The count includes entries from nested groups whose visibility permits them to be seen. A group with visibility
-`HIDDEN` contributes zero entries to the count. A group with visibility `FLATTEN` contributes its child entries
-directly as if they had been added to the parent.
-
-```java
+import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.ProtocolGroup;
 import de.sayayi.lib.protocol.ProtocolGroup.Visibility;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-var group = protocol.createGroup("batch");
-group.setGroupMessage("Batch processing");
-group.setVisibility(Visibility.SHOW_HEADER_IF_NOT_EMPTY);
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.any;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.isWarn;
 
-group.info().message("Item 1 processed");
-group.warn().message("Item 2 skipped");
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
 
-// the group header + 2 entries = 3 visible
-int count = protocol.getVisibleEntryCount(any());
-// includes the group header and its children
+protocol.info().message("Import started");
 
-// hide the group
-group.setVisibility(Visibility.HIDDEN);
+ProtocolGroup<String> order = protocol.createGroup();
+order.setGroupMessage("Order 1002");
+order.info().message("3 line items read");
+order.warn().message("Delivery address is missing");
+
+int all = protocol.getVisibleEntryCount(any());
+// all == 4: one message, the group header and two messages
+
+int warnings = protocol.getVisibleEntryCount(isWarn());
+// warnings == 2: the warning and the header, whose level is WARN
+
+order.setVisibility(Visibility.SHOW_HEADER_ONLY);
+int headerOnly = protocol.getVisibleEntryCount(any());
+// headerOnly == 2: one message and the group header
+
+order.setVisibility(Visibility.HIDDEN);
 int hidden = protocol.getVisibleEntryCount(any());
-// group entries no longer counted
+// hidden == 1: only the message outside the group
+
+boolean warningFound = protocol.matches(isWarn());
+// warningFound == false: the warning is in the hidden group
 ```
 
-
-## Expression-Based Matching on Protocol
-
-The `Protocol` interface adds a convenience overload `matches(String)` that accepts a matcher expression string
-instead of a programmatic `MessageMatcher` instance. The expression is parsed by the factory's
-`ProtocolMessageMatcher` (discovered via ServiceLoader when the `protocol-message-matcher` module is on the classpath).
-This enables concise, readable queries without importing matcher factory methods.
-
-```java
-// expression-based: equivalent to
-// matches(isWarn().or(isError()))
-boolean hasProblems = protocol.matches("warn");
-
-// tag-based expression
-boolean hasUi = protocol.matches("tag(ui)");
-
-// combined expression
-boolean criticalOps = protocol.matches("error and tag(ops)");
-```
-
-If the `protocol-message-matcher` module is not on the classpath, calling `matches(String)` throws a
-`MessageMatcherException`. The programmatic `matches(MessageMatcher)` overload from `ProtocolQueryable` is always
-available regardless of module presence.
+The last two results show that visibility applies to queries as well. The messages of a hidden group are still in the
+protocol, but queries on the protocol do not see them, just as formatters do not show them. Querying the group itself
+also takes its visibility into account.
 
 
-## How Querying Respects Group Visibility and Level Limits
+## Level Limits in Queries
 
-Querying operations honor the group's effective visibility and level limit. When `getVisibleEntryCount` traverses into
-a group, it uses the minimum of the group's level limit and the level limit inherited from the parent. This means a
-message with severity `ERROR` inside a group with a level limit of `WARN` is evaluated as though its severity were
-`WARN` for matching purposes.
+A group's [level limit](groups.md#level-limits) caps the level of its messages for queries as well. A matcher sees the
+capped level, so an error in a group limited to `WARN` does not satisfy `isError()`.
 
 ```java
 import de.sayayi.lib.protocol.Level;
+import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.ProtocolGroup;
-import de.sayayi.lib.protocol.ProtocolGroup.Visibility;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-var group = protocol.createGroup("capped");
-group.setGroupMessage("Capped group");
-group.setLevelLimit(Level.Shared.WARN);
-group.setVisibility(Visibility.SHOW_HEADER_IF_NOT_EMPTY);
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.isError;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.isWarn;
 
-group.error().message("Critical failure");
-// stored with ERROR severity internally
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
 
-// but for querying, the level limit caps it
-boolean hasError = group.matches(isError());
-// hasError == false (capped to WARN)
+ProtocolGroup<String> check = protocol.createGroup();
+check
+    .setGroupMessage("Plausibility check")
+    .setLevelLimit(Level.Shared.WARN);
+check.error().message("Unit price differs from the catalog");
 
-boolean hasWarn = group.matches(isWarn());
-// hasWarn == true (ERROR capped to WARN)
+boolean error = protocol.matches(isError());
+// error == false: the message counts as WARN
+
+boolean warning = check.matches(isWarn());
+// warning == true
 ```
 
-Visibility settings further control what counts as "visible." A group with visibility `SHOW_HEADER_ONLY` contributes
-exactly one entry (its header) to the count, regardless of how many child messages it contains. A group with visibility
-`FLATTEN_ON_SINGLE_ENTRY` shows its header only when it contains more than one visible child; with a single child, the
-header is suppressed and only the child entry counts.
 
+## Queries as Expressions
 
-## Combining Queries with Matchers for Conditional Logic
-
-A common pattern in application code is to use query results to drive behavior. The boolean return of `matches()` and
-the numeric return of `getVisibleEntryCount()` integrate naturally with conditional branching.
+`Protocol.matches(String)` accepts the matcher as an expression and parses it with the factory's message matcher.
+This requires the `protocol-message-matcher` module; without it, the method throws a `MessageMatcherException`. The
+[Expression Language](../matcher/expression-language/index.md) page describes the syntax.
 
 ```java
-// abort on errors
-if (protocol.matches(isError())) 
-{
-  rollback();
-  return;
-}
+// equivalent to matches(isWarn().and(hasTag("ops")))
+boolean opsWarnings = protocol.matches("warn and tag(ops)");
+// opsWarnings == false
+```
 
-// summarize warnings in a report
-int warningCount = protocol.getVisibleEntryCount(isWarn());
-if (warningCount > 0) 
-  report.addSummary(warningCount + " warnings detected");
+The expression is parsed on every call. Code that evaluates the same expression repeatedly can parse it once with
+`protocol.getFactory().parseMessageMatcher(...)` and keep the resulting matcher.
 
-// conditional formatting: only produce
-// output when relevant entries exist
-if (protocol.matches(hasTag("audit"))) 
+
+## Queries in Application Logic
+
+The results of queries fit directly into the control flow of an operation. The following service imports orders,
+rolls back if any error was recorded, and reports the number of warnings for the user.
+
+```java title="OrderImportService.java"
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+
+import java.util.List;
+
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.isError;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.isWarn;
+
+public class OrderImportService
 {
-  String auditLog = protocol.format(auditFormatter, hasTag("audit"));
-  writeToAuditSystem(auditLog);
+  private static final StringProtocolFactory FACTORY =
+      StringProtocolFactory.createJavaMessageFormatFactory();
+
+  public String importOrders(List<String> orderNumbers)
+  {
+    Protocol<String> protocol = FACTORY.createProtocol();
+
+    for(String orderNumber: orderNumbers)
+    {
+      if (orderNumber.isBlank())
+        protocol.error().forTag("ui").message("Empty order number");
+      else if (orderNumber.startsWith("X"))
+      {
+        protocol
+            .warn()
+            .forTag("ui")
+            .message("Order {0} is a test order")
+            .with("0", orderNumber);
+      }
+    }
+
+    if (protocol.matches(isError()))
+      return "rolled back";
+
+    int warnings =
+        protocol.getVisibleEntryCount(hasTag("ui").and(isWarn()));
+    return "committed with " + warnings + " warning(s)";
+  }
+
+  public static void main(String[] args)
+  {
+    OrderImportService service = new OrderImportService();
+
+    System.out.println(service.importOrders(List.of("1002", "X17")));
+    // prints: committed with 1 warning(s)
+
+    System.out.println(service.importOrders(List.of("1002", " ")));
+    // prints: rolled back
+  }
 }
 ```
 
-Matchers can be composed using `and()` and `or()` on `Junction` instances to express complex criteria. The `not()`
-factory method from `MessageMatchers` inverts any matcher.
-
-```java
-import static de.sayayi.lib.protocol.matcher.MessageMatchers.*;
-
-// errors that carry a throwable
-var criticalMatcher = isError().and(hasThrowable());
-boolean hasCritical = protocol.matches(criticalMatcher);
-
-// info messages without a specific tag
-var filteredMatcher = isInfo().and(not(hasTag("internal")));
-int filtered = protocol.getVisibleEntryCount(filteredMatcher);
-
-// messages in a named group with parameters
-var groupedMatcher = inGroup("validation").and(hasParam("field"));
-boolean hasValidation = protocol.matches(groupedMatcher);
-```
+The [Programmatic Matchers](../matcher/programmatic-matchers/index.md) section lists all matchers and explains how
+they are combined.

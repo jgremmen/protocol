@@ -1,31 +1,31 @@
 # Levels
 
-Every message in a protocol carries a severity level. The level indicates how significant the message is, ranging from
-low-priority diagnostics to critical errors. Levels are the primary axis for filtering protocol output: a consumer
-interested only in warnings and errors can exclude debug and info messages by applying a level-based matcher.
+Every message carries a level that states how severe it is. A failed order is more severe than a missing optional
+field, and a missing optional field is more severe than the note that an order was read. Levels are the most common
+criterion for selecting messages: a user interface may show warnings and errors only, while a diagnostic dump shows
+everything.
 
 
 ## The Level Interface
 
-`Level` is a functional interface with a single method, `severity()`, that returns an `int`. A higher severity number
-indicates a more severe condition. Because `Level` is a functional interface, custom levels can be created as lambda
-expressions or method references wherever the API expects a `Level` argument.
+`Level` is an interface with a single method, `severity()`, which returns an `int`. A higher number means a more severe
+level. The library compares levels only by their severity, so any implementation of `Level` can be used wherever the
+API expects one. Because `Level` has a single abstract method, a lambda expression is a valid level as well.
 
 ```java
 import de.sayayi.lib.protocol.Level;
 
-// custom level as a lambda
+// a level between INFO (200) and WARN (300)
 Level notice = () -> 250;
 
-// severity sits between INFO (200) and WARN (300)
-int s = notice.severity();
-// s == 250
+int severity = notice.severity();
+// severity == 250
 ```
 
 
 ## Predefined Levels
 
-The `Level.Shared` enum provides six predefined levels that cover the most common severity scenarios.
+The enum `Level.Shared` defines six levels.
 
 | Constant  | Severity            |
 |-----------|---------------------|
@@ -36,181 +36,154 @@ The `Level.Shared` enum provides six predefined levels that cover the most commo
 | `ERROR`   | 400                 |
 | `HIGHEST` | `Integer.MAX_VALUE` |
 
-`DEBUG`, `INFO`, `WARN`, and `ERROR` mirror the traditional log-level hierarchy. `LOWEST` and `HIGHEST` are sentinel
-values that represent the absolute boundaries of the severity range. They are not intended for tagging individual
-messages but serve as limits in queries and filters. For example, passing `LOWEST` as a level boundary to `between()`
-includes everything from the lowest possible severity upward.
+`DEBUG`, `INFO`, `WARN` and `ERROR` follow the usual log levels and are the levels for messages. `LOWEST` and
+`HIGHEST` mark the ends of the severity range. They are meant as boundaries rather than as levels of messages:
+`HIGHEST` is the default level limit of a group, which means that no limit applies, and `LOWEST` is the level of an
+empty group header.
+
+The gaps between the predefined severities leave room for custom levels. A level with severity 250 is more severe
+than `INFO` and less severe than `WARN`.
 
 
-## Convenience Methods on Protocol
+## Levels on Protocol
 
-The `Protocol` interface maps each of the four standard levels to a dedicated builder method, so the `Level.Shared`
-constants rarely need to be referenced explicitly.
-
-```java
-// these two calls are identical
-protocol
-    .debug()
-    .message("trace output");
-protocol
-    .add(Level.Shared.DEBUG)
-    .message("trace output");
-
-// same equivalence for info, warn, error
-protocol.info().message("step completed");
-protocol.warn().message("deprecated call");
-protocol.error().message("connection lost");
-```
-
-For error messages that carry an exception, the `error(Throwable)` shorthand combines the level selection with
-`withThrowable()` in a single call.
+`Protocol` has a builder method for each of the four message levels. `add(Level)` accepts any level, including the
+predefined ones.
 
 ```java
-try {
-  connectToDatabase();
-} catch(SQLException ex) {
-  // shorthand
-  protocol
-      .error(ex)
-      .message("Database unreachable");
+import de.sayayi.lib.protocol.Level;
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-  // equivalent longhand
-  protocol
-      .add(Level.Shared.ERROR)
-      .withThrowable(ex)
-      .message("Database unreachable");
-}
-```
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
 
+// both calls add a message with level DEBUG
+protocol.debug().message("Order 1002 read from file");
+protocol.add(Level.Shared.DEBUG).message("Order 1002 read from file");
 
-## Custom Levels
-
-When the four standard levels are not granular enough, custom levels fill the gaps. A custom level is any `Level`
-implementation that returns a severity value from `severity()`. Because `Level` is a functional interface, a simple
-lambda is sufficient.
-
-```java
+// a custom level
 Level notice = () -> 250;
-Level critical = () -> 500;
-Level trace = () -> 50;
+protocol.add(notice).message("Order 1002 uses an old tariff");
 
-protocol
-    .add(notice)
-    .message("Cache refreshed");
-
-protocol
-    .add(critical)
-    .forTag("ops")
-    .message("Disk space below threshold");
-
-protocol
-    .add(trace)
-    .message("Entering method validateOrder");
+String tree = protocol.toStringTree();
+// ■──Order 1002 read from file  {level=DEBUG,tags=[default]}
+// │
+// ├──Order 1002 read from file  {level=DEBUG,tags=[default]}
+// │
+// └──Order 1002 uses an old tariff  {level=…$$Lambda…,tags=[default]}
 ```
 
-Custom levels integrate seamlessly with the rest of the API. They can be used in matchers, compared with the static
-utility methods, and sorted alongside the predefined levels. The only requirement is that the severity value is
-consistent: the same `Level` instance (or instances with the same severity) should always return the same value.
-
-For a reusable set of custom levels, consider defining them as an enum that implements `Level`, similar to how
-`Level.Shared` is defined. The [User-Defined Levels](../configuration/user-defined-levels.md) section covers this
-pattern.
+The last line shows that a lambda has no readable name: formatters that print the level call its `toString()` method.
+Custom levels that appear in output should therefore be implemented as an enum or a class with a meaningful
+`toString()`. The [User-Defined Levels](../configuration/user-defined-levels.md) page shows how to define such levels
+and how to use them in matcher expressions.
 
 
 ## Comparing Levels
 
-The `Level` interface provides static utility methods for comparing two levels by their severity values.
+`Level` provides static methods that compare two levels by severity. The class of the levels is irrelevant, so a
+predefined level and a lambda with the same severity are equal.
 
-`Level.compare(l1, l2)` returns `-1` if the first level is less severe, `1` if it is more severe, and `0` if both have
-the same severity. `Level.equals(l1, l2)` returns `true` when both levels share the same severity value, regardless of
-whether they are the same object or even the same class. `Level.max(l1, l2)` and `Level.min(l1, l2)` return the level
-with the higher or lower severity respectively. When both severities are equal, the first argument is returned.
+`compare(l1, l2)` returns a negative number, zero or a positive number if `l1` is less severe than, as severe as or more
+severe than `l2`. `equals(l1, l2)` returns `true` if both levels have the same severity. `max(l1, l2)` and
+`min(l1, l2)` return the more severe or the less severe level; if both have the same severity, they return `l1`.
 
 ```java
-import static de.sayayi.lib.protocol.Level.*;
+import de.sayayi.lib.protocol.Level;
+
+import static de.sayayi.lib.protocol.Level.Shared.INFO;
+import static de.sayayi.lib.protocol.Level.Shared.WARN;
 
 Level notice = () -> 250;
 
-// compare returns -1 (INFO < notice)
-int cmp = compare(Shared.INFO, notice);
+int order = Level.compare(INFO, notice);
+// order < 0: INFO is less severe than notice
 
-// equals compares by severity, not identity
-boolean same = equals(Shared.INFO, () -> 200);
-// same == true
+boolean sameSeverity = Level.equals(INFO, () -> 200);
+// sameSeverity == true
 
-// min / max
-Level lower = min(Shared.WARN, Shared.ERROR);
-// lower == Shared.WARN
+Level higher = Level.max(notice, WARN);
+// higher == WARN
 
-Level higher = max(notice, Shared.DEBUG);
-// higher == notice (250 > 100)
+Level lower = Level.min(notice, WARN);
+// lower == notice
 ```
+
+`Level.equals(Level, Level)` is a static method and must be called with the class name. A plain `equals(...)` call
+inside a class refers to `Object.equals(Object)` instead.
 
 
 ## Sorting Levels
 
-Two predefined `Comparator<Level>` constants support sorting collections of levels.
-
-`Level.SORT_ASCENDING` orders from lowest to highest severity. `Level.SORT_DESCENDING` orders from highest to lowest.
-Both comparators use `Level::severity` as the sort key.
+The comparators `Level.SORT_ASCENDING` and `Level.SORT_DESCENDING` order levels by severity. They are useful for
+sorted collections, for example a `TreeMap` that maps levels to display properties.
 
 ```java
 import de.sayayi.lib.protocol.Level;
-import java.util.List;
+
 import java.util.ArrayList;
+import java.util.List;
 
-Level notice = () -> 250;
+import static de.sayayi.lib.protocol.Level.Shared.DEBUG;
+import static de.sayayi.lib.protocol.Level.Shared.ERROR;
+import static de.sayayi.lib.protocol.Level.Shared.WARN;
 
-var levels = new ArrayList<>(List.of(
-    Level.Shared.ERROR,
-    notice,
-    Level.Shared.DEBUG,
-    Level.Shared.WARN
-));
+List<Level> levels = new ArrayList<>(List.of(ERROR, DEBUG, WARN));
 
 levels.sort(Level.SORT_ASCENDING);
-// order: DEBUG (100), notice (250),
-//        WARN (300), ERROR (400)
+// levels == [DEBUG, WARN, ERROR]
 
 levels.sort(Level.SORT_DESCENDING);
-// order: ERROR (400), WARN (300),
-//        notice (250), DEBUG (100)
+// levels == [ERROR, WARN, DEBUG]
 ```
 
 
-## Levels in Filtering and Formatting
+## Selecting Messages by Level
 
-Levels are a key criterion when filtering protocol entries through matchers. The `MessageMatchers` factory class
-provides `isDebug()`, `isInfo()`, `isWarn()`, `isError()`, `is(Level)`, and `between(Level, Level)` for building
-level-based filters. The single-level matchers use "at least" semantics: `isWarn()` matches any message whose effective
-severity is greater than or equal to WARN (300), which includes both WARN and ERROR messages. To match a specific range
-instead, use `between()`.
+Matchers select messages for querying and formatting. The level matchers of `MessageMatchers` use "at least"
+semantics: `isWarn()` matches every message whose level is `WARN` or more severe, including errors and custom levels
+above 300. `is(Level)` does the same for any level. `between(Level, Level)` matches a closed range of severities and is
+the way to select a single level or a band of levels.
 
 ```java
-import static de.sayayi.lib.protocol.matcher
-    .MessageMatchers.*;
+import de.sayayi.lib.protocol.Level;
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-// count messages at WARN level or above
-// (matches WARN, ERROR, and any custom level with severity >= 300)
-int warnOrAbove = protocol.getVisibleEntryCount(isWarn());
+import static de.sayayi.lib.protocol.Level.Shared.INFO;
+import static de.sayayi.lib.protocol.Level.Shared.WARN;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.between;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.is;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.isWarn;
 
-// match only a specific severity range
-// (between is inclusive on both ends)
-// matches INFO (200) and WARN (300) but
-// excludes DEBUG (100) and ERROR (400)
-int midRange = protocol.getVisibleEntryCount(
-    between(
-        Level.Shared.INFO,
-        Level.Shared.WARN));
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
 
-// match messages at or above a custom level
 Level notice = () -> 250;
-// is(notice) matches severity >= 250,
-// which includes notice, WARN and ERROR
-boolean hasNotice = protocol.matches(is(notice));
+
+protocol.debug().message("Order 1002 read from file");
+protocol.info().message("Order 1002 imported");
+protocol.add(notice).message("Order 1002 uses an old tariff");
+protocol.warn().message("Order 1003 has no delivery address");
+protocol.error().message("Order 1004 could not be saved");
+
+int warnOrAbove = protocol.getVisibleEntryCount(isWarn());
+// warnOrAbove == 2: the warning and the error
+
+int noticeOrAbove = protocol.getVisibleEntryCount(is(notice));
+// noticeOrAbove == 3: notice, warning and error
+
+int infoToWarn = protocol.getVisibleEntryCount(between(INFO, WARN));
+// infoToWarn == 3: info, notice and warning
 ```
 
-When a `ProtocolGroup` has a level limit set via `setLevelLimit(Level)`, messages within that group are capped to the
-limit during iteration and formatting. A message with severity higher than the limit appears as though it has the
-limit's severity. The original severity is preserved on the message object itself and is only adjusted for display
-purposes. Level limits are covered in the [Groups](groups.md) section.
+The lower bound of `between(...)` must not be more severe than the upper bound. A reversed range is rejected with an
+`IllegalArgumentException`.
+
+Matchers compare the effective level of a message. For a message inside a group with a level limit, the effective
+level is the less severe of the message level and the limit. The [Groups](groups.md#level-limits) page explains level
+limits, and the [Property Matchers](../matcher/programmatic-matchers/property-matchers.md#level-matchers) page
+describes the level matchers in detail.

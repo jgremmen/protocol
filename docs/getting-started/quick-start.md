@@ -1,330 +1,311 @@
 # Quick Start
 
-This page walks through the complete lifecycle of a protocol: creating a factory, obtaining a protocol instance,
-recording messages, organizing them into groups, and rendering the result. The goal is to build working familiarity with
-the API before diving into individual concepts in the sections that follow.
+This page walks through the complete life cycle of a protocol: creating a factory, obtaining a protocol, recording
+messages, organizing them in groups and rendering the result. The examples follow an order import service, the same
+scenario that the other pages of this manual use.
 
 
 ## The Pipeline
 
-Every interaction with the Protocol library follows four stages. First, a **factory** is created once and reused across
-the application. It determines how message strings are stored internally and how they are rendered back into displayable
-text. Second, the factory produces a **protocol** instance that acts as the container for all messages recorded during a
-particular operation. Third, messages are added to the protocol (or to groups within it) through a fluent builder API
-that attaches a severity level, optional tags, and optional parameters to each message. Fourth, the collected messages
-are **formatted** into a desired output representation such as an ASCII tree or JSON.
+Many business operations produce findings that are not exceptions. An order import accepts most orders, rejects some,
+and notices a few things that a clerk or an operator should know about. Writing these findings to a log file loses
+their relation to the operation, and returning them as a list of strings loses their severity and their audience.
+
+A protocol collects such findings while the operation runs and keeps their structure. Working with the library always
+follows the same four steps.
+
+1. A **factory** is created once and shared by the application. It decides how message texts are stored and how they
+   are turned into displayable text.
+2. The factory creates a **protocol** for each operation, for example for each import run.
+3. The operation adds **messages** to the protocol. Each message has a level, may have tags, parameters and an
+   exception, and may be placed in a group.
+4. The protocol is **formatted** into the output a consumer needs, such as a text tree for a log file or JSON for a
+   user interface. A matcher selects the messages that are included.
 
 
 ## Minimal Example
 
-The simplest possible usage records a few messages without any tags or groups and renders the result as an ASCII tree.
+The smallest useful program records a few messages and renders them as a text tree.
 
-```java
+```java title="MinimalExample.java"
 import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-StringProtocolFactory factory =
-    StringProtocolFactory.createPlainTextFactory();
+public class MinimalExample
+{
+  public static void main(String[] args)
+  {
+    StringProtocolFactory factory =
+        StringProtocolFactory.createPlainTextFactory();
+    Protocol<String> protocol = factory.createProtocol();
 
-Protocol<String> protocol = factory.createProtocol();
+    protocol.info().message("Import started");
+    protocol.warn().message("Order 1002 has no delivery address");
+    protocol.info().message("Import finished");
 
-protocol.debug().message("Initializing module");
-protocol.info().message("Configuration loaded");
-protocol.warn().message("Deprecated API in use");
-protocol.error().message("Connection refused");
-
-String tree = protocol.toStringTree();
-// Renders:
-// ■──Initializing module  {level=DEBUG,tags=[default]}
-// │
-// ├──Configuration loaded  {level=INFO,tags=[default]}
-// │
-// ├──Deprecated API in use  {level=WARN,tags=[default]}
-// │
-// └──Connection refused  {level=ERROR,tags=[default]}
+    System.out.print(protocol.toStringTree());
+    // prints:
+    // ■──Import started  {level=INFO,tags=[default]}
+    // │
+    // ├──Order 1002 has no delivery address  {level=WARN,tags=[default]}
+    // │
+    // └──Import finished  {level=INFO,tags=[default]}
+  }
+}
 ```
 
-The factory created here uses `createPlainTextFactory()`, which stores messages verbatim without any parameter
-substitution. Each call to `debug()`, `info()`, `warn()`, or `error()` returns a builder that expects a `message()`
-call to finalize the entry. The `toStringTree()` method delegates to the `TechnicalProtocolFormatter`, which renders
-every message with its level and tags in a tree structure. Because no explicit tags were assigned, each message carries
-only the implicit `default` tag that the library assigns automatically.
+`createPlainTextFactory()` returns a factory that stores each message text as it is and performs no parameter
+substitution. The methods `info()` and `warn()` select the level of the next message and return a builder. The call to
+`message(...)` completes the builder and adds the message to the protocol.
+
+`toStringTree()` renders the protocol with the `TechnicalProtocolFormatter`. This formatter is meant for diagnostics:
+it shows every message together with its level and its tags. Each message carries the tag `default` even though no tag
+was assigned, because the library adds this tag to every message.
 
 
-## Parameter Substitution
+## Parameters
 
-When messages contain variable parts, parameter placeholders allow injecting values at format time. The
-`createJavaMessageFormatFactory()` uses `java.text.MessageFormat` syntax where parameters are referenced by numeric
-index.
+Most messages contain values that change from call to call. Concatenating these values into the message text works,
+but it mixes the stable text with the variable parts. Parameters keep them apart: the message text contains
+placeholders, and the values are attached to the message with `with(...)`.
 
-```java
+The factory determines the placeholder syntax. `createJavaMessageFormatFactory()` formats messages with
+`java.text.MessageFormat`, which refers to parameters by index. The parameter names are therefore the strings `"0"`,
+`"1"` and so on.
+
+```java title="ParameterExample.java"
 import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-StringProtocolFactory factory =
-    StringProtocolFactory.createJavaMessageFormatFactory();
+public class ParameterExample
+{
+  public static void main(String[] args)
+  {
+    Protocol<String> protocol = StringProtocolFactory
+        .createJavaMessageFormatFactory()
+        .createProtocol();
 
-Protocol<String> protocol = factory.createProtocol();
+    protocol
+        .info()
+        .message("Imported {0} of {1} orders")
+        .with("0", 48)
+        .with("1", 50);
 
-protocol
-    .info()
-    .message("Processing batch {0} of {1}")
-    .with("0", 3)
-    .with("1", 10);
-
-protocol
-    .warn()
-    .message("Skipped {0} invalid records")
-    .with("0", 17);
-
-String tree = protocol.toStringTree();
-// Renders:
-// ■──Processing batch 3 of 10  {level=INFO,...}
-// │
-// └──Skipped 17 invalid records  {level=WARN,...}
+    System.out.print(protocol.toStringTree());
+    // prints:
+    // ■──Imported 48 of 50 orders  {level=INFO,tags=[default]}
+  }
+}
 ```
 
-The `with()` method on the `MessageParameterBuilder` attaches parameter values that get substituted when the message is
-formatted. Parameters are keyed by name (here the numeric index `"0"`, `"1"` matching the `MessageFormat` placeholders).
-The builder returns itself, so multiple `with()` calls can be chained. After calling `message(...)`, the builder also
-exposes the full `Protocol` interface, allowing the next message to be added immediately in a fluent chain.
+The values are stored with the message and substituted only when the protocol is formatted. The
+[Parameters](../core/parameters.md) page explains parameters in detail, including parameters that are shared by all
+messages of a protocol.
 
 
 ## Tags
 
-Tags categorize messages for different audiences or downstream consumers. A message can carry multiple tags, and tags
-are used as filter criteria when formatting or querying the protocol. Tags are free-form strings, so no upfront
-registration is required.
+Levels express how severe a message is. Tags express who a message is meant for. A message about a rejected order
+concerns the clerk who submitted it, while a message about a slow database concerns the operations team. Tags are
+free-form strings and need no registration.
 
-```java
-protocol
-    .info()
-    .forTag("ui")
-    .message("Upload complete");
+```java title="TagExample.java"
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-protocol
-    .error()
-    .forTags("ui", "ops")
-    .message("Storage quota exceeded");
+public class TagExample
+{
+  public static void main(String[] args)
+  {
+    Protocol<String> protocol = StringProtocolFactory
+        .createPlainTextFactory()
+        .createProtocol();
 
-protocol
-    .debug()
-    .forTag("audit")
-    .message("Request payload logged");
+    protocol
+        .warn()
+        .forTag("ui")
+        .message("Order 1002 lacks an address");
+    protocol
+        .error()
+        .forTags("ui", "ops")
+        .message("Order 1003 was not saved");
+    protocol
+        .info()
+        .forTag("audit")
+        .message("Import started by user jdoe");
+
+    System.out.print(protocol.toStringTree());
+    // prints:
+    // ■──Order 1002 lacks an address  {level=WARN,tags=[default,ui]}
+    // │
+    // ├──Order 1003 was not saved  {level=ERROR,tags=[default,ops,ui]}
+    // │
+    // └──Import started by user jdoe  {level=INFO,tags=[audit,default]}
+  }
+}
 ```
 
-The `forTag()` method assigns a single tag, while `forTags()` accepts multiple. Messages without an explicit tag still
-receive the implicit `default` tag. Tags become powerful when combined with matchers during formatting or querying, as
-covered in the [Tags](../core/tags.md) and [Querying](../core/querying.md) sections.
+`forTag(...)` adds one tag and `forTags(...)` adds several. Tags become useful when a protocol is formatted or queried,
+because a matcher can select the messages for one audience. The [Tags](../core/tags.md) page covers tags and the rules
+that add tags automatically.
 
 
 ## Groups
 
-Groups organize related messages into a named, hierarchical scope. A group can carry its own header message and
-parameters, and its entries appear indented when rendered as a tree. Groups are created from the protocol (or from
-another group for nesting) and act as a `Protocol` themselves, meaning messages are added to them in exactly the same
-way.
+An import processes many orders, and the findings of one order belong together. A group collects them under a header
+message. Groups are created from a protocol or from another group, and messages are added to a group exactly as they
+are added to a protocol.
 
-```java
+```java title="GroupExample.java"
 import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.ProtocolGroup;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-StringProtocolFactory factory =
-    StringProtocolFactory.createJavaMessageFormatFactory();
+public class GroupExample
+{
+  public static void main(String[] args)
+  {
+    Protocol<String> protocol = StringProtocolFactory
+        .createJavaMessageFormatFactory()
+        .createProtocol();
 
-Protocol<String> protocol = factory.createProtocol();
+    protocol.info().message("Import started");
 
-protocol
-    .info()
-    .message("Import started");
+    ProtocolGroup<String> order = protocol
+        .createGroup("order-1002")
+        .setGroupMessage("Order {0}")
+        .with("0", "1002");
+    order.info().message("3 line items read");
+    order.warn().message("Delivery address is missing");
 
-ProtocolGroup<String> orderGroup = protocol
-    .createGroup("order-4711")
-    .setGroupMessage("Order {0}")
-    .with("0", 4711);
+    protocol.info().message("Import finished");
 
-orderGroup
-    .info()
-    .message("Parsing line items");
-orderGroup
-    .warn()
-    .message("Quantity {0} exceeds limit")
-    .with("0", 500);
-
-protocol
-    .info()
-    .message("Import finished");
-
-String tree = protocol.toStringTree();
-// Renders:
-// ■──Import started  {level=INFO,tags=[default]}
-// │
-// ├──Order 4711  {level=INFO,tags=[default]}
-// │  │
-// │  ├──Parsing line items  {level=INFO,...}
-// │  │
-// │  └──Quantity 500 exceeds limit  {level=WARN,...}
-// │
-// └──Import finished  {level=INFO,tags=[default]}
+    System.out.print(protocol.toStringTree());
+    // prints:
+    // ■──Import started  {level=INFO,tags=[default]}
+    // │
+    // ├──Order 1002  {level=WARN}
+    // │  │
+    // │  ├──3 line items read  {level=INFO,tags=[default]}
+    // │  │
+    // │  └──Delivery address is missing  {level=WARN,tags=[default]}
+    // │
+    // └──Import finished  {level=INFO,tags=[default]}
+  }
+}
 ```
 
-The string passed to `createGroup("order-4711")` assigns a unique name that can later be used to retrieve the group via
-`protocol.getGroupByName("order-4711")`. The `setGroupMessage(...)` call defines the header line that appears as the
-group node in the tree, and `with()` provides the parameter values for that header. Detailed coverage of group
-visibility, level limits, and nesting is available in the [Groups](../core/groups.md) section.
+The name passed to `createGroup(...)` identifies the group within the protocol, so it can be found again with
+`getGroupByName("order-1002")`. `setGroupMessage(...)` defines the header of the group, and `with(...)` adds a
+parameter to the header. The level shown for the header is derived from the messages in the group. The
+[Groups](../core/groups.md) page explains headers, visibility and level limits.
 
 
-## Formatting as JSON
+## Formatting for an Audience
 
-Besides the ASCII tree, the library ships a `JsonProtocolFormatter` that produces a JSON array of message objects.
+A protocol is usually formatted more than once. The operations team reads the complete protocol, while the user
+interface shows only the messages meant for the user. `format(...)` takes a protocol formatter and a matcher that
+selects the messages to include.
 
-```java
+```java title="JsonExample.java"
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 import de.sayayi.lib.protocol.formatter.JsonProtocolFormatter;
-import static de.sayayi.lib.protocol.matcher.MessageMatchers.any;
 
-String json = protocol.format(new JsonProtocolFormatter<>(), any());
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;
+
+public class JsonExample
+{
+  public static void main(String[] args)
+  {
+    Protocol<String> protocol = StringProtocolFactory
+        .createPlainTextFactory()
+        .createProtocol();
+
+    protocol
+        .info()
+        .forTag("audit")
+        .message("Import started by user jdoe");
+    protocol
+        .warn()
+        .forTag("ui")
+        .message("Order 1002 has no delivery address");
+
+    String json = protocol.format(
+        new JsonProtocolFormatter<>(), hasTag("ui"));
+
+    System.out.println(json);
+    // prints (creation time differs):
+    // [
+    //   {
+    //     "creation-time": "2026-12-01T19:53:33.225Z",
+    //     "group": false,
+    //     "group-message": false,
+    //     "level": "warn",
+    //     "level-severity": 300,
+    //     "message": "Order 1002 has no delivery address",
+    //     "message-id": "Order 1002 has no delivery address",
+    //     "throwable": false,
+    //     "tags": [
+    //       "ui"
+    //     ]
+    //   }
+    // ]
+  }
+}
 ```
 
-The `format()` method accepts any `ProtocolFormatter` together with a `MessageMatcher` that determines which entries
-are included. The `any()` matcher includes everything. The resulting JSON contains objects with `level`, `message`,
-`group`, `tags`, `creation-time`, and `message-id` properties. Group entries nest their children in a `messages` array.
-The [JSON Formatter](../formatting/json-formatter.md) and [Technical Formatter](../formatting/technical-formatter.md) 
-sections cover both formatters in detail.
+The matcher `hasTag("ui")` selects the warning and leaves out the audit message. The JSON formatter writes each
+selected message as an object with its level, text, tags and some metadata. The
+[Formatting](../formatting/protocol-formatter.md) section describes all formatters and how to write new ones.
 
 
 ## Querying
 
-Before formatting, it is often useful to check whether a protocol contains entries of interest or to count them. The
-`ProtocolQueryable` interface, implemented by every protocol and group, provides `matches()` and
-`getVisibleEntryCount()` for this purpose.
+Before a protocol is formatted, the operation often needs to know what it contains. An import that recorded errors
+might roll back its transaction, and a user interface might show a warning icon only if there are warnings for the
+user. `matches(...)` tests whether any message satisfies a matcher, and `getVisibleEntryCount(...)` counts them.
 
-```java
+```java title="QueryExample.java"
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.isError;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.isWarn;
-import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;
 
-boolean hasErrors = protocol.matches(isError());
-int warningCount = protocol
-    .getVisibleEntryCount(hasTag("ui").and(isWarn()));
+public class QueryExample
+{
+  public static void main(String[] args)
+  {
+    Protocol<String> protocol = StringProtocolFactory
+        .createPlainTextFactory()
+        .createProtocol();
+
+    protocol.warn().forTag("ui").message("Order 1002 is incomplete");
+    protocol.info().forTag("ui").message("Order 1004 was imported");
+
+    boolean failed = protocol.matches(isError());
+    // false: no message has level ERROR or higher
+
+    int userWarnings =
+        protocol.getVisibleEntryCount(hasTag("ui").and(isWarn()));
+    // 1: only the message about order 1002
+
+    System.out.println(failed + " " + userWarnings);
+    // prints: false 1
+  }
+}
 ```
 
-Matchers compose through `and()` and `or()` methods, allowing arbitrarily complex filter expressions. The
-[Querying](../core/querying.md) and [Programmatic Matchers](../matcher/programmatic-matchers.md)
-sections explore matcher composition in depth.
+Level matchers such as `isWarn()` match the given level and every level above it, so `isWarn()` also matches errors.
+Matchers are combined with `and(...)` and `or(...)`. The [Querying](../core/querying.md) page and the
+[Programmatic Matchers](../matcher/programmatic-matchers/index.md) section explain matchers in depth.
 
 
-## Complete Example
+## Next Steps
 
-The following example combines all concepts into a realistic scenario: an order import service that processes multiple
-orders, records validation findings for different audiences, attaches exceptions, and renders the protocol both as a
-diagnostic tree and as filtered JSON for the UI layer.
-
-```java
-import de.sayayi.lib.protocol.Protocol;
-import de.sayayi.lib.protocol.ProtocolGroup;
-import de.sayayi.lib.protocol.factory.StringProtocolFactory;
-import de.sayayi.lib.protocol.formatter.JsonProtocolFormatter;
-import static de.sayayi.lib.protocol.matcher.MessageMatchers.*;
-
-StringProtocolFactory factory =
-    StringProtocolFactory.createJavaMessageFormatFactory();
-
-Protocol<String> protocol = factory.createProtocol();
-
-// top-level status
-protocol
-    .info()
-    .forTag("ui")
-    .message("Order import started");
-
-// --- first order group ---
-ProtocolGroup<String> order1 = protocol
-    .createGroup("order-1001")
-    .setGroupMessage("Order {0}")
-    .with("0", 1001);
-
-order1
-    .info()
-    .forTag("audit")
-    .message("Received {0} line items")
-    .with("0", 5);
-
-order1
-    .debug()
-    .forTag("ops")
-    .message("Mapped to warehouse region {0}")
-    .with("0", "EU-WEST");
-
-order1
-    .warn()
-    .forTags("ui", "validation")
-    .message("Delivery date {0} is in the past")
-    .with("0", "2025-12-01");
-
-order1
-    .info()
-    .forTag("ui")
-    .message("Order accepted with warnings");
-
-// --- second order group ---
-ProtocolGroup<String> order2 = protocol
-    .createGroup("order-1002")
-    .setGroupMessage("Order {0}")
-    .with("0", 1002);
-
-order2
-    .info()
-    .forTag("audit")
-    .message("Received {0} line items")
-    .with("0", 3);
-
-order2
-    .error(new IllegalStateException("constraint"))
-    .forTags("ui", "ops")
-    .message("Duplicate order number detected");
-
-order2.warn()
-    .forTag("validation")
-    .message("Customer {0} flagged for review")
-    .with("0", "CUST-887");
-
-order2.error(new RuntimeException("timeout"))
-    .forTag("ops")
-    .message("Persistence failed after {0}ms")
-    .with("0", 3000);
-
-// top-level status
-protocol.info()
-    .forTag("ui")
-    .message("Order import completed");
-
-protocol.warn()
-    .forTag("ops")
-    .message("{0} order(s) require attention")
-    .with("0", 1);
-
-// --- formatting ---
-
-// full diagnostic tree (all messages)
-String diagnosticTree = protocol.toStringTree();
-
-// JSON for the UI (only messages tagged "ui")
-String uiJson = protocol.format(
-    new JsonProtocolFormatter<>(), hasTag("ui"));
-
-// count errors across all groups
-int errorCount = protocol.getVisibleEntryCount(isError());
-
-// check if any validation issues exist
-boolean hasValidationFindings = protocol.matches(hasTag("validation"));
-```
-
-This protocol contains two groups with a total of ten messages spread across four tags (ui, audit, ops, validation)
-and four severity levels. The `toStringTree()` call produces the full hierarchy for developers and operators. The
-filtered JSON call extracts only messages relevant to the end user. The query methods provide quick counts and existence
-checks without iterating manually.
-
-The following sections cover each concept in depth: [Levels](../core/levels.md),
-[Tags](../core/tags.md), [Groups](../core/groups.md),
-[Parameters](../core/parameters.md), and [Factories](../configuration/protocol-factory.md).
+The [Core Concepts](../core/protocols-and-messages.md) section explains protocols, messages, levels, tags, groups,
+parameters and querying one at a time. The [Configuration](../configuration/index.md) section shows how messages can
+be loaded from resource bundles or from the message-format library, and how they are formatted. Matchers can also be
+written as text, which the [Expression Language](../matcher/expression-language/index.md) page describes.

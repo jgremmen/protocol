@@ -1,15 +1,34 @@
 # ToStringMessageFormatter
 
-`ToStringMessageFormatter` invokes `toString()` on the internal message object. It performs no parameter substitution
-at all. The companion constant `ToStringMessageFormatter.IDENTITY` is a specialized variant for `M = String` that
-returns the message string directly without calling `toString()`.
+`ToStringMessageFormatter` returns the message without any parameter substitution. It suits messages whose text is
+complete when it is recorded, and protocols whose parameters are meant for matchers or custom protocol formatters
+rather than for the text.
 
-This formatter is useful when messages are pre-formatted strings that need no further processing, or when parameter
-values are embedded in the message text at creation time rather than at formatting time.
+`ToStringMessageFormatter.IDENTITY` is the formatter for `M = String`; it returns the stored string. It is the
+formatter of `StringProtocolFactory.createPlainTextFactory()`. `ToStringMessageFormatter.getInstance()` returns a
+formatter for any message type, which calls `toString()` on the message object.
 
 ```java
-import de.sayayi.lib.protocol.message.formatter.ToStringMessageFormatter;
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-// IDENTITY returns the String as-is
-var formatter = ToStringMessageFormatter.IDENTITY;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasParamValue;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createPlainTextFactory()
+    .createProtocol();
+
+protocol
+    .warn()
+    .message("Order {0} has no delivery address")
+    .with("0", "1002");
+
+String tree = protocol.toStringTree();
+// ■──Order {0} has no delivery address  {level=WARN,tags=[default]}
+
+boolean order1002 = protocol.matches(hasParamValue("0", "1002"));
+// order1002 == true: the parameter is stored, but not substituted
 ```
+
+The placeholder appears unchanged in the output. Parameters are still stored with the message, so matchers and
+custom protocol formatters can use them.

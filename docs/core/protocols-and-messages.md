@@ -1,232 +1,248 @@
 # Protocols and Messages
 
-A `Protocol` is the central container in the Protocol library. It collects structured messages that accumulate during
-a business operation, such as an import job, a validation pass, or a multi-step workflow. Rather than scattering
-diagnostic output across log files and return values, a protocol keeps every message in one place. The messages can
-later be filtered, counted, and formatted into different representations for different audiences.
+A `Protocol` collects the messages that accumulate while a business operation runs, such as an import job, a
+validation pass or a multi-step workflow. Instead of spreading this information over log files, exceptions and return
+values, the operation records it in one place. The messages keep their level, their tags, their parameters and their
+position in the structure of the operation. Afterwards they can be queried, filtered and formatted for different
+audiences.
 
 
 ## The Protocol Interface
 
-The `Protocol<M>` interface is generic. The type parameter `M` represents the internal message format that the factory
-uses to store message content. For most applications `M` is simply `String`, meaning the text passed to `message()` is
-stored as-is. Other setups map the message string to a resource bundle key, a parsed template, or an object from the
-Message Format library. The choice of `M` is determined by the `ProtocolFactory` that creates the protocol; application
-code that only records and reads messages rarely needs to interact with `M` directly.
+`Protocol<M>` is generic. The type parameter `M` is the internal representation of a message, which is chosen by the
+factory that created the protocol. With the factories of `StringProtocolFactory`, `M` is `String` and the text passed
+to `message(...)` is stored as it is. Other factories store a message object resolved from a resource bundle or a
+parsed template of the message-format library. Code that only records messages hardly ever deals with `M` directly,
+because it always passes strings to the builder. The [Factories](../configuration/protocol-factory.md) page explains
+how a factory determines `M`.
 
 
 ## Creating a Protocol
 
-Every protocol is created through a `ProtocolFactory`. The factory is typically instantiated once during application
-startup and reused whenever a new operation requires its own protocol.
+A protocol is always created by a `ProtocolFactory`. The factory holds the configuration that all its protocols share,
+so it is usually created once and kept, for example in a static field or as a bean of a dependency injection container.
+Each operation then creates its own protocol.
+
+```java title="OrderImport.java"
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+
+public class OrderImport
+{
+  // shared by all import runs
+  private static final StringProtocolFactory FACTORY =
+      StringProtocolFactory.createJavaMessageFormatFactory();
+
+  public Protocol<String> run()
+  {
+    // a new, empty protocol for this run
+    Protocol<String> protocol = FACTORY.createProtocol();
+
+    protocol.info().message("Import started");
+    return protocol;
+  }
+}
+```
+
+Every protocol and every group receives an id of type `long` when it is created. The ids are taken from a single
+counter for the whole JVM, so they are unique across all factories. `getId()` returns the id, which can be used to
+correlate a protocol with log entries.
 
 ```java
 import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-// create the factory once
 StringProtocolFactory factory =
     StringProtocolFactory.createJavaMessageFormatFactory();
 
-// create a protocol per operation
-Protocol<String> protocol = factory.createProtocol();
-```
+Protocol<String> first = factory.createProtocol();
+Protocol<String> second = factory.createProtocol();
 
-Each call to `createProtocol()` returns a fresh, empty protocol. Every protocol receives a unique `long` ID,
-assigned by a global atomic counter in the factory infrastructure. The ID can be retrieved with `getId()` and is
-useful for correlating protocols in logs or diagnostics.
-
-```java
-long id = protocol.getId();
-// e.g. 1, 2, 3, … — unique across all
-// protocols created by any factory
+boolean distinct = first.getId() != second.getId();
+// distinct == true
 ```
 
 
 ## Adding Messages
 
-Messages are added through a fluent builder chain. The chain starts by selecting a severity level, then optionally
-attaches tags and a throwable, and ends by specifying the message text. The general shape of the chain is:
+A message is added with a chain of builder calls. The chain starts by selecting the level, optionally adds tags and an
+exception, and ends with the message text. Parameters can be attached after the text.
 
-**level → tags → throwable → message → parameters**
-
-The `Protocol` interface provides convenience methods for the four standard severity levels (`debug()`, `info()`,
-`warn()`, `error()`) and a generic `add(Level)` method for custom levels. Each of these returns a
-`ProtocolMessageBuilder` that collects metadata before the message is committed.
+`Protocol` offers `debug()`, `info()`, `warn()` and `error()` for the predefined levels, `error(Throwable)` for an
+error with an exception, and `add(Level)` for any other level. Each of them returns a `ProtocolMessageBuilder`. The
+builder collects the tags and the exception, and its `message(String)` method adds the message to the protocol.
 
 ```java
-// info-level message with a tag
-protocol
-    .info()
-    .forTag("ui")
-    .message("Upload complete");
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-// error with an exception attached
+import java.io.IOException;
+
+Protocol<String> protocol = StringProtocolFactory
+    .createJavaMessageFormatFactory()
+    .createProtocol();
+
+// a warning meant for the user interface
+protocol
+    .warn()
+    .forTag("ui")
+    .message("Order 1002 has no delivery address");
+
+// an error together with the exception that caused it
 protocol
     .error(new IOException("disk full"))
     .forTag("ops")
-    .message("Storage write failed");
+    .message("Order 1003 could not be saved");
 
-// custom level (severity 250)
-protocol
-    .add(() -> 250)
-    .message("Custom severity event");
+String tree = protocol.toStringTree();
+// ■──Order 1002 has no delivery address  {level=WARN,tags=[default,ui]}
+// │
+// └──Order 1003 could not be saved  {level=ERROR,tags=[default,ops]}
 ```
 
-Calling `message(...)` finalizes the builder and adds the entry to the protocol. The string passed to `message()` is
-handed to the factory's `MessageProcessor`, which converts it into the internal representation `M`. If the processor
-uses `java.text.MessageFormat`, parameter placeholders like `{0}` can be included in the message text.
+A builder adds nothing to the protocol until `message(...)` is called. A builder that is abandoned before that simply
+has no effect.
 
 
-### The Builder Steps in Detail
+### The Builder Methods
 
-The builder steps can be combined in any order before `message()` is called, with the constraint that `message()` must
-come last.
+The methods of `ProtocolMessageBuilder` can be called in any order before `message(...)`.
 
-`forTag(String)` and `forTags(String...)` associate one or more tags with the message. Tags are covered in depth in the
-[Tags](tags.md) section.
+`forTag(String)` adds one tag, and `forTags(String...)` adds several. Both can be called more than once, and each
+call adds to the tags collected so far. A tag name must not be empty; an empty name is rejected with an
+`IllegalArgumentException`. The [Tags](tags.md) page explains tags in detail.
 
-`withThrowable(Throwable)` attaches an exception to the message. A common shorthand for error-level messages with a
-throwable is the `error(Throwable)` method, which is equivalent to `add(Level.Shared.ERROR).withThrowable(throwable)`.
+`withThrowable(Throwable)` attaches an exception to the message. The shorthand `error(Throwable)` is equivalent to
+`add(Level.Shared.ERROR).withThrowable(throwable)`. An exception can be attached to a message of any level.
 
-`message(String)` specifies the message text and commits the entry. It returns a `MessageParameterBuilder` that allows
-parameter values to be attached.
+```java
+import de.sayayi.lib.protocol.Level;
+
+// equivalent to protocol.error(ex).message(...)
+protocol
+    .add(Level.Shared.ERROR)
+    .withThrowable(new IllegalStateException("closed"))
+    .message("Order 1004 was skipped");
+
+// an exception on a warning
+protocol
+    .warn()
+    .withThrowable(new NumberFormatException("12,5"))
+    .message("Quantity of order 1005 was rounded");
+```
+
+`message(String)` hands the text to the factory's `MessageProcessor`, which turns it into the internal representation
+`M` and assigns a message id. With the factories of `StringProtocolFactory`, the text is stored unchanged. Other
+processors treat the text as a key and look up the actual message; such processors throw a `ProtocolException` if the
+key is unknown, and no message is added in that case. The
+[Message Processor](../configuration/processor/index.md) pages describe the available processors.
+
+`withMessage(M)` adds a message that is already in the internal representation and skips the message processor. It is
+useful with factories whose `M` is not `String`, when the application has already obtained the message object. The
+message id is derived from the object by the processor's `getIdFromMessage(M)` method.
 
 
 ### Message Parameters
 
-The `MessageParameterBuilder` returned by `message()` supports `with(String, Object)` and its typed overloads for
-`boolean`, `int`, `long`, `float`, and `double`. Parameter names are free-form strings, though alphanumeric names
-matching `\p{Alnum}\p{Graph}*` are recommended. Multiple `with()` calls can be chained, and `with(Map)` sets several
-parameters at once.
+`message(...)` returns a `MessageParameterBuilder`. Its `with(String, Object)` method attaches a named parameter to the
+message, and overloads for `boolean`, `int`, `long`, `float` and `double` avoid explicit boxing. `with(Map)` attaches
+all entries of a `Map<String,Object>`. A parameter name must not be empty.
 
 ```java
+// MessageFormat placeholders refer to the parameters "0" and "1"
 protocol
     .info()
-    .message("Processed {0} of {1} records")
-    .with("0", 42)
-    .with("1", 100);
+    .message("Imported {0} of {1} orders")
+    .with("0", 48)
+    .with("1", 50);
+// formatted text: "Imported 48 of 50 orders"
 ```
 
-Because `MessageParameterBuilder` also implements `Protocol`, the next message can be chained directly after the
-parameter calls without obtaining a separate reference to the protocol.
+`MessageParameterBuilder` extends `Protocol`. The next message can therefore be added directly in the same chain, and
+the builder behaves exactly like the protocol the message was added to.
 
 ```java
-// chaining two messages in one statement
+// two messages in one statement
 protocol
     .info()
-    .forTag("audit")
-    .message("Batch {0} started")
-    .with("0", "B-001")
+    .message("Order {0} read")
+    .with("0", "1006")
     .warn()
-    .forTag("validation")
-    .message("Missing field {0}")
-    .with("0", "email");
+    .forTag("ui")
+    .message("Order {0} has no customer number")
+    .with("0", "1006");
 ```
 
-Protocol-level and message-level parameters are covered in detail in the [Parameters](parameters.md) section.
+Parameters can also be set on the protocol itself, in which case every message of the protocol sees them. The
+[Parameters](parameters.md) page describes both kinds of parameters and how they interact.
 
 
 ## Message Identity
 
-Every message stored in a protocol carries a message ID and a creation timestamp. The message ID is produced by the
-factory's `MessageProcessor` when `processMessage(String)` is called. The default `StringMessageProcessor` generates
-a random UUID for each message. Other processors, such as `ResourceBundleMessageProcessor`, can use the message string
-itself as the ID, making it possible to look up messages by a known key.
+Each message has an id and a creation time. The id is assigned by the message processor and identifies what the
+message says, not which entry in the protocol it is. `StringMessageProcessor`, which all factories of
+`StringProtocolFactory` use, takes the message text itself as id. Two messages with the same text therefore have the
+same id. The processors for resource bundles, maps and properties use the lookup key as id.
 
-The creation timestamp records the wall-clock time at which the message was added, measured in milliseconds since the
-Unix epoch. Both values are accessible through the `GenericMessage` interface.
+The creation time is the wall-clock time in milliseconds since the epoch at which the message was added. Both values
+are available from the `MessageParameterBuilder` returned by `message(...)`, because it also implements
+`Protocol.GenericMessage`.
 
 ```java
 import de.sayayi.lib.protocol.Protocol.MessageParameterBuilder;
 
-MessageParameterBuilder<String> builder = protocol
+MessageParameterBuilder<String> imported = protocol
     .info()
-    .message("Step completed");
+    .message("Order {0} imported")
+    .with("0", "1007");
 
-String messageId = builder.getMessageId();
-long createdAt = builder.getTimeMillis();
+String messageId = imported.getMessageId();
+// messageId == "Order {0} imported"
+
+long createdAt = imported.getTimeMillis();
+// milliseconds since 1970-01-01T00:00:00Z
 ```
 
-
-## Protocol-Level Parameters
-
-In addition to message-level parameters set via `with()`, a protocol itself can carry parameters. These are set with
-`set(String, Object)` and retrieved with `get(String)` or the type-safe `get(String, Class)`. Protocol-level parameters
-are inherited by all messages and groups added to the protocol, so they act as shared context values.
-
-```java
-protocol.set("batchId", "B-2026-08");
-protocol.set("retryCount", 3);
-
-protocol
-    .info()
-    .message("Batch {0} attempt {1}")
-    .with("0", protocol.get("batchId"))
-    .with("1", protocol.get("retryCount"));
-
-// type-safe retrieval
-String batchId = protocol.get("batchId", String.class);
-Integer retries = protocol.get("retryCount", Integer.class);
-// returns null if the type does not match
-String wrong = protocol.get("retryCount", String.class);
-```
+The message id is the criterion of the matcher `hasMessage(String)`, which finds all messages with a given id. With
+resource bundles, the id is the bundle key, which makes such a matcher independent of the language of the message.
 
 
 ## Protocol Hierarchy
 
-Protocols can form a parent-child hierarchy through groups. When `createGroup()` or `createGroup(name)` is called on a
-protocol, the resulting `ProtocolGroup` is a child of that protocol. The group itself is also a `Protocol`, so it
-supports the same message-building and querying operations.
+A protocol can contain groups, and groups can contain further groups. `createGroup()` creates a `ProtocolGroup` as a
+child of the protocol it is called on. Because `ProtocolGroup` extends `Protocol`, a group supports the same builder,
+query and format methods as a protocol.
 
 ```java
+import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.ProtocolGroup;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-ProtocolGroup<String> child = protocol.createGroup("validation");
+Protocol<String> protocol = StringProtocolFactory
+    .createJavaMessageFormatFactory()
+    .createProtocol();
 
-// navigate the hierarchy
-Protocol<String> parent = child.getParent();
-// parent == protocol
+ProtocolGroup<String> order = protocol.createGroup("order-1002");
+ProtocolGroup<String> lineItem = order.createGroup("line-1");
 
-Protocol<String> root = child.getRootProtocol();
-// root == protocol (same as parent here)
+boolean parentIsOrder = lineItem.getParent() == order;
+// parentIsOrder == true
+
+boolean rootIsProtocol = lineItem.getRootProtocol() == protocol;
+// rootIsProtocol == true
+
+boolean rootHasParent = protocol.getParent() != null;
+// rootHasParent == false
 ```
 
-`getParent()` returns the immediate parent protocol, or `null` for a root protocol. `getRootProtocol()`, available only
-on `ProtocolGroup`, walks up the chain and returns the top-level protocol. Groups can be nested arbitrarily deep, and
-each level inherits the parameters and tag propagation rules of its ancestors.
-
-Groups, their visibility settings, and nesting behavior are covered in the [Groups](groups.md) section.
+`getParent()` returns the protocol or group a group was created on, and `null` for a protocol created by a factory.
+`getRootProtocol()` exists only on `ProtocolGroup` and returns the protocol at the top of the hierarchy.
+`isProtocolGroup()` tells the two kinds apart. Groups inherit the parameters and the tag propagation rules of their
+ancestors. The [Groups](groups.md) page covers headers, visibility, level limits and nesting.
 
 
 ## Thread Safety
 
-Protocol instances are **not** thread-safe. All message-building, querying, and formatting operations on a single
-protocol must happen on the same thread. Concurrent modification leads to undefined behavior.
-
-A common pattern for multi-threaded workloads is to create a separate `ProtocolGroup` for each thread from a shared
-parent protocol. Each thread writes exclusively to its own group, and the parent protocol is not used for formatting
-or querying until all threads have finished. This avoids synchronization while still collecting all results under a
-single root.
-
-```java
-// parent protocol, created on the main thread
-Protocol<String> protocol = factory.createProtocol();
-
-// each worker thread gets its own group
-ProtocolGroup<String> threadGroup =
-    protocol.createGroup("worker-" + threadId);
-
-// safe: each thread writes only to its group
-threadGroup
-    .info()
-    .message("Processing item {0}")
-    .with("0", itemId);
-
-// after all threads complete, format on the
-// main thread
-String tree = protocol.toStringTree();
-```
-
-This works because group creation itself is a lightweight operation and groups maintain their own internal entry list.
-As long as the parent protocol is not read while worker threads are still writing, no data races occur.
+A protocol is not thread safe. Adding messages, querying and formatting must not happen concurrently on the same
+protocol. Several threads can still contribute to one protocol by working in separate groups, under conditions that
+the [Thread Safety](../reference/thread-safety.md) page describes.

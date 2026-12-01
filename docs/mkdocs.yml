@@ -34,12 +34,31 @@ nav:
     - core/parameters.md
     - core/querying.md
   - Matchers:
-    - matcher/programmatic-matchers.md
-    - matcher/expression-language.md
+    - Programmatic Matchers:
+      - matcher/programmatic-matchers/index.md
+      - Property Matchers: matcher/programmatic-matchers/property-matchers.md
+      - Structure Matchers: matcher/programmatic-matchers/structure-matchers.md
+      - Custom Matchers: matcher/programmatic-matchers/custom-matchers.md
+      - Tag Selector Conversion: matcher/programmatic-matchers/tag-selector-conversion.md
+    - Expression Language:
+      - matcher/expression-language/index.md
+      - Matchers and Tag Selectors: matcher/expression-language/expressions.md
+      - Lexical Rules: matcher/expression-language/lexical-rules.md
+      - Level Resolver: matcher/expression-language/level-resolver.md
   - Formatting:
     - formatting/protocol-formatter.md
     - formatting/technical-formatter.md
     - formatting/json-formatter.md
-    - formatting/html-formatter.md
+    - HTML Formatter:
+      - formatting/html/index.md
+      - HTML Encoding: formatting/html/encoding.md
+      - Customization: formatting/html/customization.md
+      - Font Awesome Icons: formatting/html/font-awesome.md
+      - Styling: formatting/html/styling.md
+      - Collapsible Groups: formatting/html/collapsible-groups.md
     - formatting/custom-formatter.md
     - formatting/iterating.md
+  - Reference:
+    - reference/expression-grammar.md
+    - reference/error-handling.md
+    - reference/thread-safety.md
