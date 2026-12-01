@@ -33,8 +33,8 @@ import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.NavigableMap;
 import java.util.Set;
-import java.util.SortedMap;
 import java.util.StringJoiner;
 import java.util.TreeMap;
 import java.util.regex.Pattern;
@@ -45,7 +45,6 @@ import static de.sayayi.lib.protocol.Level.Shared.ERROR;
 import static de.sayayi.lib.protocol.Level.Shared.INFO;
 import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
 import static de.sayayi.lib.protocol.Level.Shared.WARN;
-import static de.sayayi.lib.protocol.Level.compare;
 import static java.util.Locale.ROOT;
 import static java.util.Map.entry;
 import static java.util.Map.ofEntries;
@@ -501,7 +500,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
     );
 
 
-    private final SortedMap<Level,Set<String>> levelIconMap;
+    private final NavigableMap<Level,Set<String>> levelIconMap;
 
 
     /**
@@ -586,27 +585,18 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
 
     /**
-     * Determines the Font Awesome icon class for the given message's level by finding the closest matching entry in
-     * the level-to-icon map.
+     * Determines the Font Awesome icon classes for the given message's level. These are the classes mapped to the most
+     * severe level in the level-to-icon map whose severity is not above the message level.
      *
-     * @param message  message to get the icon class for, not {@code null}
+     * @param message  message to get the icon classes for, not {@code null}
      *
-     * @return  Font Awesome CSS class name, or {@code null} if no mapping matches
+     * @return  Font Awesome CSS class names, or an empty set if no mapping matches
      */
     @Contract(pure = true)
     protected @NotNull Set<String> getIconClassName(@NotNull GenericMessageWithLevel<M> message)
     {
-      final var level = message.getLevel();
-      final var iconClassName = levelIconMap.get(level);
-
-      if (iconClassName != null)
-        return iconClassName;
-
-      for(final var levelIconClassEntry: levelIconMap.entrySet())
-        if (compare(level, levelIconClassEntry.getKey()) >= 0)
-          return levelIconClassEntry.getValue();
-
-      return Set.of();
+      final var levelIconClassEntry = levelIconMap.ceilingEntry(message.getLevel());
+      return levelIconClassEntry == null ? Set.of() : levelIconClassEntry.getValue();
     }
   }
 }

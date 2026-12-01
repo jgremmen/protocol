@@ -38,12 +38,15 @@ import java.io.StringReader;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
 import static de.sayayi.lib.protocol.Level.Shared.DEBUG;
 import static de.sayayi.lib.protocol.Level.Shared.ERROR;
+import static de.sayayi.lib.protocol.Level.Shared.HIGHEST;
 import static de.sayayi.lib.protocol.Level.Shared.INFO;
 import static de.sayayi.lib.protocol.Level.Shared.WARN;
 import static de.sayayi.lib.protocol.ProtocolGroup.Visibility.FLATTEN;
@@ -56,6 +59,7 @@ import static de.sayayi.lib.protocol.matcher.MessageMatchers.any;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.isWarn;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Named.named;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 
@@ -504,6 +508,35 @@ class HtmlProtocolFormatterTest
             </ul>
           </div>
           """);
+    }
+
+
+    static Stream<Arguments> iconCases()
+    {
+      return Stream.of(
+          arguments(HIGHEST, List.of("error-icon")),
+          arguments(ERROR, List.of("error-icon")),
+          arguments(WARN, List.of("info-icon")),
+          arguments(named("severity 250", (Level)() -> 250), List.of("info-icon")),
+          arguments(INFO, List.of("info-icon")),
+          arguments(DEBUG, List.of()));
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}")
+    @MethodSource("iconCases")
+    @DisplayName("A level gets the icon of the most severe mapped level not above it, or no icon below all mapped levels")
+    void iconForLevel(Level level, List<String> expectedIconClasses)
+    {
+      final var formatter = new HtmlProtocolFormatter.WithFontAwesome<String>(
+          Map.of(ERROR, List.of("error-icon"), INFO, List.of("info-icon")));
+
+      assertEquals(Set.copyOf(expectedIconClasses), formatter.getIconClassName(new GenericMessageWithLevel<>() {
+        @Override public @NotNull Level getLevel() { return level; }
+        @Override public @NotNull String getMessageId() { return "id"; }
+        @Override public @NotNull String getMessage() { return "message"; }
+        @Override public @NotNull Map<String,Object> getParameterValues() { return Map.of(); }
+        @Override public long getTimeMillis() { return 0; }
+      }));
     }
   }
 
