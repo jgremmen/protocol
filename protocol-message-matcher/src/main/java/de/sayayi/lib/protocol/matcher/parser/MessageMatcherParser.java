@@ -341,7 +341,7 @@ public final class MessageMatcherParser
       {
         super(new BufferedTokenStream(lexer));
 
-        setErrorHandler(MessageMatcherErrorStrategy.INSTANCE);
+        setErrorHandler(new MessageMatcherErrorStrategy());
       }
 
 

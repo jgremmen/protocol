@@ -15,7 +15,6 @@
  */
 package de.sayayi.lib.protocol.matcher.parser.antlr;
 
-import org.antlr.v4.runtime.ANTLRErrorStrategy;
 import org.antlr.v4.runtime.DefaultErrorStrategy;
 import org.antlr.v4.runtime.InputMismatchException;
 import org.antlr.v4.runtime.Parser;
@@ -23,7 +22,7 @@ import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.Vocabulary;
 import org.antlr.v4.runtime.misc.IntervalSet;
 
-import org.jetbrains.annotations.ApiStatus;
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -39,23 +38,21 @@ import static org.antlr.v4.runtime.Token.EOF;
  * mismatches list the expected tokens by their display names, but only if there are at most 4 of them, and the end of
  * the input is reported as {@code "end of matcher"}.
  * <p>
- * The strategy is stateless and shared by all parsers through {@link #INSTANCE}.
+ * Like every {@link DefaultErrorStrategy}, the strategy keeps error recovery state for the parse in progress. Each
+ * parser must therefore use its own instance.
  *
  * @author Jeroen Gremmen
  * @since 1.2.0  (refactored in 1.6.0)
  */
-@ApiStatus.Internal
+@Internal
 public final class MessageMatcherErrorStrategy extends DefaultErrorStrategy
 {
-  /** Shared error strategy instance. */
-  public static final ANTLRErrorStrategy INSTANCE = new MessageMatcherErrorStrategy();
-
   /** Display name used for the end of the input. */
   private static final String EOF_DISPLAY_NAME = "end of matcher";
 
 
-  /** Creates the shared instance; use {@link #INSTANCE} to obtain it. */
-  private MessageMatcherErrorStrategy() {
+  /** Creates a new error strategy for a single parser. */
+  public MessageMatcherErrorStrategy() {
   }
 
 
@@ -165,7 +162,8 @@ public final class MessageMatcherErrorStrategy extends DefaultErrorStrategy
   @Contract(pure = true)
   private @NotNull Set<String> getTokenDisplayNames(@NotNull IntervalSet tokens, @NotNull Vocabulary vocabulary)
   {
-    return tokens.toSet()
+    return tokens
+        .toSet()
         .stream()
         .map(vocabulary::getDisplayName)
         .filter(s -> s != null && !s.isEmpty())
