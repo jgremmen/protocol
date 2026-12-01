@@ -17,6 +17,11 @@
 //file:noinspection SpellCheckingInspection
 
 
+plugins {
+  id 'java'
+}
+
+
 ext.resolveVersion = { artifactName ->
   configurations
           .compileClasspath
@@ -27,10 +32,10 @@ ext.resolveVersion = { artifactName ->
 }
 
 
-javadoc {
-  afterEvaluate {
-    title = "${project.description} ${version}"
-  }
+tasks.named('javadoc', Javadoc) {
+  // the description is set by the project build script, after this plugin has been applied. Javadoc.title is not a
+  // lazy property, so project build scripts must configure the javadoc task lazily using tasks.named('javadoc')
+  title = "${project.description} ${version}"
 
   (options as StandardJavadocDocletOptions).with {
     encoding 'UTF-8'

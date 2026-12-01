@@ -31,3 +31,7 @@ mockito-core = { module = 'org.mockito:mockito-core', version.ref = 'mockito' }
 owasp-encoder = { module = 'org.owasp.encoder:encoder', version.ref = 'owasp-encoder' }
 spring-web = { module = 'org.springframework:spring-web', version.ref = 'spring' }
 unbescape = { module = 'org.unbescape:unbescape', version.ref = 'unbescape' }
+
+[plugins]
+publish-on-central = { id = 'org.danilopianini.publish-on-central', version = '9.2.9' }
+test-logger = { id = 'com.adarshr.test-logger', version = '4.0.0' }

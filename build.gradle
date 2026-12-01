@@ -14,30 +14,24 @@
  * limitations under the License.
  */
 
-description = 'Protocol Library Projects'
-
-
-def gradleDirectory = layout.projectDirectory.dir('gradle')
-
-
-allprojects {
-  group = 'de.sayayi.lib'
-  version = rootProject.libs.versions.protocol.get()
-
-  ext.snapshot = (version as String).endsWith('-SNAPSHOT')
-  ext.releaseVersion = ext.snapshot ? (version as String)[0..-10] : version
-
-  layout.buildDirectory = '.build'
-
-  apply plugin: 'base'
-  apply from: gradleDirectory.file('repositories.gradle')
+plugins {
+  id 'protocol.base'
 }
 
 
-configure(subprojects.findAll { it.name.startsWith('protocol-') }) {
-  apply from: gradleDirectory.file('java-library.gradle')
-  apply from: gradleDirectory.file('javadoc.gradle')
-  apply from: gradleDirectory.file('publish.gradle')
+description = 'Protocol Library Projects'
+
+
+// repositories are declared in settings.gradle
+def repositoryDescriptions = gradle.repositoryDescriptions as List<String>
+
+tasks.register('showRepositories') {
+  group = 'help'
+  description = 'Show all configured repositories.'
+
+  doLast {
+    repositoryDescriptions.each { println it }
+  }
 }
 
 

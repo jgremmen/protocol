@@ -18,6 +18,12 @@
 //file:noinspection SpellCheckingInspection
 
 
+plugins {
+  id 'protocol.java-library'
+  id 'protocol.publish'
+}
+
+
 description = 'Protocol Library Core'
 
 
@@ -31,7 +37,7 @@ compileJava {
 }
 
 
-javadoc {
+tasks.named('javadoc', Javadoc) {
   (options as StandardJavadocDocletOptions).with {
     group('Protocol Core API', [
             'de.sayayi.lib.protocol',

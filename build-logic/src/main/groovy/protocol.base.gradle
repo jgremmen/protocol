@@ -14,35 +14,18 @@
  * limitations under the License.
  */
 
+// Common project settings, applied to the root project and all library projects.
 
-repositories {
-  // for releases don't use the snapshot repository to resolve dependencies
-  if (snapshot) {
-    maven {
-      name = 'MavenSnapshots'
-      url = 'https://central.sonatype.com/repository/maven-snapshots/'
-      mavenContent {
-        includeGroup 'de.sayayi.lib'
-        snapshotsOnly()
-      }
-    }
-  }
 
-  mavenCentral() {
-    mavenContent {
-      releasesOnly()
-    }
-  }
+plugins {
+  id 'base'
 }
 
 
-tasks.register('showRepositories') {
-  group = 'help'
-  description = 'Show all configured repositories.'
+group = 'de.sayayi.lib'
+version = versionCatalogs.named('libs').findVersion('protocol').get().requiredVersion
 
-  doLast {
-    repositories.each {
-      println "Repository: ${it.name} (${it.url})"
-    }
-  }
-}
+ext.snapshot = (version as String).endsWith('-SNAPSHOT')
+ext.releaseVersion = snapshot ? (version as String)[0..-10] : version
+
+layout.buildDirectory = '.build'

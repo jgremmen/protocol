@@ -17,6 +17,12 @@
 //file:noinspection DependencyNotationArgument
 
 
+plugins {
+  id 'protocol.java-library'
+  id 'protocol.publish'
+}
+
+
 description = 'Protocol Library Html Protocol Formatter'
 
 

@@ -17,6 +17,12 @@
 //file:noinspection DependencyNotationArgument
 
 
+plugins {
+  id 'protocol.java-library'
+  id 'protocol.publish'
+}
+
+
 description = 'Protocol Library Message Format Integration'
 
 
@@ -26,7 +32,7 @@ dependencies {
 }
 
 
-javadoc {
+tasks.named('javadoc', Javadoc) {
   (options as StandardJavadocDocletOptions).with {
     linksOffline(
         "https://javadoc.io/doc/org.jetbrains/annotations/${resolveVersion('annotations')}/",

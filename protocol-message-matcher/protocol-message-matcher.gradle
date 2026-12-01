@@ -18,6 +18,8 @@
 
 
 plugins {
+  id 'protocol.java-library'
+  id 'protocol.publish'
   id 'antlr'
   id 'idea'
 }
@@ -64,7 +66,7 @@ sourcesJar {
 }
 
 
-javadoc {
+tasks.named('javadoc', Javadoc) {
   exclude '**/*.tokens'
   exclude '**/*.interp'
 }

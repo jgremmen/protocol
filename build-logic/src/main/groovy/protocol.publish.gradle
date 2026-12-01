@@ -21,15 +21,16 @@
 import org.gradle.util.internal.TextUtil
 
 
-apply plugin: 'org.danilopianini.publish-on-central'
+plugins {
+  id 'protocol.base'
+  id 'org.danilopianini.publish-on-central'
+}
 
 
 publishOnCentral {
   repoOwner = 'jgremmen'
 
-  afterEvaluate {
-    projectLongName = "${project.description}"
-  }
+  projectLongName = provider { project.description }
 
   licenseName = 'Apache License, Version 2.0'
   licenseUrl = 'https://www.apache.org/licenses/LICENSE-2.0'
@@ -66,8 +67,8 @@ publishing {
         }
 
         credentials {
-          username = rootProject.findProperty('mavenCentralPortalUsername')
-          password = rootProject.findProperty('mavenCentralPortalPassword')
+          username = providers.gradleProperty('mavenCentralPortalUsername').orNull
+          password = providers.gradleProperty('mavenCentralPortalPassword').orNull
         }
       }
     }

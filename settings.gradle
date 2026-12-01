@@ -17,17 +17,46 @@
 //file:noinspection SpellCheckingInspection
 
 
-buildscript {
-  repositories {
-    gradlePluginPortal()
-    mavenCentral()
-  }
+pluginManagement {
+  includeBuild 'build-logic'
+}
 
-  dependencies {
-    classpath 'com.adarshr:gradle-test-logger-plugin:4.0.0'
-    classpath 'org.danilopianini.publish-on-central:org.danilopianini.publish-on-central.gradle.plugin:9.2.9'
+
+// the version catalog is not available in settings, so the protocol version is read from the catalog file
+def protocolVersion = (providers.fileContents(layout.rootDirectory.file('gradle/libs.versions.toml')).asText.get()
+        =~ /(?m)^protocol\s*=\s*'([^']+)'/)[0][1]
+def snapshot = protocolVersion.endsWith('-SNAPSHOT')
+
+
+dependencyResolutionManagement {
+  repositoriesMode = RepositoriesMode.FAIL_ON_PROJECT_REPOS
+
+  repositories {
+    // for releases don't use the snapshot repository to resolve dependencies
+    if (snapshot) {
+      maven {
+        name = 'MavenSnapshots'
+        url = 'https://central.sonatype.com/repository/maven-snapshots/'
+
+        mavenContent {
+          includeGroup 'de.sayayi.lib'
+          snapshotsOnly()
+        }
+      }
+    }
+
+    mavenCentral() {
+      mavenContent {
+        releasesOnly()
+      }
+    }
   }
 }
+
+
+// repository descriptions for the showRepositories task in the root project
+gradle.ext.repositoryDescriptions = dependencyResolutionManagement.repositories
+        .collect { "Repository: ${it.name} (${it.url})" as String }
 
 
 include 'protocol-core'

@@ -17,8 +17,15 @@
 //file:noinspection SpellCheckingInspection
 
 
-apply plugin: 'java-library'
-apply plugin: 'com.adarshr.test-logger'
+plugins {
+  id 'protocol.base'
+  id 'java-library'
+  id 'com.adarshr.test-logger'
+  id 'protocol.javadoc'
+}
+
+
+def libs = versionCatalogs.named('libs')
 
 
 configurations {
@@ -27,13 +34,13 @@ configurations {
 
 
 dependencies {
-  compileOnly rootProject.libs.jetbrains.annotations
+  compileOnly libs.findLibrary('jetbrains-annotations').get()
 
-  testImplementation rootProject.libs.mockito.core
-  testImplementation rootProject.libs.junit.jupiter.api
-  testImplementation rootProject.libs.junit.jupiter.params
+  testImplementation libs.findLibrary('mockito-core').get()
+  testImplementation libs.findLibrary('junit-jupiter-api').get()
+  testImplementation libs.findLibrary('junit-jupiter-params').get()
 
-  testRuntimeOnly rootProject.libs.junit.jupiter.engine
+  testRuntimeOnly libs.findLibrary('junit-jupiter-engine').get()
   testRuntimeOnly "org.junit.platform:junit-platform-launcher"
 }
 
@@ -78,7 +85,7 @@ tasks.withType(Jar).configureEach {
   }
 
   metaInf {
-    from rootProject.layout.projectDirectory.file('LICENSE')
+    from isolated.rootProject.projectDirectory.file('LICENSE')
   }
 }
 
