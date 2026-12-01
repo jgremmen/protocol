@@ -172,7 +172,7 @@ public final class MessageMatcherParser
     {
       super(SYNTAX_ERROR_FORMATTER);
 
-      this.classLoader = classLoader;
+      this.classLoader = classLoader != null ? classLoader : MessageMatcherParser.class.getClassLoader();
       this.levelResolver = levelResolver;
     }
 
@@ -354,11 +354,10 @@ public final class MessageMatcherParser
           final var qualifiedNameText = qualifiedName.getText();
           Class<?> clazz = null;
 
+          // never initialize the class: its static initializer must not run while parsing an expression
           try {
-            clazz = classLoader == null
-                ? Class.forName(qualifiedNameText)
-                : Class.forName(qualifiedNameText, false, classLoader);
-          } catch(ClassNotFoundException ignored) {
+            clazz = Class.forName(qualifiedNameText, false, classLoader);
+          } catch(ClassNotFoundException | LinkageError ignored) {
           }
 
           if (clazz == null || !Throwable.class.isAssignableFrom(clazz))

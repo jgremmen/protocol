@@ -91,6 +91,6 @@ abstract class AbstractGenericMessage<M> implements GenericMessage<M>
   @Override
   @UnmodifiableView
   public @NotNull Map<String,Object> getParameterValues() {
-    return parameterMap.unmodifyableMap();
+    return parameterMap.unmodifiableMap();
   }
 }

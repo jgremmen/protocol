@@ -117,7 +117,7 @@ class ParameterMapTest
   @DisplayName("get(), has() and the unmodifiable map look up parameters in the map and its parents")
   void lookupWithParents(String key, Object expected)
   {
-    final var unmodifiableMap = child.unmodifyableMap();
+    final var unmodifiableMap = child.unmodifiableMap();
 
     assertEquals(expected, child.get(key));
     assertEquals(expected != null, child.has(key));
@@ -158,9 +158,9 @@ class ParameterMapTest
 
   @Test
   @DisplayName("The unmodifiable map shows the merged parameters of the map and its parents")
-  void unmodifyableMap()
+  void unmodifiableMap()
   {
-    final var um = child.unmodifyableMap();
+    final var um = child.unmodifiableMap();
     final var expectedKeys = new HashSet<>(List.of("a", "b", "d", "f", "g", "h"));
     final var expectedMap = Map.of("a", "a1", "b", "b2", "d", "d2", "f", "f2", "g", "g1", "h", "h2");
 
@@ -174,6 +174,14 @@ class ParameterMapTest
     assertEquals(um, expectedMap);
     assertArrayEquals(new Object[] { "a", "b", "d", "f", "g", "h" }, um.keySet().toArray());
     assertArrayEquals(new String[] { "a", "b", "d", "f", "g", "h" }, um.keySet().toArray(new String[0]));
+  }
+
+
+  @Test
+  @SuppressWarnings("deprecation")
+  @DisplayName("The deprecated unmodifyableMap() returns the same view as unmodifiableMap()")
+  void deprecatedUnmodifyableMap() {
+    assertEquals(child.unmodifiableMap(), child.unmodifyableMap());
   }
 
 

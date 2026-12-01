@@ -42,7 +42,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 
 /**
- * Tests that {@link ParameterMap#unmodifyableMap()} and its collection views adhere to the {@link Map}, {@link Set},
+ * Tests that {@link ParameterMap#unmodifiableMap()} and its collection views adhere to the {@link Map}, {@link Set},
  * {@link java.util.Collection} and {@link Map.Entry} contracts.
  * <p>
  * The fixture is a parameter map with a parent, where the child overrides one parent parameter and contains a parameter
@@ -75,7 +75,7 @@ class ParameterMapViewTest
     child.put("d", "child-d");
     child.put("n", null);
 
-    view = child.unmodifyableMap();
+    view = child.unmodifiableMap();
 
     expected = new HashMap<>();
     expected.put("a", 1);
@@ -188,7 +188,7 @@ class ParameterMapViewTest
   void viewReflectsLaterChanges()
   {
     final var map = new ParameterMap();
-    final var liveView = map.unmodifyableMap();
+    final var liveView = map.unmodifiableMap();
 
     map.put("x", "1");
 

@@ -29,7 +29,6 @@ import static java.lang.Math.max;
 import static java.lang.System.arraycopy;
 import static java.util.Arrays.copyOf;
 import static java.util.Collections.emptyIterator;
-import static java.util.Collections.unmodifiableMap;
 import static java.util.Objects.requireNonNull;
 import static java.util.Spliterator.DISTINCT;
 import static java.util.Spliterator.NONNULL;
@@ -300,11 +299,28 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
    * {@link UnsupportedOperationException}.
    *
    * @return  unmodifiable map view, never {@code null}
+   *
+   * @since 1.7.0
    */
   @Contract(value = "-> new", pure = true)
   @UnmodifiableView
+  public @NotNull Map<String,Object> unmodifiableMap() {
+    return Collections.unmodifiableMap(new MapView(this));
+  }
+
+
+  /**
+   * Returns an unmodifiable {@link Map} view of the merged parameters.
+   *
+   * @return  unmodifiable map view, never {@code null}
+   *
+   * @deprecated  misspelled, use {@link #unmodifiableMap()} instead
+   */
+  @Deprecated(since = "1.7.0")
+  @Contract(value = "-> new", pure = true)
+  @UnmodifiableView
   public @NotNull Map<String,Object> unmodifyableMap() {
-    return unmodifiableMap(new MapView(this));
+    return unmodifiableMap();
   }
 
 
@@ -335,7 +351,7 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
    * <p>
    * {@link AbstractMap} provides {@code equals}, {@code hashCode}, {@code keySet} and {@code values} according to the
    * {@link Map} contract, based on {@link #entrySet()}. Modifications are rejected by the unmodifiable wrapper returned
-   * by {@link ParameterMap#unmodifyableMap()}.
+   * by {@link ParameterMap#unmodifiableMap()}.
    */
   private static final class MapView extends AbstractMap<String,Object>
   {

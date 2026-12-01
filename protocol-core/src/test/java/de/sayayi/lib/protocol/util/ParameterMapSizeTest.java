@@ -91,7 +91,7 @@ class ParameterMapSizeTest
 
     assertEquals(expectedSize, chain.child.size());
     assertEquals(countEntries(chain.child), chain.child.size());
-    assertEquals(expectedSize, chain.child.unmodifyableMap().size());
+    assertEquals(expectedSize, chain.child.unmodifiableMap().size());
   }
 
 
