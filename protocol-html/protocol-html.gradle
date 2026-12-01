@@ -50,6 +50,12 @@ publishOnCentral {
 }
 
 
+// computed at configuration time from the declared dependencies
+def optionalModules = configurations.optionalApi.dependencies
+        .collect { "${it.group}:${it.name}" as String }
+        .toSet()
+
+
 publishing {
   publications {
     withType(MavenPublication).configureEach {
@@ -59,14 +65,8 @@ publishing {
         url = "https://lib.sayayi.de/protocol/${releaseVersion}"
 
         withXml {
-          def optionalArtifactIds = configurations.optionalApi
-                  .resolvedConfiguration
-                  .firstLevelModuleDependencies
-                  .collect { it.moduleName }
-                  .toSet()
-
           asNode().dependencies[0]?.dependency?.each { dependency ->
-            if (dependency.artifactId.text() in optionalArtifactIds)
+            if ("${dependency.groupId.text()}:${dependency.artifactId.text()}" as String in optionalModules)
               dependency.appendNode('optional', 'true')
           }
         }
