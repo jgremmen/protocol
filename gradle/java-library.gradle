@@ -39,6 +39,11 @@ dependencies {
 
 
 java {
+  // applies to compile, test and javadoc tasks
+  toolchain {
+    languageVersion = JavaLanguageVersion.of(21)
+  }
+
   withJavadocJar()
   withSourcesJar()
 }
@@ -76,36 +81,16 @@ tasks.withType(Jar).configureEach {
 
 
 tasks.withType(JavaCompile).configureEach {
-  javaCompiler = javaToolchains.compilerFor {
-    languageVersion = JavaLanguageVersion.of(21)
-  }
-
   options.encoding = 'UTF-8'
   options.compilerArgs << '-parameters'
 }
 
 
 tasks.withType(Test).configureEach {
-  javaLauncher = javaToolchains.launcherFor {
-    languageVersion = JavaLanguageVersion.of(21)
-  }
-
   defaultCharacterEncoding = 'UTF-8'
 
   // Disable class data sharing to avoid the bootstrap classpath warning caused by the Mockito inline mock maker
   jvmArgs '-Xshare:off'
-}
-
-
-compileJava {
-  sourceCompatibility = 21
-  targetCompatibility = 21
-}
-
-
-compileTestJava {
-  sourceCompatibility = 21
-  targetCompatibility = 21
 }
 
 
