@@ -61,6 +61,32 @@ test {
 }
 
 
+// Tests in a named module (src/modulePathTest/java/module-info.java), run on the module path. They verify the module
+// descriptor of this project, e.g. exported packages, transitive requirements and service providers.
+testing {
+  suites {
+    modulePathTest(JvmTestSuite) {
+      useJUnitJupiter(libs.findVersion('junit').get().requiredVersion)
+
+      dependencies {
+        implementation project()
+      }
+
+      targets.configureEach {
+        testTask.configure {
+          shouldRunAfter test
+        }
+      }
+    }
+  }
+}
+
+
+tasks.named('check') {
+  dependsOn testing.suites.named('modulePathTest')
+}
+
+
 // Java version of the toolchain compiler, recorded in the jar manifest
 def compilerVersion = javaToolchains.compilerFor(java.toolchain).map { it.metadata.javaRuntimeVersion }
 
