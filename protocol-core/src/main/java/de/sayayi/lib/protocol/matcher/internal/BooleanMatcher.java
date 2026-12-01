@@ -26,8 +26,8 @@ import org.jetbrains.annotations.NotNull;
 
 
 /**
- * A constant matcher that unconditionally matches or rejects all messages. The two singleton instances {@link #ANY}
- * and {@link #NONE} also implement {@link TagSelector}, making them usable in both matcher and tag selector contexts.
+ * A constant matcher that unconditionally matches or rejects all messages. The two singleton instances {@link #ANY} and
+ * {@link #NONE} also implement {@link TagSelector}, making them usable in both matcher and tag selector contexts.
  *
  * @author Jeroen Gremmen
  * @since 1.0.0  (refactored in 1.6.0)
@@ -41,6 +41,7 @@ public final class BooleanMatcher implements Junction, TagSelector
   /** Matcher that matches no message. */
   public static final BooleanMatcher NONE = new BooleanMatcher(false);
 
+  /** Match result returned for every message and tag set. */
   private final boolean matches;
 
 
@@ -89,18 +90,21 @@ public final class BooleanMatcher implements Junction, TagSelector
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public boolean equals(Object o) {
     return this == o || o instanceof BooleanMatcher booleanMatcher && matches == booleanMatcher.matches;
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public int hashCode() {
     return Boolean.hashCode(matches);
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public String toString() {
     return matches ? "any" : "none";

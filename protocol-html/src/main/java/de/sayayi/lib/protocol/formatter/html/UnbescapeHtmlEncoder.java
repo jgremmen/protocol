@@ -23,6 +23,8 @@ import static org.unbescape.html.HtmlEscape.escapeHtml5;
 /**
  * {@link HtmlEncoder} implementation using
  * <a href="https://www.unbescape.org/">Unbescape</a>.
+ * <p>
+ * Text is encoded with {@code HtmlEscape.escapeHtml5}.
  *
  * @author Jeroen Gremmen
  * @since 1.6.0
@@ -37,7 +39,11 @@ public final class UnbescapeHtmlEncoder extends HtmlEncoder
   }
 
 
-  /** Returns a human-readable name identifying the underlying encoding library. */
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The result is a human-readable name identifying the underlying encoding library.
+   */
   @Override
   public String toString() {
     return "Unbescape";

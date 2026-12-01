@@ -29,8 +29,8 @@ import static java.util.Objects.requireNonNull;
 
 
 /**
- * A {@link MessageProcessor} implementation that resolves messages from a pre-defined
- * {@link Map}. Each map entry associates a string key with its corresponding message object.
+ * A {@link MessageProcessor} implementation that resolves messages from a pre-defined {@link Map}. Each map entry
+ * associates a string key with its corresponding message object.
  *
  * @param <M>  internal message object type
  *
@@ -39,6 +39,7 @@ import static java.util.Objects.requireNonNull;
  */
 public final class MapMessageProcessor<M> implements MessageProcessor<M>
 {
+  /** Unmodifiable, sorted copy of the message map passed to the constructor. */
   private final Map<String,M> map;
 
 

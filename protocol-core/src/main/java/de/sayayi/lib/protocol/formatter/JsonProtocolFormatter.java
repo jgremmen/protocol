@@ -40,16 +40,22 @@ import static java.util.Locale.ROOT;
 
 
 /**
- * A {@link ProtocolFormatter} that renders the protocol as a JSON array of message objects.
- * Each message object contains properties like {@code level}, {@code message}, {@code group},
- * {@code creation-time}, {@code message-id} and optionally {@code tags}. Group entries are
- * nested objects with a {@code messages} array containing their child messages.
+ * A {@link ProtocolFormatter} that renders the protocol as a JSON array of message objects. Each message object
+ * contains properties like {@code level}, {@code message}, {@code group}, {@code creation-time}, {@code message-id} and
+ * optionally {@code tags}. Group entries are nested objects with a {@code messages} array containing their child
+ * messages.
  * <p>
- * The output can be pretty-printed with indentation or compact without whitespace, controlled
- * via the constructor parameter.
+ * The output can be pretty-printed with indentation or compact without whitespace, controlled via the constructor
+ * parameter.
  * <p>
  * Subclasses can customize the generated JSON by overriding {@link #decorateMessageEntries},
  * {@link #decorateGroupEntries}, {@link #extractTagNames} and {@link #levelToString}.
+ * <p>
+ * Strings are escaped so that the output contains US-ASCII characters only. As {@code <}, {@code >} and {@code &} are
+ * escaped as well, the output can be embedded in an HTML {@code <script>} element.
+ * <p>
+ * A formatter collects its output in internal state and is therefore not thread safe. It can be reused for another
+ * protocol, as {@link #init(ProtocolFactory, MessageMatcher, int) init} resets that state.
  *
  * @param <M>  internal message object type
  *
@@ -58,7 +64,7 @@ import static java.util.Locale.ROOT;
  */
 public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
 {
-  /** Tells whether a class provides its own {@code toString()} implementation instead of the one from {@code Object}. */
+  /** Tells whether a class provides its own {@code toString()} implementation instead of inheriting it from Object. */
   private static final ClassValue<Boolean> HAS_OWN_TO_STRING = new ClassValue<>() {
     @Override
     protected Boolean computeValue(@NotNull Class<?> type)
@@ -71,14 +77,25 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
     }
   };
 
+  /** Hexadecimal digits used for {@code \}{@code uXXXX} escape sequences. */
   private static final char[] HEX_DIGITS = "0123456789abcdef".toCharArray();
 
+  /** JSON document, collected while the protocol is being iterated. */
   private final StringBuilder json = new StringBuilder();
+
+  /** {@code true} for indented output, {@code false} for compact output. */
   private final boolean prettyFormat;
 
+  /** Message formatter of the protocol factory, set by {@code init}. */
   private MessageFormatter<M> messageFormatter;
+
+  /** Writer state for each nesting level of the JSON document. */
   private State[] stateStack;
+
+  /** Index of the current nesting level in {@link #stateStack}. */
   private int stateStackTopIdx;
+
+  /** Property name to be written before the next value, or {@code null} if there is none. */
   private String nameBeforeValue;
 
 
@@ -154,20 +171,20 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
 
   /**
-   * This method provides the json object entries for a group start and can be overridden to customize the
-   * values generated in the json object.
+   * Provides the JSON object entries for a group start. It can be overridden to customize the values generated in the
+   * JSON object.
    * <p>
-   * On method entry, the {@code groupEntries} map already contains values for {@code level}, {@code message}
-   * and {@code group}. The default implementation adds {@code group-message}, {@code creation-time},
-   * {@code message-id}, {@code level-severity} and optionally {@code name}.
+   * On method entry, the {@code groupEntries} map already contains values for {@code level}, {@code message} and
+   * {@code group}. The default implementation adds {@code group-message}, {@code creation-time}, {@code message-id},
+   * {@code level-severity} and optionally {@code name}.
    * <p>
    * By overriding this method, additional entries can be added and existing ones can be overridden or deleted.
    * <p>
    * Entry values are limited to string, number and boolean. Arrays and complex objects are not converted properly.
    *
    * @param group         group start entry, not {@code null}
-   * @param groupEntries  modifiable map containing key/value entries for the json object representing the group,
-   *                      not {@code null}
+   * @param groupEntries  modifiable map containing key/value entries for the JSON object representing the group, not
+   *                      {@code null}
    */
   @Contract(mutates = "param2")
   protected void decorateGroupEntries(@NotNull GroupStartEntry<M> group, @NotNull Map<String,Object> groupEntries)
@@ -228,8 +245,8 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
 
   /**
-   * This method provides the json object entries for a message and can be overridden to customize the values generated
-   * in the json object.
+   * Provides the JSON object entries for a message. It can be overridden to customize the values generated in the JSON
+   * object.
    * <p>
    * On method entry, the {@code messageEntries} map already contains values for {@code level}, {@code message} and
    * {@code group}. The default implementation adds {@code group-message}, {@code creation-time}, {@code message-id},
@@ -240,7 +257,7 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * Entry values are limited to string, number and boolean. Arrays and complex objects are not converted properly.
    *
    * @param message         message entry, not {@code null}
-   * @param messageEntries  modifiable map containing key/value entries for the json object representing the message,
+   * @param messageEntries  modifiable map containing key/value entries for the JSON object representing the message,
    *                        not {@code null}
    */
   @Contract(mutates = "param2")
@@ -255,8 +272,8 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
 
   /**
-   * Extract tag names from {@code message}. This method is invoked during formatting to decorate the {@code tags}
-   * property of a json object representing a message.
+   * Extracts the tag names from {@code message}. This method is invoked during formatting to decorate the {@code tags}
+   * property of a JSON object representing a message. It is not invoked for group messages.
    * <p>
    * If this method returns {@code null}, the {@code tags} property will be omitted. Otherwise, it will produce
    * something similar to:
@@ -269,7 +286,7 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * </pre>
    *
    * The default implementation returns the tag names from the message without the default tag or {@code null} if the
-   * default tag is the only tag
+   * default tag is the only tag.
    *
    * @param message  message entry, not {@code null}
    *
@@ -378,8 +395,10 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
 
   /**
-   * Writes a JSON value. Supported types are {@code null}, {@link Boolean}, {@link CharSequence}
-   * and {@link Number}. Numbers are always converted to and serialized as {@code long}.
+   * Writes a JSON value. Supported types are {@code null}, {@link Boolean}, {@link CharSequence} and {@link Number}.
+   * Numbers are always converted to and serialized as {@code long}.
+   * <p>
+   * Values of any other type are not supported: no value is written for them, which results in invalid JSON.
    *
    * @param value  value to write, or {@code null}
    */
@@ -398,6 +417,9 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
   }
 
 
+  /**
+   * Starts a new line, indented according to the current nesting level, if pretty formatting is enabled.
+   */
   private void newline()
   {
     if (prettyFormat)
@@ -405,6 +427,11 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
   }
 
 
+  /**
+   * Writes a quoted and escaped JSON string.
+   *
+   * @param value  string to write, not {@code null}
+   */
   private void string(@NotNull String value)
   {
     json.append('"');
@@ -416,6 +443,12 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
   }
 
 
+  /**
+   * Writes a single string character, escaping it if required. Characters outside printable US-ASCII and the characters
+   * {@code <}, {@code >}, {@code &} and {@code =} are written as unicode escape sequences.
+   *
+   * @param c  character to write
+   */
   private void string_escape(char c)
   {
     switch(c)
@@ -445,6 +478,10 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
   }
 
 
+  /**
+   * Writes the pending property name, if any, followed by the separators required before the next value and updates the
+   * writer state of the current nesting level.
+   */
   private void writeNameBeforeValue()
   {
     if (nameBeforeValue != null)
@@ -485,6 +522,16 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
 
 
 
+  /**
+   * Writer state of a nesting level in the JSON document. The suffix {@code _0} denotes a level without values yet, the
+   * suffix {@code _N} a level that already contains at least one value:
+   * <ul>
+   *   <li>{@code DOCUMENT_0}, {@code DOCUMENT_N}: top level of the document, before and after the root value</li>
+   *   <li>{@code ARRAY_0}, {@code ARRAY_N}: inside an array, without and with elements</li>
+   *   <li>{@code OBJECT_0}, {@code OBJECT_N}: inside an object, without and with properties</li>
+   *   <li>{@code NAME_WITHOUT_VALUE}: inside an object, after a property name has been written and before its value</li>
+   * </ul>
+   */
   private enum State {
     DOCUMENT_0, DOCUMENT_N, ARRAY_0, ARRAY_N, OBJECT_0, OBJECT_N, NAME_WITHOUT_VALUE
   }

@@ -46,6 +46,7 @@ import static java.util.stream.Collectors.joining;
 @Internal
 public final class Conjunction implements Junction
 {
+  /** Matchers which must all match, in their original order. */
   private final Set<MessageMatcher> matchers;
 
 
@@ -77,18 +78,21 @@ public final class Conjunction implements Junction
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public boolean equals(Object o) {
     return this == o || o instanceof Conjunction conjunction && matchers.equals(conjunction.matchers);
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public int hashCode() {
     return matchers.hashCode();
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public String toString()
   {
@@ -99,6 +103,18 @@ public final class Conjunction implements Junction
   }
 
 
+  /**
+   * Creates a conjunction of the given matchers, simplifying it where possible. Duplicate matchers are removed and
+   * nested conjunctions are flattened. If any matcher is {@code NONE}, {@code NONE} is returned; {@code ANY} is
+   * removed unless it is the only matcher. If a single matcher remains, it is returned as a junction instead of a
+   * conjunction.
+   *
+   * @param matcher  matchers to combine with {@code and}, not {@code null} and not containing {@code null}
+   *
+   * @return  conjunction or simplified matcher, never {@code null}
+   *
+   * @throws MessageMatcherException  if no matcher is given
+   */
   @Contract(pure = true)
   public static @NotNull Junction of(@NotNull MessageMatcher... matcher)
   {

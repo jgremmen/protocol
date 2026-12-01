@@ -26,8 +26,7 @@ import static java.util.Arrays.copyOf;
 
 
 /**
- * Abstract class for message formatters that require the parameters to be provided in an
- * {@code Object[]} instead of a {@code Map}.
+ * Abstract class for message formatters that require the parameters to be provided in an {@code Object[]}.
  *
  * @param <M>  internal message object type
  *
@@ -36,7 +35,11 @@ import static java.util.Arrays.copyOf;
  */
 public abstract class AbstractIndexedMessageFormatter<M> implements MessageFormatter<M>
 {
-  /** {@inheritDoc} */
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The message parameters are collected into an array and passed to {@link #formatMessage(GenericMessage, Object[])}.
+   */
   @Override
   public final @NotNull String formatMessage(@NotNull GenericMessage<M> message)
   {
@@ -70,13 +73,13 @@ public abstract class AbstractIndexedMessageFormatter<M> implements MessageForma
 
 
   /**
-   * This method replaces {@code formatMessage(GenericMessage)}.
+   * Formats a message with its parameters provided as an indexed array.
    * <p>
    * Message parameters are collected into an {@code Object[]} by using the parameter name as an index in the array. The
    * resulting array has a size of at least {@code 4}; if the largest index found does not fit, the size is the smallest
    * power of two greater than that index. The array may therefore be longer than the largest index + 1. In order to
    * prevent large numbers leading to allocating huge amounts of memory, the maximum index taken into account is
-   * {@code 31}.
+   * {@code 31}. Parameters whose names are not integers in the range {@code 0..31} are ignored.
    * <br>
    * Missing indices will be initialized with {@code null} in the resulting array.
    *
@@ -86,6 +89,5 @@ public abstract class AbstractIndexedMessageFormatter<M> implements MessageForma
    * @return  formatted message
    */
   @Contract(pure = true)
-  protected abstract @NotNull String formatMessage(@NotNull GenericMessage<M> message,
-                                                   @NotNull Object[] parameters);
+  protected abstract @NotNull String formatMessage(@NotNull GenericMessage<M> message, @NotNull Object[] parameters);
 }

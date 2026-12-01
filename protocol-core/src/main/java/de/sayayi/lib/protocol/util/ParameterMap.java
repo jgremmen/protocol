@@ -39,10 +39,9 @@ import static java.util.Spliterator.SORTED;
 /**
  * Lightweight parameter map optimized for protocol message parameters.
  * <p>
- * The map stores parameter names in sorted order and supports optional parent chaining.
- * Lookups first inspect the current map and then continue with the parent map, while
- * iteration returns a merged view where entries in this map override equally named entries
- * from the parent.
+ * The map stores parameter names in sorted order and supports optional parent chaining. Lookups first inspect the
+ * current map and then continue with the parent map, while iteration returns a merged view where entries in this map
+ * override equally named entries from the parent.
  * <p>
  * This type is mutable and not thread-safe.
  *
@@ -51,10 +50,16 @@ import static java.util.Spliterator.SORTED;
  */
 public final class ParameterMap implements Iterable<Entry<String,Object>>
 {
+  /** Parent map whose parameters are inherited, or {@code null} if this map has no parent. */
   private final ParameterMap parent;
 
+  /** Local entries sorted by parameter name, or {@code null} if no entry has been added yet. */
   private ParameterEntry[] entries;
+
+  /** Number of local entries. */
   private int size;
+
+  /** Number of modifications of the local entries, including replaced values. */
   private int modCount;
 
   /** Cached size of the merged view, or {@code -1} if not calculated yet. */
@@ -272,6 +277,8 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
   /**
    * Returns the sum of the modification counts of this map and its parents. As modification counts only increase, the
    * sum changes whenever one of the maps is modified.
+   *
+   * @return  sum of the modification counts of this map and its parents
    */
   @Contract(pure = true)
   private long chainModCount() {
@@ -355,7 +362,10 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
    */
   private static final class MapView extends AbstractMap<String,Object>
   {
+    /** Parameter map backing this view. */
     private final @NotNull ParameterMap map;
+
+    /** Entry set view, created on first access. */
     private Set<Entry<String,Object>> entrySet;
 
 
@@ -446,7 +456,10 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
    */
   private static final class ParameterEntry implements Entry<String,Object>
   {
+    /** Parameter name. */
     private final @NotNull String key;
+
+    /** Parameter value, may be {@code null}. */
     private Object value;
 
 
@@ -526,15 +539,23 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
   /**
    * Iterator over the merged parameter view of this map and its parent chain.
    * <p>
-   * The iterator is fail-fast with respect to structural modifications of the local map.
+   * The iterator is fail-fast with respect to modifications of this map and its parents, including replaced values.
    */
   private final class ParameterIterator implements Iterator<Entry<String,Object>>
   {
+    /** Iterator over the merged entries of the parent map. */
     private final @NotNull Iterator<Entry<String,Object>> parentIterator;
+
+    /** Modification count of this map when the iteration started. */
     private final int expectedModCount;
 
+    /** Next parent entry not yet returned, or {@code null} if it has not been fetched or is overridden. */
     private Entry<String,Object> nextParentEntry;
+
+    /** Entry returned by the next call to {@link #next()}, or {@code null} if the iteration is complete. */
     private Entry<String,Object> nextEntry;
+
+    /** Index of the next local entry to be merged. */
     private int n = 0;
 
 

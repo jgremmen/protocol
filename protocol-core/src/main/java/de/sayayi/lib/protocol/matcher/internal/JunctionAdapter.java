@@ -36,6 +36,7 @@ import org.jetbrains.annotations.NotNull;
 @Internal
 public final class JunctionAdapter implements MessageMatcher.Junction
 {
+  /** Wrapped matcher. */
   private final MessageMatcher matcher;
 
 
@@ -70,18 +71,21 @@ public final class JunctionAdapter implements MessageMatcher.Junction
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public boolean equals(Object o) {
     return this == o || o instanceof JunctionAdapter that && matcher.equals(that.matcher);
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public int hashCode() {
     return matcher.hashCode();
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public String toString() {
     return matcher.toString();

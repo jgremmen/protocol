@@ -55,31 +55,31 @@ import static java.util.Objects.requireNonNull;
  * Matchers can filter messages by various criteria including:
  * <ul>
  *   <li>
- *     Message level – {@link #isDebug()}, {@link #isInfo()}, {@link #isWarn()}, {@link #isError()}, {@link #is(Level)},
+ *     Message level: {@link #isDebug()}, {@link #isInfo()}, {@link #isWarn()}, {@link #isError()}, {@link #is(Level)},
  *     {@link #between(Level, Level)}
  *   </li>
  *   <li>
- *     Tag names – {@link #hasTag(String)}, {@link #hasAnyOf(String...)}, {@link #hasAllOf(String...)},
+ *     Tag names: {@link #hasTag(String)}, {@link #hasAnyOf(String...)}, {@link #hasAllOf(String...)},
  *     {@link #hasNoneOf(String...)}
  *   </li>
  *   <li>
- *     Parameters – {@link #hasParam(String)}, {@link #hasParamValue(String)}, {@link #hasParamValue(String, Object)}
+ *     Parameters: {@link #hasParam(String)}, {@link #hasParamValue(String)}, {@link #hasParamValue(String, Object)}
  *   </li>
  *   <li>
- *     Throwables – {@link #hasThrowable()}, {@link #hasThrowable(Class)}
+ *     Throwables: {@link #hasThrowable()}, {@link #hasThrowable(Class)}
  *   </li>
  *   <li>
- *     Message identity – {@link #hasMessage(String)}
+ *     Message identity: {@link #hasMessage(String)}
  *   </li>
  *   <li>
- *     Protocol structure – {@link #inGroup()}, {@link #inGroup(String)}, {@link #inGroupRegex(String)},
+ *     Protocol structure: {@link #inGroup()}, {@link #inGroup(String)}, {@link #inGroupRegex(String)},
  *     {@link #inRoot()}, {@link #inProtocol(Protocol)}
  *   </li>
  *   <li>
- *     Boolean – {@link #any()}, {@link #none()}, {@link #not(MessageMatcher)}
+ *     Boolean: {@link #any()}, {@link #none()}, {@link #not(MessageMatcher)}
  *   </li>
  *   <li>
- *     Tag selector – {@link #is(TagSelector)}
+ *     Tag selector: {@link #is(TagSelector)}
  *   </li>
  * </ul>
  *
@@ -91,11 +91,12 @@ import static java.util.Objects.requireNonNull;
  */
 public final class MessageMatchers
 {
+  /** Prevents instantiation; this class provides static factory methods only. */
   private MessageMatchers() {}
 
 
   /**
-   * Return a message matcher which matches every message.
+   * Returns a message matcher which matches every message.
    *
    * @return  matcher instance which matches every message, never {@code null}
    */
@@ -106,7 +107,7 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher which matches no message.
+   * Returns a message matcher which matches no message.
    *
    * @return  matcher instance which matches no message, never {@code null}
    */
@@ -117,7 +118,7 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher which negates the given {@code matcher}.
+   * Returns a message matcher which negates the given {@code matcher}.
    *
    * @param matcher  matcher to negate, not {@code null}
    *
@@ -129,6 +130,7 @@ public final class MessageMatchers
   }
 
 
+  /** Matcher for messages having a throwable associated with them, with expression {@code throwable}. */
   static final Junction HAS_THROWABLE_MATCHER = new Junction() {
     @Override
     public <M> boolean matches(@NotNull Level levelLimit, @NotNull Message<M> message) {
@@ -144,7 +146,7 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher which matches every message having a throwable associated with it.
+   * Returns a message matcher which matches every message having a throwable associated with it.
    *
    * @return  throwable message matcher, never {@code null}
    */
@@ -155,7 +157,7 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher which matches every message having a throwable of the given {@code type} associated with
+   * Returns a message matcher which matches every message having a throwable of the given {@code type} associated with
    * it.
    *
    * @param type  throwable type to check for, not {@code null}
@@ -173,7 +175,7 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher which matches every message having a specific tag associated with it.
+   * Returns a message matcher which matches every message having a specific tag associated with it.
    * <p>
    * If {@code tagName} is empty, the returned matcher matches no message. If {@code tagName} equals the
    * {@linkplain de.sayayi.lib.protocol.ProtocolFactory#DEFAULT_TAG_NAME default tag name}, the returned matcher matches
@@ -196,7 +198,8 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher which matches every message having at least one of the given tag names associated with it.
+   * Returns a message matcher which matches every message having at least one of the given tag names associated with
+   * it.
    *
    * @param tagNames  tag names to check for, not {@code null}
    *
@@ -223,7 +226,8 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher which matches every message having at least one of the given tag names associated with it.
+   * Returns a message matcher which matches every message having at least one of the given tag names associated with
+   * it.
    *
    * @param tagNames  tag names to check for, not {@code null}
    *
@@ -238,7 +242,7 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher which matches every message having all the given tag names associated with it.
+   * Returns a message matcher which matches every message having all the given tag names associated with it.
    *
    * @param tagNames  tag names to check for, not {@code null}
    *
@@ -265,7 +269,7 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher which matches every message having all the given tag names associated with it.
+   * Returns a message matcher which matches every message having all the given tag names associated with it.
    *
    * @param tagNames  tag names to check for, not {@code null}
    *
@@ -280,7 +284,7 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher which matches every message having none of the given tag names associated with it.
+   * Returns a message matcher which matches every message having none of the given tag names associated with it.
    *
    * @param tagNames  tag names to check for, not {@code null}
    *
@@ -295,7 +299,7 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher which matches every message having none of the given tag names associated with it.
+   * Returns a message matcher which matches every message having none of the given tag names associated with it.
    *
    * @param tagNames  tag names to check for, not {@code null}
    *
@@ -310,7 +314,7 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher based on the given {@link TagSelector}.
+   * Returns a message matcher based on the given {@link TagSelector}.
    *
    * @param tagSelector  tag selector to convert, not {@code null}
    *
@@ -325,8 +329,10 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher which matches every message having a parameter with the given name, regardless of its
+   * Returns a message matcher which matches every message having a parameter with the given name, regardless of its
    * value.
+   * <p>
+   * If {@code parameterName} is empty, the returned matcher matches no message.
    *
    * @param parameterName  parameter name to check for, not {@code null}
    *
@@ -346,8 +352,10 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher which matches every message having a parameter with the given name and a non-{@code null}
+   * Returns a message matcher which matches every message having a parameter with the given name and a non-{@code null}
    * value.
+   * <p>
+   * If {@code parameterName} is empty, the returned matcher matches no message.
    *
    * @param parameterName  parameter name to check for, not {@code null}
    *
@@ -367,8 +375,10 @@ public final class MessageMatchers
 
 
   /**
-   * Return a message matcher which matches every message having a parameter with the given name and a value equal to
-   * {@code value}.
+   * Returns a message matcher which matches every message having a parameter with the given name and a value equal to
+   * {@code value}. A {@code null} value matches a parameter that is present with a {@code null} value.
+   * <p>
+   * If {@code parameterName} is empty, the returned matcher matches no message.
    *
    * @param parameterName  parameter name to check for, not {@code null}
    * @param value          expected parameter value, may be {@code null}
@@ -389,7 +399,7 @@ public final class MessageMatchers
 
 
   /**
-   * Create a matcher which checks for messages with a level which is at least {@code DEBUG}.
+   * Returns a matcher which checks for messages with a level which is at least {@code DEBUG}.
    *
    * @return  matcher instance which checks for messages with a level &gt;= {@code DEBUG}, never {@code null}
    *
@@ -403,7 +413,7 @@ public final class MessageMatchers
 
 
   /**
-   * Create a matcher which checks for messages with a level which is at least {@code INFO}.
+   * Returns a matcher which checks for messages with a level which is at least {@code INFO}.
    *
    * @return  matcher instance which checks for messages with a level &gt;= {@code INFO}, never {@code null}
    *
@@ -417,7 +427,7 @@ public final class MessageMatchers
 
 
   /**
-   * Create a matcher which checks for messages with a level which is at least {@code WARN}.
+   * Returns a matcher which checks for messages with a level which is at least {@code WARN}.
    *
    * @return  matcher instance which checks for messages with a level &gt;= {@code WARN}, never {@code null}
    *
@@ -431,7 +441,7 @@ public final class MessageMatchers
 
 
   /**
-   * Create a matcher which checks for messages with a level which is at least {@code ERROR}.
+   * Returns a matcher which checks for messages with a level which is at least {@code ERROR}.
    *
    * @return  matcher instance which checks for messages with a level &gt;= {@code ERROR}, never {@code null}
    *
@@ -445,7 +455,7 @@ public final class MessageMatchers
 
 
   /**
-   * Create a matcher which checks for messages with a level which is at least {@code level}.
+   * Returns a matcher which checks for messages with a level which is at least {@code level}.
    *
    * @param level  lowest level to match, not {@code null}
    *
@@ -458,14 +468,18 @@ public final class MessageMatchers
 
 
   /**
-   * Create a matcher which checks for messages with a level between {@code levelLow} and {@code levelHigh}.
+   * Returns a matcher which checks for messages with a level between {@code levelLow} and {@code levelHigh}, both
+   * inclusive.
    *
    * @param levelLow   lowest level to match, not {@code null}
    * @param levelHigh  highest level to match, not {@code null}
    *
-   * @return  matcher instance which checks for messages with level between {@code levelLow} and {@code levelHigh}
+   * @return  matcher instance which checks for messages with level between {@code levelLow} and {@code levelHigh},
+   *          never {@code null}
    *
    * @throws IllegalArgumentException  if {@code levelLow} is more severe than {@code levelHigh}
+   *
+   * @since 1.2.4
    */
   @Contract(pure = true)
   public static @NotNull Junction between(@NotNull Level levelLow, @NotNull Level levelHigh)
@@ -487,7 +501,9 @@ public final class MessageMatchers
 
 
   /**
-   * Create a matcher which checks for messages with the given {@code messageId}.
+   * Creates a matcher which checks for messages with the given {@code messageId}.
+   * <p>
+   * If {@code messageId} is empty, the returned matcher matches no message.
    *
    * @param messageId  message id to match, not {@code null}
    *
@@ -503,6 +519,7 @@ public final class MessageMatchers
   }
 
 
+  /** Matcher for messages contained in any protocol group, with expression {@code in-group}. */
   private static final Junction IN_GROUP_MATCHER = new Junction() {
     @Override
     public <M> boolean matches(@NotNull Level levelLimit, @NotNull Message<M> message) {
@@ -518,7 +535,7 @@ public final class MessageMatchers
 
 
   /**
-   * Create a matcher which checks for messages that are contained in a protocol group.
+   * Returns a matcher which checks for messages that are contained in a protocol group.
    *
    * @return  matcher instance which checks for messages that are contained in a protocol group, never {@code null}
    *
@@ -533,12 +550,12 @@ public final class MessageMatchers
 
 
   /**
-   * Create a matcher which checks for messages that are contained in a protocol group with name equal to
+   * Creates a matcher which checks for messages that are contained in a protocol group with name equal to
    * {@code groupName}.
    * <p>
    * If {@code groupName} is empty, any protocol group will match, regardless of its name.
    *
-   * @param groupName  name of the protocol group name to match, not {@code null}
+   * @param groupName  name of the protocol group to match, not {@code null}
    *
    * @return  matcher instance which checks for messages that are contained in a named protocol group, never
    *          {@code null}
@@ -558,7 +575,7 @@ public final class MessageMatchers
 
 
   /**
-   * Create a matcher which checks for messages that are contained in a protocol group with a name that matches
+   * Creates a matcher which checks for messages that are contained in a protocol group with a name that matches
    * {@code groupNameRegex}.
    *
    * @param groupNameRegex  regular expression for protocol group name to match, not {@code null}
@@ -578,6 +595,7 @@ public final class MessageMatchers
   }
 
 
+  /** Matcher for messages contained in a root protocol, with expression {@code in-root}. */
   static final Junction IN_ROOT_MATCHER = new Junction() {
     @Override
     public <M> boolean matches(@NotNull Level levelLimit, @NotNull Message<M> message) {
@@ -593,7 +611,7 @@ public final class MessageMatchers
 
 
   /**
-   * Create a matcher which checks for messages that are in the root protocol.
+   * Returns a matcher which checks for messages that are in the root protocol.
    *
    * @return  matcher instance which checks for messages that are in the root protocol, never {@code null}
    *
@@ -606,7 +624,7 @@ public final class MessageMatchers
 
 
   /**
-   * Create a matcher which checks for messages which are contained in a specific protocol instance.
+   * Creates a matcher which checks for messages which are contained in a specific protocol instance.
    *
    * @param protocol  protocol instance to match, not {@code null}
    *
@@ -624,6 +642,15 @@ public final class MessageMatchers
   }
 
 
+  /**
+   * Validates that {@code tagNames} and its elements are not {@code null}.
+   *
+   * @param tagNames  tag names to validate
+   *
+   * @return  {@code tagNames}, never {@code null}
+   *
+   * @throws NullPointerException  if {@code tagNames} is {@code null} or contains {@code null}
+   */
   @Contract("_ -> param1")
   private static @NotNull Collection<String> requireTagNames(Collection<String> tagNames)
   {
@@ -636,14 +663,21 @@ public final class MessageMatchers
 
 
 
+  /**
+   * Matcher for messages having a throwable of a given type associated with them.
+   *
+   * @param type  throwable type, including subtypes, to match
+   */
   private record ThrowableTypeMatcher(@NotNull Class<? extends Throwable> type) implements Junction
   {
+    /** {@inheritDoc} */
     @Override
     public <M> boolean matches(@NotNull Level levelLimit, @NotNull Message<M> message) {
       return type.isInstance(message.getThrowable());
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public @NotNull String toString() {
       return "throwable(" + type.getName() + ')';
@@ -653,20 +687,28 @@ public final class MessageMatchers
 
 
 
+  /**
+   * Matcher for messages having a given tag. This matcher is also a tag selector.
+   *
+   * @param tagName  tag name to match
+   */
   private record TagMatcher(@NotNull String tagName) implements Junction
   {
+    /** {@inheritDoc} */
     @Override
     public <M> boolean matches(@NotNull Level levelLimit, @NotNull Message<M> message) {
       return message.hasTag(tagName);
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public boolean isTagSelector() {
       return true;
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public @NotNull String toString() {
       return "tag(" + tagName + ')';
@@ -676,14 +718,21 @@ public final class MessageMatchers
 
 
 
+  /**
+   * Matcher for messages having a given parameter, regardless of its value.
+   *
+   * @param parameterName  parameter name to match
+   */
   private record ParamMatcher(@NotNull String parameterName) implements Junction
   {
+    /** {@inheritDoc} */
     @Override
     public <M> boolean matches(@NotNull Level levelLimit, @NotNull Message<M> message) {
       return message.getParameterValues().containsKey(parameterName);
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public @NotNull String toString() {
       return "has-param(" + parameterName + ')';
@@ -693,14 +742,21 @@ public final class MessageMatchers
 
 
 
+  /**
+   * Matcher for messages having a given parameter with a non-{@code null} value.
+   *
+   * @param parameterName  parameter name to match
+   */
   private record ParamValueMatcher(@NotNull String parameterName) implements Junction
   {
+    /** {@inheritDoc} */
     @Override
     public <M> boolean matches(@NotNull Level levelLimit, @NotNull Message<M> message) {
       return message.getParameterValues().get(parameterName) != null;
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public @NotNull String toString() {
       return "has-param-value(" + parameterName + ')';
@@ -710,8 +766,15 @@ public final class MessageMatchers
 
 
 
+  /**
+   * Matcher for messages having a given parameter with a value equal to an expected value.
+   *
+   * @param parameterName  parameter name to match
+   * @param value          expected parameter value, or {@code null}
+   */
   private record ParamValueEqualsMatcher(@NotNull String parameterName, Object value) implements Junction
   {
+    /** {@inheritDoc} */
     @Override
     public <M> boolean matches(@NotNull Level levelLimit, @NotNull Message<M> message)
     {
@@ -723,6 +786,7 @@ public final class MessageMatchers
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public @NotNull String toString() {
       return "has-param-value(" + parameterName + ',' + value + ')';
@@ -732,8 +796,15 @@ public final class MessageMatchers
 
 
 
+  /**
+   * Matcher for messages with a level within an inclusive level range.
+   *
+   * @param levelLow   lowest level to match
+   * @param levelHigh  highest level to match
+   */
   private record BetweenMatcher(@NotNull Level levelLow, @NotNull Level levelHigh) implements Junction
   {
+    /** {@inheritDoc} */
     @Override
     public <M> boolean matches(@NotNull Level levelLimit, @NotNull Message<M> message)
     {
@@ -745,7 +816,11 @@ public final class MessageMatchers
     }
 
 
-    /** Levels are compared by severity, as defined by {@link Level#equals(Level, Level)}. */
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Levels are compared by severity, as defined by {@link Level#equals(Level, Level)}.
+     */
     @Override
     public boolean equals(Object o)
     {
@@ -756,12 +831,14 @@ public final class MessageMatchers
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public int hashCode() {
       return 31 * Integer.hashCode(levelLow.severity()) + Integer.hashCode(levelHigh.severity());
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public @NotNull String toString() {
       return "between(" + levelLow + "," + levelHigh + ')';
@@ -771,14 +848,21 @@ public final class MessageMatchers
 
 
 
+  /**
+   * Matcher for messages with a given message id.
+   *
+   * @param messageId  message id to match
+   */
   private record MessageIdMatcher(@NotNull String messageId) implements Junction
   {
+    /** {@inheritDoc} */
     @Override
     public <M> boolean matches(@NotNull Level levelLimit, @NotNull Message<M> message) {
       return message.getMessageId().equals(messageId);
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public @NotNull String toString() {
       return "message(" + messageId + ')';
@@ -788,8 +872,14 @@ public final class MessageMatchers
 
 
 
+  /**
+   * Matcher for messages contained in a protocol group with a given name.
+   *
+   * @param groupName  group name to match
+   */
   private record InGroupMatcher(@NotNull String groupName) implements Junction
   {
+    /** {@inheritDoc} */
     @Override
     public <M> boolean matches(@NotNull Level levelLimit, @NotNull Message<M> message)
     {
@@ -798,6 +888,7 @@ public final class MessageMatchers
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public @NotNull String toString() {
       return "in-group('" + groupName + "')";
@@ -807,8 +898,14 @@ public final class MessageMatchers
 
 
 
+  /**
+   * Matcher for messages contained in a protocol group whose name matches a regular expression.
+   *
+   * @param pattern  pattern the complete group name must match
+   */
   private record InGroupRegexMatcher(@NotNull Pattern pattern) implements Junction
   {
+    /** {@inheritDoc} */
     @Override
     public <M> boolean matches(@NotNull Level levelLimit, @NotNull Message<M> message)
     {
@@ -823,6 +920,8 @@ public final class MessageMatchers
 
 
     /**
+     * {@inheritDoc}
+     * <p>
      * {@link Pattern} has no value equality, so patterns are compared by their regular expression.
      */
     @Override
@@ -833,12 +932,14 @@ public final class MessageMatchers
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public int hashCode() {
       return pattern.pattern().hashCode();
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public @NotNull String toString() {
       return "in-group-regex('" + pattern.pattern() + "')";
@@ -848,9 +949,16 @@ public final class MessageMatchers
 
 
 
+  /**
+   * Matcher for messages contained in a specific protocol instance, identified by its factory and protocol id.
+   *
+   * @param protocolFactory  factory of the protocol
+   * @param protocolId       id of the protocol
+   */
   private record InProtocolMatcher(@NotNull ProtocolFactory<?> protocolFactory, long protocolId)
       implements Junction
   {
+    /** {@inheritDoc} */
     @Override
     public <M> boolean matches(@NotNull Level levelLimit, @NotNull Message<M> message)
     {
@@ -859,6 +967,7 @@ public final class MessageMatchers
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public @NotNull String toString() {
       return "in-protocol(" + protocolId + ')';

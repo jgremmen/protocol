@@ -43,9 +43,9 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 
 /**
- * Tests the conversion of levels to the {@code level-*} CSS class of the HTML protocol formatter. The result must not depend on the default locale (e.g. the Turkish
- * locale lower-cases {@code INFO} to {@code ınfo} with a dotless i), and levels without their own
- * {@code toString()} implementation must be represented by their severity.
+ * Tests the conversion of levels to the {@code level-*} CSS class of the HTML protocol formatter. The result must not
+ * depend on the default locale (e.g. the Turkish locale lower-cases {@code INFO} to {@code ınfo} with a dotless i), and
+ * levels without their own {@code toString()} implementation must be represented by their severity.
  *
  * @author Jeroen Gremmen
  * @since 1.7.0

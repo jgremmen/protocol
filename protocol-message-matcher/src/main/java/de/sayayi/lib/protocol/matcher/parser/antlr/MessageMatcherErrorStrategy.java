@@ -23,6 +23,7 @@ import org.antlr.v4.runtime.Token;
 import org.antlr.v4.runtime.Vocabulary;
 import org.antlr.v4.runtime.misc.IntervalSet;
 
+import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
@@ -34,20 +35,36 @@ import static org.antlr.v4.runtime.Token.EOF;
 
 
 /**
+ * ANTLR error strategy producing readable syntax error messages for matcher and tag selector expressions. Input
+ * mismatches list the expected tokens by their display names, but only if there are at most 4 of them, and the end of
+ * the input is reported as {@code "end of matcher"}.
+ * <p>
+ * The strategy is stateless and shared by all parsers through {@link #INSTANCE}.
+ *
  * @author Jeroen Gremmen
  * @since 1.2.0  (refactored in 1.6.0)
  */
+@ApiStatus.Internal
 public final class MessageMatcherErrorStrategy extends DefaultErrorStrategy
 {
+  /** Shared error strategy instance. */
   public static final ANTLRErrorStrategy INSTANCE = new MessageMatcherErrorStrategy();
 
+  /** Display name used for the end of the input. */
   private static final String EOF_DISPLAY_NAME = "end of matcher";
 
 
+  /** Creates the shared instance; use {@link #INSTANCE} to obtain it. */
   private MessageMatcherErrorStrategy() {
   }
 
 
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The message lists the expected tokens if there are at most 4 of them. A mismatch at the end of the input is
+   * reported as an incomplete matcher.
+   */
   @Override
   protected void reportInputMismatch(Parser recognizer, InputMismatchException ex)
   {
@@ -85,18 +102,38 @@ public final class MessageMatcherErrorStrategy extends DefaultErrorStrategy
   }
 
 
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The end of the input is displayed as {@code "end of matcher"}.
+   */
   @Contract(pure = true)
   protected String getTokenErrorDisplay(Token t) {
     return isEOFToken(t) ? EOF_DISPLAY_NAME : super.getTokenErrorDisplay(t);
   }
 
 
+  /**
+   * Tells whether the given token marks the end of the input.
+   *
+   * @param t  token to check, or {@code null}
+   *
+   * @return  {@code true} if {@code t} is the end of input token, {@code false} otherwise
+   */
   @Contract(pure = true)
   private boolean isEOFToken(Token t) {
     return t != null && t.getType() == EOF;
   }
 
 
+  /**
+   * Builds a readable list of the given tokens, e.g. {@code "'(', string or identifier"}.
+   *
+   * @param tokens      tokens to list, not {@code null}
+   * @param vocabulary  vocabulary providing the token display names, not {@code null}
+   *
+   * @return  comma separated list of token display names, with the last two names joined by {@code "or"}
+   */
   @Contract(pure = true)
   private @NotNull String tokenList(@NotNull IntervalSet tokens, @NotNull Vocabulary vocabulary)
   {
@@ -117,6 +154,14 @@ public final class MessageMatcherErrorStrategy extends DefaultErrorStrategy
   }
 
 
+  /**
+   * Returns the display names of the given tokens, omitting tokens without a display name.
+   *
+   * @param tokens      tokens to get the display names for, not {@code null}
+   * @param vocabulary  vocabulary providing the token display names, not {@code null}
+   *
+   * @return  display names in token order, never {@code null}
+   */
   @Contract(pure = true)
   private @NotNull Set<String> getTokenDisplayNames(@NotNull IntervalSet tokens, @NotNull Vocabulary vocabulary)
   {

@@ -33,7 +33,11 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 
 /**
+ * Tests the level limit of protocol groups: messages more severe than the level limit of their group are reported with
+ * the limit level, and the lowest level limit of all enclosing groups applies.
+ *
  * @author Jeroen Gremmen
+ * @since 0.4.1
  */
 @DisplayName("Group level limit")
 class GroupLevelLimitTest

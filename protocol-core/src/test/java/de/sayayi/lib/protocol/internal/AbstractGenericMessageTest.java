@@ -28,7 +28,11 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 /**
+ * Tests the common message implementation: parameters inherited from the parent parameter map, unmodifiable parameter
+ * values and the creation time.
+ *
  * @author Jeroen Gremmen
+ * @since 0.2.2
  */
 @DisplayName("Abstract generic message")
 class AbstractGenericMessageTest

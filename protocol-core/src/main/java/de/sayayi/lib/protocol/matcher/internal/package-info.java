@@ -23,6 +23,17 @@
  * The package is only exported to the message matcher parser module ({@code de.sayayi.lib.protocol.message.matcher}),
  * which creates the same matcher instances as the programmatic API. Applications create matchers with
  * {@link de.sayayi.lib.protocol.matcher.MessageMatchers MessageMatchers} or the matcher expression language instead.
+ * <p>
+ * The package contains:
+ * <ul>
+ *   <li>{@code BooleanMatcher}: the constant matchers {@code any} and {@code none}</li>
+ *   <li>{@code LevelMatcher}: matches messages with a minimum level</li>
+ *   <li>{@code Conjunction}, {@code Disjunction} and {@code Negation}: logical combinations of matchers</li>
+ *   <li>{@code JunctionAdapter}: exposes any matcher as a junction</li>
+ *   <li>{@code TagSelectorMessageMatcher} and {@code MessageMatcherTagSelector}: conversions between tag selectors
+ *       and message matchers</li>
+ *   <li>{@code TagNamesMessageAdapter}: presents a set of tag names as a message, for evaluating tag selectors</li>
+ * </ul>
  *
  * @since 1.6.0
  */

@@ -28,13 +28,12 @@ import static java.util.Comparator.comparingInt;
 /**
  * Describes the level at which messages are protocolled.
  * <p>
- * Similar to various logging libraries, the {@linkplain Shared Shared} enumeration provides
- * regularly used protocol levels like {@code DEBUG} and {@code ERROR}. In addition to that
- * (or even as a replacement) you can define your own set of protocol levels and use them to
- * {@linkplain Protocol#add(Level) protocol} messages.
+ * Similar to various logging libraries, the {@linkplain Shared Shared} enumeration provides regularly used protocol
+ * levels like {@code DEBUG} and {@code ERROR}. In addition to that (or even as a replacement) you can define your own
+ * set of protocol levels and use them to {@linkplain Protocol#add(Level) protocol} messages.
  * <p>
- * Since {@code Level} is a functional interface, custom levels can be created inline as
- * lambda expressions, e.g. {@code () -> 250} defines a level with severity 250.
+ * Since {@code Level} is a functional interface, custom levels can be created inline as lambda expressions, e.g.
+ * {@code () -> 250} defines a level with severity 250.
  *
  * @author Jeroen Gremmen
  * @since 0.1.0
@@ -45,8 +44,8 @@ import static java.util.Comparator.comparingInt;
 public interface Level
 {
   /**
-   * Comparator that sorts levels by ascending severity, i.e. from
-   * {@link Shared#LOWEST LOWEST} to {@link Shared#HIGHEST HIGHEST}.
+   * Comparator that sorts levels by ascending severity, i.e. from {@link Shared#LOWEST LOWEST} to
+   * {@link Shared#HIGHEST HIGHEST}.
    *
    * @since 0.7.0
    *
@@ -56,8 +55,8 @@ public interface Level
 
 
   /**
-   * Comparator that sorts levels by descending severity, i.e. from
-   * {@link Shared#HIGHEST HIGHEST} to {@link Shared#LOWEST LOWEST}.
+   * Comparator that sorts levels by descending severity, i.e. from {@link Shared#HIGHEST HIGHEST} to
+   * {@link Shared#LOWEST LOWEST}.
    *
    * @since 0.7.0
    *
@@ -80,12 +79,14 @@ public interface Level
 
 
   /**
-   * Return the level with the highest severity.
+   * Returns the level with the highest severity.
    *
    * @param l1  1st level, not {@code null}
    * @param l2  2nd level, not {@code null}
    *
    * @return  level with the highest severity. If both levels have the same severity, {@code l1} is returned.
+   *
+   * @since 1.0.0
    */
   @Contract(pure = true)
   static @NotNull Level max(@NotNull Level l1, @NotNull Level l2) {
@@ -94,12 +95,14 @@ public interface Level
 
 
   /**
-   * Return the level with the lowest severity.
+   * Returns the level with the lowest severity.
    *
    * @param l1  1st level, not {@code null}
    * @param l2  2nd level, not {@code null}
    *
    * @return  level with the lowest severity. If both levels have the same severity, {@code l1} is returned.
+   *
+   * @since 1.0.0
    */
   @Contract(pure = true)
   static @NotNull Level min(@NotNull Level l1, @NotNull Level l2) {
@@ -108,7 +111,7 @@ public interface Level
 
 
   /**
-   * Compare levels by severity.
+   * Compares two levels by severity.
    *
    * @param l1  1st level, not {@code null}
    * @param l2  2nd level, not {@code null}
@@ -116,6 +119,8 @@ public interface Level
    * @return  {@code -1} if {@code l1} has a lower severity than {@code l2},
    *          {@code 1} if {@code l1} has a higher severity than {@code l2},
    *          {@code 0} if both levels have the same severity
+   *
+   * @since 1.0.0
    */
   @Contract(pure = true)
   static int compare(@NotNull Level l1, @NotNull Level l2) {
@@ -130,6 +135,8 @@ public interface Level
    * @param l2  2nd level, not {@code null}
    *
    * @return  {@code true} if both levels have the same severity, {@code false} otherwise
+   *
+   * @since 1.2.4
    */
   @Contract(pure = true)
   static boolean equals(@NotNull Level l1, @NotNull Level l2) {
@@ -142,11 +149,10 @@ public interface Level
   /**
    * Predefined set of standard protocol levels.
    * <p>
-   * Alongside the conventional {@code DEBUG}, {@code INFO}, {@code WARN} and {@code ERROR}
-   * levels, this enumeration provides {@code LOWEST} and {@code HIGHEST} as sentinel levels
-   * that represent the absolute lower and upper boundaries of the severity range. These
-   * sentinels are useful when querying or filtering protocol entries across all possible
-   * levels without hard-coding a specific severity value.
+   * Alongside the conventional {@code DEBUG}, {@code INFO}, {@code WARN} and {@code ERROR} levels, this enumeration
+   * provides {@code LOWEST} and {@code HIGHEST} as sentinel levels that represent the absolute lower and upper
+   * boundaries of the severity range. These sentinels are useful when querying or filtering protocol entries across all
+   * possible levels without hard-coding a specific severity value.
    *
    * @since 0.1.0
    */
@@ -171,14 +177,21 @@ public interface Level
     HIGHEST(MAX_VALUE);
 
 
+    /** Severity of this level. */
     private final int severity;
 
 
+    /**
+     * Creates a shared level constant with the given severity.
+     *
+     * @param severity  severity of the level
+     */
     Shared(int severity) {
       this.severity = severity;
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public int severity() {
       return severity;

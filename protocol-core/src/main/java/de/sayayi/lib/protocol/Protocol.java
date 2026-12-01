@@ -41,9 +41,8 @@ import java.util.stream.StreamSupport;
 /**
  * This interface is the core instance for protocolling messages.
  * <p>
- * A protocol is created by a protocol factory or by creating a group protocol using another
- * protocol. Group protocols have additional functionality but share the same core functions
- * defined in this interface.
+ * A protocol is created by a protocol factory or by creating a group protocol using another protocol. Group protocols
+ * have additional functionality but share the same core functions defined in this interface.
  *
  * <pre>
  *   public void validate(Protocol protocol)
@@ -92,6 +91,8 @@ public interface Protocol<M> extends ProtocolQueryable
    * Returns the parent protocol instance.
    *
    * @return  parent protocol or {@code null} if this is the root protocol
+   *
+   * @since 0.4.1
    */
   @Contract(pure = true)
   Protocol<M> getParent();
@@ -137,7 +138,7 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Prepare a tag propagation definition for this protocol.
+   * Prepares a tag propagation definition for this protocol.
    * <p>
    * Tag propagation means that a source tag automatically implies a target tag for each message added to this protocol
    * or its underlying protocol groups.
@@ -158,7 +159,7 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Prepare a tag propagation definition for this protocol.
+   * Prepares a tag propagation definition for this protocol.
    * <p>
    * Tag propagation means that a source tag automatically implies a target tag for each message added to this protocol
    * or its underlying protocol groups.
@@ -181,15 +182,16 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Set a parameter value.
+   * Sets a parameter value.
    * <p>
-   * Parameter values set for this protocol are available for both messages and groups added to
-   * this protocol.
+   * Parameter values set for this protocol are available for both messages and groups added to this protocol.
    *
    * @param parameter  name of the parameter to set, never {@code null}
    * @param b          parameter value
    *
    * @return  current protocol instance
+   *
+   * @throws IllegalArgumentException  if {@code parameter} is empty
    *
    * @since 1.0.0
    */
@@ -200,15 +202,16 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Set a parameter value.
+   * Sets a parameter value.
    * <p>
-   * Parameter values set for this protocol are available for both messages and groups added to
-   * this protocol.
+   * Parameter values set for this protocol are available for both messages and groups added to this protocol.
    *
    * @param parameter  name of the parameter to set, never {@code null}
    * @param i          parameter value
    *
    * @return  current protocol instance
+   *
+   * @throws IllegalArgumentException  if {@code parameter} is empty
    *
    * @since 1.0.0
    */
@@ -219,15 +222,16 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Set a parameter value.
+   * Sets a parameter value.
    * <p>
-   * Parameter values set for this protocol are available for both messages and groups added to
-   * this protocol.
+   * Parameter values set for this protocol are available for both messages and groups added to this protocol.
    *
    * @param parameter  name of the parameter to set, never {@code null}
    * @param l          parameter value
    *
    * @return  current protocol instance
+   *
+   * @throws IllegalArgumentException  if {@code parameter} is empty
    *
    * @since 1.0.0
    */
@@ -238,15 +242,16 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Set a parameter value.
+   * Sets a parameter value.
    * <p>
-   * Parameter values set for this protocol are available for both messages and groups added to
-   * this protocol.
+   * Parameter values set for this protocol are available for both messages and groups added to this protocol.
    *
    * @param parameter  name of the parameter to set, never {@code null}
    * @param f          parameter value
    *
    * @return  current protocol instance
+   *
+   * @throws IllegalArgumentException  if {@code parameter} is empty
    *
    * @since 1.0.0
    */
@@ -257,15 +262,16 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Set a parameter value.
+   * Sets a parameter value.
    * <p>
-   * Parameter values set for this protocol are available for both messages and groups added to
-   * this protocol.
+   * Parameter values set for this protocol are available for both messages and groups added to this protocol.
    *
    * @param parameter  name of the parameter to set, never {@code null}
    * @param d          parameter value
    *
    * @return  current protocol instance
+   *
+   * @throws IllegalArgumentException  if {@code parameter} is empty
    *
    * @since 1.0.0
    */
@@ -276,15 +282,16 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Set a parameter value.
+   * Sets a parameter value.
    * <p>
-   * Parameter values set for this protocol are available for both messages and groups added to
-   * this protocol.
+   * Parameter values set for this protocol are available for both messages and groups added to this protocol.
    *
    * @param parameter  name of the parameter to set, never {@code null}
    * @param value      parameter value
    *
    * @return  current protocol instance
+   *
+   * @throws IllegalArgumentException  if {@code parameter} is empty
    *
    * @since 1.0.0
    */
@@ -293,8 +300,8 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Returns the value for the given {@code parameter}, previously set using one of the
-   * {@code set} methods on this protocol.
+   * Returns the value for the given {@code parameter}, previously set using one of the {@code set} methods on this
+   * protocol.
    *
    * @param parameter  name of the parameter to retrieve, not {@code null}
    *
@@ -397,8 +404,7 @@ public interface Protocol<M> extends ProtocolQueryable
   /**
    * Prepares a new error level message with throwable.
    * <p>
-   * This method is a convenience function and is identical to
-   * {@code add(Level.Shared.ERROR).withThrowable(throwable)}
+   * This method is a convenience function and is identical to {@code add(Level.Shared.ERROR).withThrowable(throwable)}
    *
    * @param throwable  throwable associated with message
    *
@@ -424,7 +430,7 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Create a new protocol group.
+   * Creates a new protocol group.
    *
    * @return  new protocol group, never {@code null}
    */
@@ -433,7 +439,7 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Create a new protocol group with the given {@code name}.
+   * Creates a new protocol group with the given {@code name}.
    * <p>
    * If {@code name} is not unique across the protocol structure, no group is created.
    *
@@ -444,6 +450,8 @@ public interface Protocol<M> extends ProtocolQueryable
    * @throws ProtocolException  if the group name is not unique across the protocol structure
    *
    * @see ProtocolGroup#setName(String)
+   *
+   * @since 1.0.1
    */
   @Contract(value = "_ -> new", mutates = "this")
   default @NotNull ProtocolGroup<M> createGroup(String name) {
@@ -465,8 +473,8 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Creates a {@code Spliterator} over all protocol groups which are direct descendants of this
-   * protocol, with a rough initial size estimate.
+   * Creates a {@code Spliterator} over all protocol groups which are direct descendants of this protocol, with a rough
+   * initial size estimate.
    * <p>
    * The {@code Spliterator} reports {@link Spliterator#ORDERED}, {@link Spliterator#DISTINCT}
    * and {@link Spliterator#NONNULL}.
@@ -497,8 +505,7 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Formats this protocol using the given {@code formatter} iterating over all elements filtered by
-   * {@code matcher}.
+   * Formats this protocol using the given {@code formatter} iterating over all elements filtered by {@code matcher}.
    *
    * @param formatter          protocol formatter to use for formatting this protocol
    * @param matcherExpression  message matcher, never {@code null}
@@ -530,8 +537,8 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Returns an iterator over all protocol entries that match {@code matcher}, traversing the
-   * protocol hierarchy in depth-first order.
+   * Returns an iterator over all protocol entries that match {@code matcher}, traversing the protocol hierarchy in
+   * depth-first order.
    *
    * @param matcher  message matcher, never {@code null}
    *
@@ -544,8 +551,8 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Creates a {@code Spliterator} over the elements of this protocol matched by
-   * {@code matcher}, with no initial size estimate.
+   * Creates a {@code Spliterator} over the elements of this protocol matched by {@code matcher}, with no initial size
+   * estimate.
    * <p>
    * The {@code Spliterator} reports {@link Spliterator#ORDERED},{@link Spliterator#DISTINCT} and
    * {@link Spliterator#NONNULL}.
@@ -568,6 +575,8 @@ public interface Protocol<M> extends ProtocolQueryable
    * @return  sequential stream of matching protocol depth entries, never {@code null}
    *
    * @see #spliterator(MessageMatcher)
+   *
+   * @since 1.1.0
    */
   @Contract(pure = true, value = "_ -> new")
   default @NotNull Stream<DepthEntry<M>> stream(@NotNull MessageMatcher matcher) {
@@ -576,7 +585,7 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
   /**
-   * Search for a group by name.
+   * Searches for a group by name.
    * <p>
    * The search probes every descendant group starting from this protocol until a matching group is found.
    *
@@ -597,6 +606,9 @@ public interface Protocol<M> extends ProtocolQueryable
    *
    * @param regex   regular expression for matching group names, not {@code null} or empty
    * @param action  action to perform on matching groups, not {@code null}
+   *
+   * @throws ProtocolException                       if {@code regex} is empty
+   * @throws java.util.regex.PatternSyntaxException  if {@code regex} is not a valid regular expression
    *
    * @since 1.0.0
    */
@@ -635,6 +647,8 @@ public interface Protocol<M> extends ProtocolQueryable
      * @param tagName  tag to associate with the new message, never {@code null}
      *
      * @return  this instance
+     *
+     * @throws IllegalArgumentException  if {@code tagName} is empty
      */
     @Contract("_ -> this")
     @NotNull ProtocolMessageBuilder<M> forTag(@NotNull String tagName);
@@ -646,6 +660,8 @@ public interface Protocol<M> extends ProtocolQueryable
      * @param tagNames  names of the tags to associate with the new message, never {@code null}
      *
      * @return  this instance
+     *
+     * @throws IllegalArgumentException  if any tag name is empty
      */
     @Contract("_ -> this")
     @NotNull ProtocolMessageBuilder<M> forTags(@NotNull String ... tagNames);
@@ -709,27 +725,27 @@ public interface Protocol<M> extends ProtocolQueryable
   interface MessageParameterBuilder<M> extends Protocol<M>, GenericMessage<M>
   {
     /**
-     * Associate the provided {@code parameterValues} with this message. New parameters are
-     * added, existing parameters are overridden.
+     * Associates the provided {@code parameterValues} with this message. New parameters are added, existing parameters
+     * are overridden.
      * <p>
      * Any restrictions on parameter name and value are handled by {@link #with(String, Object)}.
      *
-     * @param parameterValues  map with parameter values. the parameter name must not be
-     *                         {@code null} or empty.
+     * @param parameterValues  map with parameter values. the parameter name must not be {@code null} or empty.
      *
      * @return  parameter builder instance for the current message
+     *
+     * @throws IllegalArgumentException  if any parameter name is empty
      */
     @Contract(value = "_ -> this", mutates = "this")
     @NotNull MessageParameterBuilder<M> with(@NotNull Map<String,Object> parameterValues);
 
 
     /**
-     * Associate the provided {@code parameter} and boolean {@code value} with this message.
+     * Associates the provided {@code parameter} and boolean {@code value} with this message.
      * If a parameter with the same name already has a value, it will be overridden.
      *
-     * @param parameter  parameter name, not {@code null} or empty. although there are no
-     *                   restrictions, it is recommended that the parameter name matches regular
-     *                   expression {@code \p{Alnum}\p{Graph}*}.
+     * @param parameter  parameter name, not {@code null} or empty. although there are no restrictions, it is
+     *                   recommended that the parameter name matches regular expression {@code \p{Alnum}\p{Graph}*}.
      * @param value      parameter value
      *
      * @return  parameter builder instance for the current message
@@ -741,7 +757,7 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
     /**
-     * Associate the provided {@code parameter} and int {@code value} with this message. If a parameter with the same
+     * Associates the provided {@code parameter} and int {@code value} with this message. If a parameter with the same
      * name already has a value, it will be overridden.
      *
      * @param parameter  parameter name, not {@code null} or empty. although there are no restrictions, it is
@@ -757,7 +773,7 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
     /**
-     * Associate the provided {@code parameter} and long {@code value} with this message. If a parameter with the same
+     * Associates the provided {@code parameter} and long {@code value} with this message. If a parameter with the same
      * name already has a value, it will be overridden.
      *
      * @param parameter  parameter name, not {@code null} or empty. although there are no restrictions, it is
@@ -773,7 +789,7 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
     /**
-     * Associate the provided {@code parameter} and float {@code value} with this message. If a parameter with the same
+     * Associates the provided {@code parameter} and float {@code value} with this message. If a parameter with the same
      * name already has a value, it will be overridden.
      *
      * @param parameter  parameter name, not {@code null} or empty. although there are no restrictions, it is
@@ -789,8 +805,8 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
     /**
-     * Associate the provided {@code parameter} and double {@code value} with this message. If a parameter with the same
-     * name already has a value, it will be overridden.
+     * Associates the provided {@code parameter} and double {@code value} with this message. If a parameter with the
+     * same name already has a value, it will be overridden.
      *
      * @param parameter  parameter name, not {@code null} or empty. although there are no restrictions, it is
      *                   recommended that the parameter name matches regular expression {@code \p{Alnum}\p{Graph}*}.
@@ -805,7 +821,7 @@ public interface Protocol<M> extends ProtocolQueryable
 
 
     /**
-     * Associate the provided {@code parameter} and {@code value} with this message. If a parameter with the same name
+     * Associates the provided {@code parameter} and {@code value} with this message. If a parameter with the same name
      * already has a value, it will be overridden.
      *
      * @param parameter  parameter name, not {@code null} or empty. although there are no restrictions, it is
@@ -813,6 +829,8 @@ public interface Protocol<M> extends ProtocolQueryable
      * @param value      parameter value
      *
      * @return  parameter builder instance for the current message
+     *
+     * @throws IllegalArgumentException  if {@code parameter} is empty
      */
     @Contract(value = "_, _ -> this", mutates = "this")
     @NotNull MessageParameterBuilder<M> with(@NotNull String parameter, Object value);
@@ -870,8 +888,8 @@ public interface Protocol<M> extends ProtocolQueryable
      *     additional parameters are allowed to those which are required to format the message
      *   </li>
      *   <li>
-     *     if a parameter required by the message is missing, the behaviour depends on the message
-     *     formatter implementation; it may choose a default or throw an exception
+     *     if a parameter required by the message is missing, the behaviour depends on the message formatter
+     *     implementation; it may choose a default or throw an exception
      *   </li>
      * </ul>
      *
@@ -940,6 +958,8 @@ public interface Protocol<M> extends ProtocolQueryable
      * @param tagName  tag name to check for, not {@code null}
      *
      * @return  {@code true} if this message contains tag {@code tagName}, {@code false} otherwise
+     *
+     * @since 1.0.0
      */
     @Contract(pure = true)
     default boolean hasTag(@NotNull String tagName) {
@@ -964,6 +984,8 @@ public interface Protocol<M> extends ProtocolQueryable
      *
      * @see Protocol#getGroupByName(String)
      * @see Protocol#forEachGroupByRegex(String, Consumer)
+     *
+     * @since 1.1.0
      */
     @Contract(pure = true)
     String getName();
@@ -973,6 +995,8 @@ public interface Protocol<M> extends ProtocolQueryable
      * Returns the group header message.
      *
      * @return  group header message or {@code null}
+     *
+     * @since 0.4.0
      */
     @Contract(pure = true)
     GenericMessage<M> getGroupMessage();
@@ -1000,6 +1024,8 @@ public interface Protocol<M> extends ProtocolQueryable
      * @param targetTagName  name of the target tag, not {@code null} or empty
      *
      * @return  the protocol instance on which the propagation rule was defined, never {@code null}
+     *
+     * @throws IllegalArgumentException  if {@code targetTagName} is empty
      */
     @NotNull Protocol<M> to(@NotNull String targetTagName);
 
@@ -1011,6 +1037,8 @@ public interface Protocol<M> extends ProtocolQueryable
      *                        {@code null} or empty
      *
      * @return  the protocol instance on which the propagation rule was defined, never {@code null}
+     *
+     * @throws IllegalArgumentException  if {@code targetTagNames} is empty or contains an empty tag name
      */
     @NotNull Protocol<M> to(@NotNull String ... targetTagNames);
   }

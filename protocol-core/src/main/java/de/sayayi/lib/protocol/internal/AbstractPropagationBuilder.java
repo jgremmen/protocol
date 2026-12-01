@@ -45,6 +45,7 @@ abstract class AbstractPropagationBuilder<M,B extends ProtocolMessageBuilder<M>>
     extends AbstractBuilder<M,B>
     implements TargetTagBuilder<M>
 {
+  /** Tag selector identifying the messages the target tags are propagated to. */
   private final @NotNull TagSelector tagSelector;
 
 
@@ -97,6 +98,14 @@ abstract class AbstractPropagationBuilder<M,B extends ProtocolMessageBuilder<M>>
   }
 
 
+  /**
+   * Validates a target tag name.
+   *
+   * @param targetTagName  target tag name to validate
+   *
+   * @throws NullPointerException      if {@code targetTagName} is {@code null}
+   * @throws IllegalArgumentException  if {@code targetTagName} is empty
+   */
   private static void validateTargetTagName(String targetTagName)
   {
     if (requireNonNull(targetTagName, "targetTagName must not be null").isEmpty())

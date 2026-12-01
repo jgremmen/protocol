@@ -39,6 +39,7 @@ import static de.sayayi.lib.protocol.matcher.internal.BooleanMatcher.NONE;
 @Internal
 public final class Negation implements Junction
 {
+  /** Negated matcher. */
   private final MessageMatcher matcher;
 
 
@@ -66,18 +67,21 @@ public final class Negation implements Junction
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public boolean equals(Object o) {
     return this == o || o instanceof Negation negation && matcher.equals(negation.matcher);
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public int hashCode() {
     return matcher.hashCode();
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public String toString() {
     return "not(" + matcher + ')';

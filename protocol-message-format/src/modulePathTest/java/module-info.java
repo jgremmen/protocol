@@ -13,6 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+/**
+ * Test module running the message format integration tests on the module path. It requires only the integration module,
+ * so the protocol core and message format modules are resolved through its transitive requirements.
+ *
+ * @since 1.7.0
+ */
 module de.sayayi.lib.protocol.message.format.modulepath
 {
   // the protocol core and message format modules are only required transitively by the integration module

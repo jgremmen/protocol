@@ -28,7 +28,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 
 /**
+ * Tests that a protocol factory processes messages with its message processor.
+ *
  * @author Jeroen Gremmen
+ * @since 0.1.0
  */
 @DisplayName("Protocol factory")
 class ProtocolFactoryTest

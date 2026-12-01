@@ -62,7 +62,12 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 
 /**
+ * Tests protocol groups: header visibility and visible entry counts for the different visibilities, the fallback
+ * visibility without a header message, group names and their uniqueness, finding groups by name and by regular
+ * expression, argument validation and the formatting of groups.
+ *
  * @author Jeroen Gremmen
+ * @since 0.1.0
  */
 @DisplayName("Protocol group")
 class ProtocolGroupTest

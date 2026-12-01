@@ -26,7 +26,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 /**
+ * Tests the boolean matchers {@code any()} and {@code none()}.
+ *
  * @author Jeroen Gremmen
+ * @since 1.0.0
  */
 @DisplayName("Boolean matchers")
 class BooleanMatcherTest

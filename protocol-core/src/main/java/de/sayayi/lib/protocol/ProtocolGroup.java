@@ -149,6 +149,8 @@ public interface ProtocolGroup<M> extends Protocol<M>
    * @see #setName(String)
    * @see Protocol#getGroupByName(String)
    * @see Protocol#forEachGroupByRegex(String, Consumer)
+   *
+   * @since 0.7.0
    */
   @Contract(pure = true)
   String getName();
@@ -245,7 +247,7 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
   /**
-   * Set a parameter value.
+   * Sets a parameter value.
    * <p>
    * Parameter values set for this protocol are available for both messages and groups added to
    * this protocol.
@@ -254,6 +256,8 @@ public interface ProtocolGroup<M> extends Protocol<M>
    * @param b          parameter value
    *
    * @return  current protocol instance
+   *
+   * @throws IllegalArgumentException  if {@code parameter} is empty
    *
    * @since 1.0.0
    */
@@ -265,7 +269,7 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
   /**
-   * Set a parameter value.
+   * Sets a parameter value.
    * <p>
    * Parameter values set for this protocol are available for both messages and groups added to
    * this protocol.
@@ -274,6 +278,8 @@ public interface ProtocolGroup<M> extends Protocol<M>
    * @param i          parameter value
    *
    * @return  current protocol instance
+   *
+   * @throws IllegalArgumentException  if {@code parameter} is empty
    *
    * @since 1.0.0
    */
@@ -285,7 +291,7 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
   /**
-   * Set a parameter value.
+   * Sets a parameter value.
    * <p>
    * Parameter values set for this protocol are available for both messages and groups added to
    * this protocol.
@@ -294,6 +300,8 @@ public interface ProtocolGroup<M> extends Protocol<M>
    * @param l          parameter value
    *
    * @return  current protocol instance
+   *
+   * @throws IllegalArgumentException  if {@code parameter} is empty
    *
    * @since 1.0.0
    */
@@ -305,7 +313,7 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
   /**
-   * Set a parameter value.
+   * Sets a parameter value.
    * <p>
    * Parameter values set for this protocol are available for both messages and groups added to
    * this protocol.
@@ -314,6 +322,8 @@ public interface ProtocolGroup<M> extends Protocol<M>
    * @param f          parameter value
    *
    * @return  current protocol instance
+   *
+   * @throws IllegalArgumentException  if {@code parameter} is empty
    *
    * @since 1.0.0
    */
@@ -325,7 +335,7 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
   /**
-   * Set a parameter value.
+   * Sets a parameter value.
    * <p>
    * Parameter values set for this protocol are available for both messages and groups added to
    * this protocol.
@@ -334,6 +344,8 @@ public interface ProtocolGroup<M> extends Protocol<M>
    * @param d          parameter value
    *
    * @return  current protocol instance
+   *
+   * @throws IllegalArgumentException  if {@code parameter} is empty
    *
    * @since 1.0.0
    */
@@ -345,7 +357,7 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
   /**
-   * Set a parameter value.
+   * Sets a parameter value.
    * <p>
    * Parameter values set for this protocol are available for both messages and groups added to
    * this protocol.
@@ -354,6 +366,8 @@ public interface ProtocolGroup<M> extends Protocol<M>
    * @param value      parameter value
    *
    * @return  current protocol instance
+   *
+   * @throws IllegalArgumentException  if {@code parameter} is empty
    *
    * @since 1.0.0
    */

@@ -78,6 +78,9 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 @DisplayName("Group visibility")
 class GroupVisibilityTest
 {
+  /**
+   * Tests the rendering of a single group with header message for each visibility.
+   */
   @Nested
   @DisplayName("Single group with header message")
   class SingleGroupWithHeader
@@ -233,6 +236,9 @@ class GroupVisibilityTest
 
 
 
+  /**
+   * Tests the rendering of a single group without header message, based on its effective visibility.
+   */
   @Nested
   @DisplayName("Single group without header message")
   class SingleGroupWithoutHeader
@@ -371,6 +377,9 @@ class GroupVisibilityTest
 
 
 
+  /**
+   * Tests the counting of the visible entries of a {@code FLATTEN_ON_SINGLE_ENTRY} group that contains subgroups.
+   */
   @Nested
   @DisplayName("Subgroup in a FLATTEN_ON_SINGLE_ENTRY group")
   class SubgroupInFlattenOnSingleEntry
@@ -584,6 +593,9 @@ class GroupVisibilityTest
 
 
 
+  /**
+   * Tests the rendering of subgroups depending on the visibility of their parent group.
+   */
   @Nested
   @DisplayName("Parent group visibility with subgroups")
   class ParentVisibility
@@ -761,6 +773,9 @@ class GroupVisibilityTest
 
 
 
+  /**
+   * Tests the resolution of the visibilities of deeply nested groups, from the innermost group outwards.
+   */
   @Nested
   @DisplayName("Deeply nested groups")
   class DeepNesting
@@ -880,6 +895,9 @@ class GroupVisibilityTest
 
 
 
+  /**
+   * Tests the rendering of groups in place between the messages of their parent.
+   */
   @Nested
   @DisplayName("Groups with sibling messages")
   class Siblings
@@ -960,6 +978,9 @@ class GroupVisibilityTest
 
 
 
+  /**
+   * Tests the visibility of groups when only messages accepted by a matcher count as visible entries.
+   */
   @Nested
   @DisplayName("Groups filtered by a message matcher (warn and above)")
   class MatcherFiltering

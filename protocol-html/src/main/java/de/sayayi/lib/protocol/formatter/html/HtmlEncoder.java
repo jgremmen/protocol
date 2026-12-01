@@ -35,6 +35,8 @@ import java.util.concurrent.locks.ReentrantLock;
  * <p>
  * To use a specific encoder regardless of the providers and libraries present, pass it to the formatter explicitly,
  * e.g. {@link HtmlProtocolFormatter#HtmlProtocolFormatter(HtmlEncoder)}.
+ * <p>
+ * Implementations must be thread safe, as the instance returned by {@link #getInstance()} is shared.
  *
  * @author Jeroen Gremmen
  * @since 1.6.0
@@ -48,8 +50,13 @@ import java.util.concurrent.locks.ReentrantLock;
 @SuppressWarnings("SpellCheckingInspection")
 public abstract class HtmlEncoder
 {
+  /** Bridge class names by the class name of the library they require, in probing order. */
   private static final Map<String,String> ENCODER_MAP = new LinkedHashMap<>();
+
+  /** Lock guarding the resolution of {@link #INSTANCE}. */
   private static final Lock LOCK = new ReentrantLock();
+
+  /** Shared encoder instance, or {@code null} if it has not been resolved yet. */
   private static volatile HtmlEncoder INSTANCE = null;
 
 
@@ -65,6 +72,9 @@ public abstract class HtmlEncoder
 
   /**
    * Encodes the given plain text for safe inclusion in HTML content.
+   * <p>
+   * The result is safe to be used as element content. It is not guaranteed to be safe inside attribute values, as some
+   * encoders do not escape all quote characters.
    *
    * @param text  plain text to encode, not {@code null}
    *
@@ -115,6 +125,14 @@ public abstract class HtmlEncoder
   }
 
 
+  /**
+   * Probes the class path for the supported HTML encoding libraries, in the order of {@link #ENCODER_MAP}, and creates
+   * the bridge to the first library found.
+   *
+   * @return  bridge to the first library found, or {@code null} if none of the libraries is present
+   *
+   * @throws IllegalStateException  if the bridge to the library found cannot be initialized
+   */
   @Contract(pure = true)
   private static HtmlEncoder probeForImplementations()
   {
@@ -139,6 +157,13 @@ public abstract class HtmlEncoder
   /**
    * Creates the bridge to a library found on the class path and verifies that it is linked correctly by encoding an
    * empty string.
+   *
+   * @param libraryClassName  name of the library class that was found, used in the error message, not {@code null}
+   * @param bridgeClassName   simple name of the bridge class in this package, not {@code null}
+   *
+   * @return  initialized bridge, never {@code null}
+   *
+   * @throws IllegalStateException  if the bridge cannot be instantiated or is not linked correctly
    */
   private static @NotNull HtmlEncoder createBridge(@NotNull String libraryClassName, @NotNull String bridgeClassName)
   {

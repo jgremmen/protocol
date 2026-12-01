@@ -26,6 +26,9 @@ import static java.util.Collections.unmodifiableSet;
 
 
 /**
+ * Base class for parser tests, providing a helper for building expected tag name sets, which always include the default
+ * tag.
+ *
  * @author Jeroen Gremmen
  * @since 1.2.1
  */

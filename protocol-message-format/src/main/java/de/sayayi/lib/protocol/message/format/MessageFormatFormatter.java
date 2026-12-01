@@ -27,7 +27,8 @@ import static java.util.Objects.requireNonNull;
 
 /**
  * A {@link MessageFormatter} that formats messages using the message-format library's
- * {@link Message#format(MessageSupport.MessageAccessor, Message.Parameters)} method.
+ * {@link Message#format(MessageSupport.MessageAccessor, Message.Parameters)} method. The protocol message parameters
+ * are passed to the message as named parameters.
  *
  * @author Jeroen Gremmen
  * @since 0.7.0 (moved to module protocol-message-format in 1.7.0)
@@ -36,6 +37,7 @@ import static java.util.Objects.requireNonNull;
  */
 public final class MessageFormatFormatter implements MessageFormatter<Message>
 {
+  /** Message support used to format messages with their parameters. */
   private final @NotNull MessageSupport messageSupport;
 
 

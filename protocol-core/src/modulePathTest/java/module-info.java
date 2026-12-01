@@ -13,6 +13,14 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+/**
+ * Test module running the protocol core tests on the module path. They verify that the core is loaded as named module
+ * and that protocols can be created and queried, while matcher expressions are not supported without a message matcher
+ * service provider.
+ *
+ * @since 1.7.0
+ */
 module de.sayayi.lib.protocol.modulepath
 {
   requires de.sayayi.lib.protocol;

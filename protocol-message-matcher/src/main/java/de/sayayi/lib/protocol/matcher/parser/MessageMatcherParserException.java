@@ -22,17 +22,33 @@ import org.jetbrains.annotations.NotNull;
 
 
 /**
- * Matcher parser related exception.
+ * Exception thrown if a message matcher or tag selector expression cannot be parsed.
+ * <p>
+ * Besides the complete exception message, it provides the error message and a visual representation of the error
+ * location separately, e.g. for presenting them in a user interface.
  *
  * @author Jeroen Gremmen
  * @since 1.2.0  (refactored in 1.6.0)
  */
 public final class MessageMatcherParserException extends MessageMatcherException
 {
+  /** Error message describing what went wrong during parsing. */
   private final String errorMessage;
+
+  /** Visual representation of the location where the syntax error occurred. */
   private final String syntaxError;
 
 
+  /**
+   * Creates a new parser exception. The exception message consists of {@code errorMessage} and {@code syntaxError},
+   * separated by a line break.
+   *
+   * @param errorMessage  error message describing what went wrong during parsing, not {@code null}
+   * @param syntaxError   visual representation of the location where the syntax error occurred, not {@code null}
+   * @param cause         underlying cause, or {@code null} if there is none
+   *
+   * @since 1.4.0
+   */
   public MessageMatcherParserException(@NotNull String errorMessage, @NotNull String syntaxError, Exception cause)
   {
     super(errorMessage + '\n' + syntaxError, cause);
@@ -56,8 +72,7 @@ public final class MessageMatcherParserException extends MessageMatcherException
 
 
   /**
-   * Returns a visual representation of the location where the syntax error occurred during
-   * parsing.
+   * Returns a visual representation of the location where the syntax error occurred during parsing.
    *
    * @return  syntax error, never {@code null}
    *

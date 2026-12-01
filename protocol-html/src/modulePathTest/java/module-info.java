@@ -13,6 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+/**
+ * Test module running the html formatter tests on the module path. It requires only the html module, so the protocol
+ * core module is resolved through the transitive requirement, and it resolves Guava as optional html encoding library.
+ *
+ * @since 1.7.0
+ */
 module de.sayayi.lib.protocol.html.modulepath
 {
   // the protocol core module is only required transitively by the html module

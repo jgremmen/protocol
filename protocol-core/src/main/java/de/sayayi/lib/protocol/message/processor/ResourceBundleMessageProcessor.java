@@ -36,6 +36,7 @@ import static java.util.Objects.requireNonNull;
  */
 public final class ResourceBundleMessageProcessor implements MessageProcessor<String>
 {
+  /** Resource bundle providing the message strings. */
   private final @NotNull ResourceBundle resourceBundle;
 
 

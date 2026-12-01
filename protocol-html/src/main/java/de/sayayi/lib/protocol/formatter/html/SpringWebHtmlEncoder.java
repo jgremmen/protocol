@@ -23,6 +23,8 @@ import static org.springframework.web.util.HtmlUtils.htmlEscape;
 /**
  * {@link HtmlEncoder} implementation using
  * <a href="https://docs.spring.io/spring-framework/docs/current/javadoc-api/org/springframework/web/util/HtmlUtils.html">Spring Web HtmlUtils</a>.
+ * <p>
+ * Text is encoded with {@code HtmlUtils.htmlEscape}.
  *
  * @author Jeroen Gremmen
  * @since 1.6.0
@@ -37,7 +39,11 @@ public final class SpringWebHtmlEncoder extends HtmlEncoder
   }
 
 
-  /** Returns a human-readable name identifying the underlying encoding library. */
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The result is a human-readable name identifying the underlying encoding library.
+   */
   @Override
   public String toString() {
     return "Spring Web";

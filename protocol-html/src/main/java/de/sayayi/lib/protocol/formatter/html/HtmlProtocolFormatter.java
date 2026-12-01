@@ -57,6 +57,11 @@ import static java.util.Objects.requireNonNull;
  * <p>
  * Subclasses can override the various hook methods ({@code *Class}, {@code *PrefixHtml}, {@code *SuffixHtml}) to
  * customize the generated HTML without changing the overall structure.
+ * <p>
+ * Message texts are encoded with an {@link HtmlEncoder}. CSS class names are validated and are never encoded.
+ * <p>
+ * A formatter collects its output in internal state and is therefore not thread safe. It can be reused for another
+ * protocol, as {@link #init(ProtocolFactory, MessageMatcher, int) init} resets that state.
  *
  * @param <M>  internal message object type
  *
@@ -71,7 +76,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
   /** Valid CSS class name, which can be written into a {@code class} attribute without encoding. */
   private static final Pattern CLASS_NAME_PATTERN = Pattern.compile("[A-Za-z0-9_-]+");
 
-  /** Tells whether a class provides its own {@code toString()} implementation instead of the one from {@code Object}. */
+  /** Tells whether a class provides its own {@code toString()} implementation instead of inheriting it from Object. */
   private static final ClassValue<Boolean> HAS_OWN_TO_STRING = new ClassValue<>() {
     @Override
     protected Boolean computeValue(@NotNull Class<?> type)
@@ -84,9 +89,21 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
     }
   };
 
+  /**
+   * Encoder used to encode message texts.
+   *
+   * @since 1.6.0
+   */
   protected final HtmlEncoder encoder;
+
+  /** HTML output, collected while the protocol is being iterated. */
   protected final StringBuilder html = new StringBuilder();
 
+  /**
+   * Message formatter of the protocol factory, set by {@code init}.
+   *
+   * @since 0.7.0
+   */
   protected MessageFormatter<M> messageFormatter;
 
   /** Number of currently open nesting elements ({@code div}, {@code ul}, {@code li}), used for indentation. */
@@ -109,6 +126,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * Creates a new HTML formatter using the given {@link HtmlEncoder}.
    *
    * @param encoder  HTML encoder to use for escaping text, not {@code null}
+   *
+   * @since 1.6.0
    */
   public HtmlProtocolFormatter(@NotNull HtmlEncoder encoder) {
     this.encoder = requireNonNull(encoder, "encoder must not be null");
@@ -139,6 +158,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * Returns an additional CSS class for the protocol wrapper {@code <div>} element.
    *
    * @return  CSS class name, or {@code null} for none
+   *
+   * @since 0.7.0
    */
   @Contract(pure = true)
   protected String protocolStartDivClass() {
@@ -150,6 +171,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * Returns an additional CSS class for the top-level {@code <ul>} element.
    *
    * @return  CSS class name, or {@code null} for none
+   *
+   * @since 0.7.0
    */
   @Contract(pure = true)
   protected String protocolStartUlClass() {
@@ -192,6 +215,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * @param message  message entry, not {@code null}
    *
    * @return  CSS class name, or {@code null} for none
+   *
+   * @since 0.7.0
    */
   @Contract(pure = true)
   protected String messageLiClass(@NotNull MessageEntry<M> message) {
@@ -205,6 +230,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * @param message  message entry, not {@code null}
    *
    * @return  CSS class name, or {@code null} for none
+   *
+   * @since 0.7.0
    */
   @Contract(pure = true)
   protected String messageSpanClass(@NotNull MessageEntry<M> message) {
@@ -218,6 +245,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * @param message  message entry, not {@code null}
    *
    * @return  prefix HTML, never {@code null}
+   *
+   * @since 0.7.0
    */
   @Contract(pure = true)
   protected @NotNull String messagePrefixHtml(@NotNull MessageEntry<M> message) {
@@ -231,6 +260,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * @param message  message entry, not {@code null}
    *
    * @return  suffix HTML, never {@code null}
+   *
+   * @since 0.7.0
    */
   @Contract(pure = true)
   protected @NotNull String messageSuffixHtml(@NotNull MessageEntry<M> message) {
@@ -256,12 +287,12 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
   /**
    * Converts a level to the CSS class of the {@code <li>} element of a message or group header.
    * <p>
-   * The default implementation returns {@code level-} followed by the lowercase
-   * {@link Object#toString() toString()} representation of the level (e.g. {@code level-info} for
-   * {@link Level.Shared#INFO}), converted independently of the default locale. Levels which do not provide their own
-   * {@code toString()} implementation, like levels created as lambda expressions, are represented by their severity
-   * (e.g. {@code level-250}). The severity is also used if the lowercase level name is not a valid CSS class name
-   * (see {@link #classFromArray(String...)}), e.g. because it contains spaces or quotes.
+   * The default implementation returns {@code level-} followed by the lowercase {@link Object#toString() toString()}
+   * representation of the level (e.g. {@code level-info} for {@link Level.Shared#INFO}), converted independently of the
+   * default locale. Levels which do not provide their own {@code toString()} implementation, like levels created as
+   * lambda expressions, are represented by their severity (e.g. {@code level-250}). The severity is also used if the
+   * lowercase level name is not a valid CSS class name (see {@link #classFromArray(String...)}), e.g. because it
+   * contains spaces or quotes.
    * <p>
    * Overriding implementations return the complete class name; no prefix is added.
    *
@@ -283,6 +314,15 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
   }
 
 
+  /**
+   * Formats the given message with the factory's message formatter and encodes the result as HTML.
+   *
+   * @param message  message to convert, not {@code null}
+   *
+   * @return  HTML encoded message text, never {@code null}
+   *
+   * @since 1.7.0
+   */
   @Contract(pure = true)
   protected @NotNull String messageToHtml(@NotNull GenericMessageWithLevel<M> message) {
     return encoder.encodeHtml(messageFormatter.formatMessage(message));
@@ -295,6 +335,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * @param message  group header message, not {@code null}
    *
    * @return  CSS class name, or {@code null} for none
+   *
+   * @since 0.7.0
    */
   @Contract(pure = true)
   protected String groupHeaderLiClass(@NotNull GenericMessageWithLevel<M> message) {
@@ -308,6 +350,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * @param message  group header message, not {@code null}
    *
    * @return  CSS class name, or {@code null} for none
+   *
+   * @since 0.7.0
    */
   @Contract(pure = true)
   protected String groupHeaderLiSpanClass(@NotNull GenericMessageWithLevel<M> message) {
@@ -321,6 +365,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * @param message  group header message, not {@code null}
    *
    * @return  prefix HTML, never {@code null}
+   *
+   * @since 0.7.0
    */
   @Contract(pure = true)
   protected @NotNull String groupHeaderPrefixHtml(@NotNull GenericMessageWithLevel<M> message) {
@@ -334,6 +380,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * @param message  group header message, not {@code null}
    *
    * @return  suffix HTML, never {@code null}
+   *
+   * @since 0.7.0
    */
   @Contract(pure = true)
   protected @NotNull String groupHeaderSuffixHtml(@NotNull GenericMessageWithLevel<M> message) {
@@ -347,6 +395,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    * @param group  group start entry, not {@code null}
    *
    * @return  CSS class name, or {@code null} for none
+   *
+   * @since 0.7.0
    */
   @Contract(pure = true)
   protected String groupStartUlClass(@NotNull GroupStartEntry<M> group) {
@@ -384,6 +434,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
    *
    * @throws IllegalArgumentException  if a class name contains characters other than ASCII letters, digits, {@code _}
    *                                   and {@code -}
+   *
+   * @since 0.7.0
    */
   @Contract(pure = true)
   protected @NotNull String classFromArray(String ... classNames)
@@ -491,7 +543,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
      *         crossorigin="anonymous"/&gt;
      * </pre>
      */
-    public static final Map<Level, List<String>> FA5_LEVEL_ICON_CLASSES = ofEntries(
+    public static final Map<Level,List<String>> FA5_LEVEL_ICON_CLASSES = ofEntries(
         entry(ERROR, List.of("fas", "fa-times")),
         entry(WARN, List.of("fas", "fa-exclamation-triangle")),
         entry(INFO, List.of("fas", "fa-info-circle")),
@@ -500,6 +552,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
     );
 
 
+    /** Icon class names by level, sorted from the most to the least severe level. */
     private final NavigableMap<Level,Set<String>> levelIconMap;
 
 
@@ -577,6 +630,8 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
      * @return  HTML for the icon element, never {@code null}
      *
      * @throws IllegalArgumentException  if an icon class name is not a valid CSS class name
+     *
+     * @since 1.7.0
      */
     @Contract(pure = true)
     protected @NotNull String htmlPart(@NotNull Set<String> iconClassNames) {

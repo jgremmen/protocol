@@ -51,9 +51,13 @@ abstract class AbstractMessageBuilder
     extends AbstractBuilder<M,B>
     implements ProtocolMessageBuilder<M>
 {
+  /** Level of the message to be created. */
   private final @NotNull Level level;
+
+  /** Tags for the message to be created, always including the default tag. */
   private final @NotNull Set<String> tags;
 
+  /** Throwable to be associated with the message, or {@code null} if there is none. */
   private Throwable throwable;
 
 

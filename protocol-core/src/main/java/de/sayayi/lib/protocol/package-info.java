@@ -27,8 +27,9 @@
  * <p>
  * The package also defines common abstractions for entries and iteration
  * ({@link de.sayayi.lib.protocol.ProtocolEntry},
- * {@link de.sayayi.lib.protocol.ProtocolIterator}) and utilities for matcher/tag-selector
- * parsing via {@link de.sayayi.lib.protocol.ProtocolMessageMatcher}.
+ * {@link de.sayayi.lib.protocol.ProtocolIterator}), the query interface shared by protocols, groups and entries
+ * ({@link de.sayayi.lib.protocol.ProtocolQueryable}) and the service interface for matcher and tag selector
+ * parsing ({@link de.sayayi.lib.protocol.ProtocolMessageMatcher}).
  *
  * @since 0.1.0
  */

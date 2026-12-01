@@ -44,7 +44,10 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 
 /**
+ * Tests the level matchers, including the capping of message levels by the level limit of their group.
+ *
  * @author Jeroen Gremmen
+ * @since 1.0.0
  */
 @DisplayName("Level matchers")
 class LevelMatcherTest

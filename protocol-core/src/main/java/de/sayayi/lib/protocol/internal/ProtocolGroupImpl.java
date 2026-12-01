@@ -50,9 +50,9 @@ import static java.util.stream.Collectors.joining;
 
 
 /**
- * Default implementation of a {@link ProtocolGroup}. A protocol group is a nested protocol that
- * groups a set of messages under an optional header message and controls how that group is rendered
- * through its visibility and level limit settings.
+ * Default implementation of a {@link ProtocolGroup}. A protocol group is a nested protocol that groups a set of
+ * messages under an optional header message and controls how that group is rendered through its visibility and level
+ * limit settings.
  *
  * @param <M>  internal message object type
  *
@@ -64,11 +64,19 @@ final class ProtocolGroupImpl<M>
     extends AbstractProtocol<M,ProtocolMessageBuilder<M>>
     implements ProtocolGroup<M>, InternalProtocolEntry.Group<M>
 {
+  /** Protocol this group belongs to. */
   private final @NotNull AbstractProtocol<M,Protocol.ProtocolMessageBuilder<M>> parent;
 
+  /** Highest level reported for the entries of this group. */
   private @NotNull Level levelLimit;
+
+  /** Configured visibility of this group. */
   private @NotNull Visibility visibility;
+
+  /** Group header message, or {@code null} if the group has no header message. */
   private GroupMessage groupMessage;
+
+  /** Unique name of this group, or {@code null} if the group is unnamed. */
   private String name;
 
 
@@ -220,6 +228,13 @@ final class ProtocolGroupImpl<M>
   }
 
 
+  /**
+   * Returns the number of visible entries of this group, taking its effective visibility into account.
+   *
+   * @param groupSummary  summary of the entries of this group, not {@code null}
+   *
+   * @return  number of visible entries, including the header message if it is visible
+   */
   private int getVisibleEntryCount(@NotNull GroupSummary groupSummary)
   {
     final var entryCount = groupSummary.entryCount();
@@ -253,6 +268,14 @@ final class ProtocolGroupImpl<M>
   }
 
 
+  /**
+   * Returns the number of visible entries at the child level of this group, or {@code 0} if the effective visibility
+   * hides the entries.
+   *
+   * @param groupSummary  summary of the entries of this group, not {@code null}
+   *
+   * @return  number of visible child level entries
+   */
   private int getVisibleGroupEntryMessageCount(@NotNull GroupSummary groupSummary) {
     return getEffectiveVisibility().isShowEntries() ? groupSummary.childLevelEntryCount() : 0;
   }
@@ -270,6 +293,14 @@ final class ProtocolGroupImpl<M>
   }
 
 
+  /**
+   * Returns the number of entries this group contributes to the level of its parent, taking its effective visibility
+   * into account. A visible header counts as one entry; a flattened group contributes its child level entries.
+   *
+   * @param groupSummary  summary of the entries of this group, not {@code null}
+   *
+   * @return  number of entries at the parent level
+   */
   private int getParentLevelEntryCount(@NotNull GroupSummary groupSummary)
   {
     return switch(getEffectiveVisibility()) {
@@ -369,6 +400,11 @@ final class ProtocolGroupImpl<M>
   }
 
 
+  /**
+   * {@inheritDoc}
+   * <p>
+   * After the descendant groups, this group itself is passed to {@code action} if its name matches {@code regex}.
+   */
   @Override
   void forEachGroupByRegex0(@NotNull Pattern regex, @NotNull Consumer<ProtocolGroup<M>> action)
   {
@@ -446,6 +482,7 @@ final class ProtocolGroupImpl<M>
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public String toString()
   {
@@ -475,11 +512,17 @@ final class ProtocolGroupImpl<M>
       extends AbstractMessageBuilder<M,ProtocolGroup.ProtocolMessageBuilder<M>,ProtocolGroup.MessageParameterBuilder<M>>
       implements ProtocolGroup.ProtocolMessageBuilder<M>
   {
+    /**
+     * Creates a message builder for a message with the given level.
+     *
+     * @param level  level of the message, not {@code null}
+     */
     private MessageBuilder(@NotNull Level level) {
       super(ProtocolGroupImpl.this, level);
     }
 
 
+    /** {@inheritDoc} */
     @Override
     protected @NotNull ProtocolGroup.MessageParameterBuilder<M> createMessageParameterBuilder(
         @NotNull ProtocolMessageEntry<M> message) {
@@ -509,11 +552,17 @@ final class ProtocolGroupImpl<M>
    */
   private final class GroupMessage extends AbstractGenericMessage<M>
   {
+    /**
+     * Creates a group header message, inheriting the parameters of the enclosing group.
+     *
+     * @param messageWithId  internal message object together with its message id, not {@code null}
+     */
     private GroupMessage(@NotNull MessageWithId<M> messageWithId) {
       super(messageWithId, ProtocolGroupImpl.this.parameterMap);
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public String toString()
     {
@@ -541,6 +590,11 @@ final class ProtocolGroupImpl<M>
       extends AbstractParameterBuilder<M,ProtocolGroup.MessageParameterBuilder<M>,ProtocolGroup.ProtocolMessageBuilder<M>>
       implements ProtocolGroup.MessageParameterBuilder<M>
   {
+    /**
+     * Creates a parameter builder for the given message.
+     *
+     * @param message  group header message or message of this group to set parameters on, not {@code null}
+     */
     private ParameterBuilderImpl(AbstractGenericMessage<M> message) {
       super(ProtocolGroupImpl.this, message);
     }
@@ -670,6 +724,11 @@ final class ProtocolGroupImpl<M>
       extends AbstractPropagationBuilder<M,ProtocolGroup.ProtocolMessageBuilder<M>>
       implements ProtocolGroup.TargetTagBuilder<M>
   {
+    /**
+     * Creates a propagation builder for the given source tag selector.
+     *
+     * @param tagSelector  tag selector identifying the messages to propagate tags to, not {@code null}
+     */
     PropagationBuilder(@NotNull TagSelector tagSelector) {
       super(ProtocolGroupImpl.this, tagSelector);
     }

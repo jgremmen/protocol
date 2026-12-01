@@ -23,6 +23,8 @@ import static org.apache.commons.text.StringEscapeUtils.escapeHtml4;
 /**
  * {@link HtmlEncoder} implementation using
  * <a href="https://commons.apache.org/proper/commons-text/">Apache Commons Text</a>.
+ * <p>
+ * Text is encoded with {@code StringEscapeUtils.escapeHtml4}.
  *
  * @author Jeroen Gremmen
  * @since 1.6.0
@@ -37,7 +39,11 @@ public final class CommonsTextHtmlEncoder extends HtmlEncoder
   }
 
 
-  /** Returns a human-readable name identifying the underlying encoding library. */
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The result is a human-readable name identifying the underlying encoding library.
+   */
   @Override
   public String toString() {
     return "Apache Commons Text";

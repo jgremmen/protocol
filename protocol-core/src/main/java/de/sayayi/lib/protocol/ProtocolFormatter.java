@@ -32,11 +32,11 @@ import org.jetbrains.annotations.NotNull;
  * <p>
  * The formatting lifecycle follows a fixed sequence of method calls:
  * <ol>
- *   <li>{@link #init} – called once to initialize (or re-initialize) the formatter before use</li>
- *   <li>{@link #protocolStart} – called when traversal of the protocol begins</li>
- *   <li>{@link #message}, {@link #groupStart}, {@link #groupEnd} – called for each entry</li>
- *   <li>{@link #protocolEnd} – called after the last entry has been processed</li>
- *   <li>{@link #getResult} – called to retrieve the assembled result</li>
+ *   <li>{@link #init}: called once to initialize (or re-initialize) the formatter before use</li>
+ *   <li>{@link #protocolStart}: called when traversal of the protocol begins</li>
+ *   <li>{@link #message}, {@link #groupStart}, {@link #groupEnd}: called for each entry</li>
+ *   <li>{@link #protocolEnd}: called after the last entry has been processed</li>
+ *   <li>{@link #getResult}: called to retrieve the assembled result</li>
  * </ol>
  * Default no-op implementations are provided for {@code protocolStart}, {@code groupStart} and {@code groupEnd}, so
  * implementors only need to override the methods relevant to their output.
@@ -90,7 +90,7 @@ public interface ProtocolFormatter<M,R>
 
 
   /**
-   * Format the given message.
+   * Formats the given message.
    * <p>
    * This method is used for both regular messages and group header messages for groups with no containing messages. A
    * distinction can be made by checking {@link MessageEntry#isGroupMessage()}.
@@ -103,18 +103,20 @@ public interface ProtocolFormatter<M,R>
 
 
   /**
-   * Format the start of a group.
+   * Formats the start of a group.
    * <p>
    * This method is invoked for a group, which has a group message as well as at least 1 message.
    *
    * @param group  group start, never {@code null}
+   *
+   * @since 0.2.0
    */
   default void groupStart(@NotNull GroupStartEntry<M> group) {
   }
 
 
   /**
-   * Format the end of a group. It always has a preceding {@link GroupStartEntry}.
+   * Formats the end of a group. It always has a preceding {@link GroupStartEntry}.
    *
    * @param groupEnd  group end, never {@code null}
    */
@@ -182,6 +184,8 @@ public interface ProtocolFormatter<M,R>
      * @param protocol  protocol to be formatted, never {@code null}
      *
      * @return  formatted protocol, or {@code null}
+     *
+     * @since 1.0.0
      */
     default R format(@NotNull Protocol<M> protocol) {
       return protocol.format(this);

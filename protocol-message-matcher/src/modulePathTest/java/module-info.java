@@ -13,6 +13,13 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
+/**
+ * Test module running the message matcher tests on the module path. They verify that protocol factories find the
+ * message matcher parser as service provider and that protocols can be queried with matcher expressions.
+ *
+ * @since 1.7.0
+ */
 module de.sayayi.lib.protocol.message.matcher.modulepath
 {
   // the protocol core module is only required transitively by the message matcher module

@@ -63,6 +63,7 @@ import static java.util.Spliterator.ORDERED;
 abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
     implements Protocol<M>, InternalProtocolQueryable
 {
+  /** Source of the unique ids assigned to protocol instances. */
   private static final AtomicLong PROTOCOL_ID = new AtomicLong(0);
 
   /** Wrapper types for primitive types, used to match primitive types against (boxed) parameter values. */
@@ -76,11 +77,19 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
       float.class, Float.class,
       double.class, Double.class);
 
+  /** Unique id of this protocol. */
   private final long id;
 
+  /** Factory this protocol was created by. */
   final @NotNull ProtocolFactory<M> factory;
+
+  /** Parameters of this protocol, inheriting the parameters of the parent protocol, if any. */
   final @NotNull ParameterMap parameterMap;
+
+  /** Messages and groups of this protocol, in the order they were added. */
   final @NotNull List<InternalProtocolEntry<M>> entries;
+
+  /** Tag propagation rules of this protocol: target tag names by source tag selector, in definition order. */
   final @NotNull Map<TagSelector,Set<String>> tagPropagationMap;
 
 
@@ -193,8 +202,8 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
 
 
   /**
-   * Returns the protocol entries matching the given level limit and matcher, wrapping each entry with the appropriate
-   * adapter if level capping is needed.
+   * Returns the protocol entries matching the given level limit and matcher. Group entries are always wrapped in an
+   * adapter applying the level limit; message entries are wrapped only if their level exceeds the limit.
    *
    * @param levelLimit  maximum level to consider, not {@code null}
    * @param matcher     message matcher for filtering, not {@code null}
@@ -438,7 +447,10 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
    */
   protected final class GroupIterator implements Iterator<ProtocolGroup<M>>
   {
+    /** Iterator over all entries of the enclosing protocol. */
     private final Iterator<InternalProtocolEntry<M>> iterator;
+
+    /** Next group to be returned, or {@code null} if there are no more groups. */
     private ProtocolGroup<M> next;
 
 
@@ -452,6 +464,9 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
     }
 
 
+    /**
+     * Advances {@link #next} to the next group entry, or sets it to {@code null} if there is none.
+     */
     @SuppressWarnings("unchecked")
     private void findNext()
     {

@@ -22,10 +22,14 @@
  * {@link de.sayayi.lib.protocol.formatter.html.HtmlProtocolFormatter.WithFontAwesome Font Awesome variant} is included
  * for rendering level icons.
  * <p>
- * HTML encoding is handled by {@link de.sayayi.lib.protocol.formatter.html.HtmlEncoder HtmlEncoder}, which
- * automatically detects a supported encoding library on the classpath. Supported libraries are Spring Web, Google
- * Guava, Apache Commons Text, Unbescape and OWASP Java Encoder. Custom implementations can be registered via the
- * {@link java.util.ServiceLoader} mechanism.
+ * All classes are located in the exported package {@code de.sayayi.lib.protocol.formatter.html}.
+ *
+ * <h2>Services</h2>
+ * HTML encoding is handled by {@link de.sayayi.lib.protocol.formatter.html.HtmlEncoder HtmlEncoder}. The module uses
+ * {@code HtmlEncoder} as a service: a provider registered via the {@link java.util.ServiceLoader} mechanism takes
+ * precedence. Without a provider, a supported encoding library is detected on the class path. Supported libraries are
+ * Spring Web, Google Guava, Apache Commons Text, Unbescape and OWASP Java Encoder. They are optional dependencies
+ * ({@code requires static}), so at least one of them, or a service provider, must be present at runtime.
  *
  * @author Jeroen Gremmen
  * @since 1.6.0

@@ -22,10 +22,9 @@ import org.jetbrains.annotations.NotNull;
 
 
 /**
- * Common query interface implemented by protocol objects — including {@link Protocol},
- * {@link ProtocolGroup}, and {@link ProtocolEntry} — that allows callers to check whether
- * an object has any entries matching a given {@link MessageMatcher} and to count how many
- * visible entries it contains under that matcher.
+ * Common query interface implemented by protocol objects (including {@link Protocol}, {@link ProtocolGroup} and
+ * {@link ProtocolEntry}) that allows callers to check whether an object has any entries matching a given
+ * {@link MessageMatcher} and to count how many visible entries it contains under that matcher.
  *
  * @author Jeroen Gremmen
  * @since 0.1.0

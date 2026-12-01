@@ -46,7 +46,10 @@ import static de.sayayi.lib.protocol.Level.compare;
 @Internal
 final class ProtocolGroupEntryAdapter<M> implements InternalProtocolEntry.Group<M>
 {
+  /** Level limit applied to all level dependent operations of the wrapped group. */
   private final @NotNull Level levelLimit;
+
+  /** Wrapped group entry. */
   private final @NotNull InternalProtocolEntry.Group<M> group;
 
 
@@ -182,6 +185,7 @@ final class ProtocolGroupEntryAdapter<M> implements InternalProtocolEntry.Group<
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public String toString()
   {

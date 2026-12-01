@@ -32,6 +32,7 @@ import org.jetbrains.annotations.NotNull;
  */
 public final class ToStringMessageFormatter<M> implements MessageFormatter<M>
 {
+  /** Shared instance, returned by {@link #getInstance()}. */
   private static final MessageFormatter<Object> INSTANCE = new ToStringMessageFormatter<>();
 
 
@@ -41,6 +42,7 @@ public final class ToStringMessageFormatter<M> implements MessageFormatter<M>
   public static final MessageFormatter<String> IDENTITY = GenericMessage::getMessage;
 
 
+  /** Creates the shared instance; use {@link #getInstance()} to obtain it. */
   private ToStringMessageFormatter() {
   }
 

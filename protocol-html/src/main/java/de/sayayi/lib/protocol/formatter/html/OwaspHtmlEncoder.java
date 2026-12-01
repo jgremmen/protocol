@@ -23,6 +23,8 @@ import static org.owasp.encoder.Encode.forHtml;
 /**
  * {@link HtmlEncoder} implementation using
  * <a href="https://github.com/OWASP/owasp-java-encoder">OWASP Java Encoder</a>.
+ * <p>
+ * Text is encoded with {@code Encode.forHtml}.
  *
  * @author Jeroen Gremmen
  * @since 1.6.0
@@ -37,7 +39,11 @@ public final class OwaspHtmlEncoder extends HtmlEncoder
   }
 
 
-  /** Returns a human-readable name identifying the underlying encoding library. */
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The result is a human-readable name identifying the underlying encoding library.
+   */
   @Override
   public String toString() {
     return "Owasp";

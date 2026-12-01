@@ -46,9 +46,16 @@ import static java.util.stream.Collectors.joining;
 @Internal
 final class ProtocolMessageEntry<M> extends AbstractGenericMessage<M> implements InternalProtocolEntry.Message<M>
 {
+  /** Protocol or protocol group containing this message. */
   private final @NotNull Protocol<M> protocol;
+
+  /** Level of this message. */
   private final @NotNull Level level;
+
+  /** Unmodifiable, sorted set of tag names, including propagated tags. */
   private final @NotNull Set<String> tagNames;
+
+  /** Throwable associated with this message, or {@code null} if there is none. */
   private final Throwable throwable;
 
 
@@ -147,6 +154,7 @@ final class ProtocolMessageEntry<M> extends AbstractGenericMessage<M> implements
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public String toString()
   {

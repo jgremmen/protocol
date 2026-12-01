@@ -40,7 +40,10 @@ import static java.util.UUID.randomUUID;
  */
 public class MessageAccessorMessageProcessor implements MessageProcessor<Message>
 {
+  /** Message accessor used to look up messages by code and to parse inline message formats. */
   private final @NotNull MessageAccessor messageAccessor;
+
+  /** {@code true} if strings that are not found as message code are parsed as inline message format. */
   private final boolean parserFallback;
 
 
@@ -70,11 +73,12 @@ public class MessageAccessorMessageProcessor implements MessageProcessor<Message
 
 
   /**
-   * Check whether the given {@code codeOrMessageFormat} is not a valid message code.
+   * Checks whether the given {@code codeOrMessageFormat} is not a valid message code.
    * <p>
    * The default implementation returns {@code false} which is sufficient in most cases. If message codes are easily
-   * identifiable (e.g. by regex) this method can be overridden to prevent non-existing message codes from being parsed
-   * (only if {@link #parserFallback} is set to {@code true}).
+   * identifiable (e.g. by a regular expression), this method can be overridden to skip the message code lookup for
+   * strings that cannot be message codes. With parser fallback enabled, such strings are parsed as inline message
+   * format directly; otherwise {@link #processMessage(String)} rejects them.
    *
    * @param codeOrMessageFormat  code or message to check, not {@code null}
    *

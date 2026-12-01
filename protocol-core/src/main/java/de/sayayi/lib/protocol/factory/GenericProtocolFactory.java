@@ -37,6 +37,10 @@ import static java.util.Objects.requireNonNull;
  * Default implementation of {@link ProtocolFactory} that combines a {@link MessageProcessor} and
  * a {@link MessageFormatter} to create protocol instances. The message matcher is detected via
  * {@link ServiceLoader} or can be set explicitly.
+ * <p>
+ * A factory can be shared between threads once it has been configured, provided its message processor and message
+ * formatter are thread safe. {@link #setMessageMatcher(ProtocolMessageMatcher)} is not synchronized and is therefore
+ * meant to be called during setup, before the factory is shared.
  *
  * @param <M>  internal message object type
  *
@@ -45,13 +49,19 @@ import static java.util.Objects.requireNonNull;
  */
 public class GenericProtocolFactory<M> implements ProtocolFactory<M>
 {
+  /** Source of the unique ids assigned to factory instances. */
   private static final AtomicInteger FACTORY_ID = new AtomicInteger(0);
 
+  /** Unique id of this factory, used in {@link #toString()}. */
   private final int id;
 
+  /** Processor converting message keys or texts into internal message objects. */
   private final @NotNull MessageProcessor<M> messageProcessor;
+
+  /** Formatter rendering internal message objects into text. */
   private final @NotNull MessageFormatter<M> messageFormatter;
 
+  /** Message matcher used to parse matcher and tag selector expressions. */
   private @NotNull ProtocolMessageMatcher messageMatcher;
 
 
@@ -115,8 +125,7 @@ public class GenericProtocolFactory<M> implements ProtocolFactory<M>
 
 
   /**
-   * Associate a protocol message matcher with this factory,
-   * overriding the previous message matcher.
+   * Associates a protocol message matcher with this factory, replacing the previous message matcher.
    *
    * @param messageMatcher   protocol message matcher instance, not {@code null}
    *
@@ -152,6 +161,7 @@ public class GenericProtocolFactory<M> implements ProtocolFactory<M>
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public @NotNull String toString() {
     return "ProtocolFactory(id=" + id + ')';
@@ -159,8 +169,8 @@ public class GenericProtocolFactory<M> implements ProtocolFactory<M>
 
 
   /**
-   * Detects a {@link ProtocolMessageMatcher} implementation via {@link ServiceLoader}.
-   * If none is found, a fallback that throws on any parse request is returned.
+   * Detects a {@link ProtocolMessageMatcher} implementation via {@link ServiceLoader}. If none is found, a fallback
+   * that throws on any parse request is returned.
    *
    * @param classLoader  class loader to use for service discovery, or {@code null}
    *
@@ -179,29 +189,47 @@ public class GenericProtocolFactory<M> implements ProtocolFactory<M>
 
 
   /**
-   * Fallback {@link ProtocolMessageMatcher} that throws {@link MessageMatcherException} for
-   * all parse operations. Used when no matcher implementation is available via service loading.
+   * Fallback {@link ProtocolMessageMatcher} that throws {@link MessageMatcherException} for all parse operations. Used
+   * when no matcher implementation is available via service loading.
    */
   protected static final class NotSupportedMessageMatcher implements ProtocolMessageMatcher
   {
+    /** Creates the fallback matcher; instances are created by {@link #detectMessageMatcher(ClassLoader)} only. */
     private NotSupportedMessageMatcher() {
     }
 
 
-    /** @throws MessageMatcherException always */
+    /**
+     * Always fails, as no message matcher implementation is available.
+     *
+     * @param messageMatcherExpression  message matcher expression, ignored
+     *
+     * @return  never returns normally
+     *
+     * @throws MessageMatcherException  always
+     */
     @Override
     public @NotNull MessageMatcher parseMessageMatcher(@NotNull String messageMatcherExpression) {
       throw new MessageMatcherException("parseMessageMatcher not supported");
     }
 
 
-    /** @throws MessageMatcherException always */
+    /**
+     * Always fails, as no message matcher implementation is available.
+     *
+     * @param tagSelectorExpression  tag selector expression, ignored
+     *
+     * @return  never returns normally
+     *
+     * @throws MessageMatcherException  always
+     */
     @Override
     public @NotNull TagSelector parseTagSelector(@NotNull String tagSelectorExpression) {
       throw new MessageMatcherException("parseTagSelector not supported");
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public String toString() {
       return "not supported";

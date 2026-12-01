@@ -27,12 +27,14 @@ import org.jetbrains.annotations.NotNull;
 
 
 /**
- * Abstract class capable of representing the protocol as a tree using box-drawing characters.
- * The output uses {@code ■──} for the root node, {@code ├──} and {@code └──} for intermediate
- * and last sibling nodes, and {@code │} for vertical connectors between depth levels.
+ * Abstract class capable of representing the protocol as a tree using box-drawing characters. The output uses
+ * {@code ■──} for the first top level entry, {@code ├──} and {@code └──} for intermediate and last sibling nodes, and
+ * {@code │} for vertical connectors between depth levels.
  * <p>
- * Subclasses control how individual messages are rendered by overriding
- * {@link #format(GenericMessageWithLevel)}.
+ * Subclasses control how individual messages are rendered by overriding {@link #format(GenericMessageWithLevel)}.
+ * <p>
+ * A formatter collects its output in internal state and is therefore not thread safe. It can be reused for another
+ * protocol, as {@link #init(ProtocolFactory, MessageMatcher, int) init} resets that state.
  *
  * @param <M>  internal message object type
  *
@@ -41,21 +43,37 @@ import org.jetbrains.annotations.NotNull;
  */
 public abstract class AbstractTreeProtocolFormatter<M> implements ProtocolFormatter<M,String>
 {
+  /** Node prefix for the first top level entry. */
   private static final String GRAPH_ROOT_NODE_PREFIX = "■──";
+
+  /** Node prefix for an entry that is followed by a sibling. */
   private static final String GRAPH_MIDDLE_NODE_PREFIX = "├──";
+
+  /** Node prefix for the last entry among its siblings. */
   private static final String GRAPH_LAST_NODE_PREFIX = "└──";
 
+  /** Connector line written above each node, except the first top level entry. */
   private static final String GRAPH_VERTICAL_BAR = "│\n";
 
+  /** Indentation for a depth level whose group has further siblings. */
   private static final String GRAPH_LEVEL_SEPARATOR_BAR = "│  ";
+
+  /** Indentation for a depth level whose group is the last among its siblings. */
   private static final String GRAPH_LEVEL_SEPARATOR_EMPTY = "   ";
 
+  /** Formatted tree, collected while the protocol is being iterated. */
   private final StringBuilder result;
 
+  /** Message formatter of the protocol factory, set by {@code init}. */
   private MessageFormatter<M> messageFormatter;
+
+  /** Indentation prefix per group depth, built up while groups are started. */
   private String[] prefixes;
 
 
+  /**
+   * Creates a new tree protocol formatter.
+   */
   @SuppressWarnings("WeakerAccess")
   protected AbstractTreeProtocolFormatter() {
     this.result = new StringBuilder();
@@ -76,10 +94,9 @@ public abstract class AbstractTreeProtocolFormatter<M> implements ProtocolFormat
 
 
   /**
-   * Converts the given message into the text that will appear after the tree node prefix
-   * ({@code ■──}, {@code ├──} or {@code └──}). The default implementation delegates to the
-   * factory's {@link MessageFormatter}. Subclasses can override this to append additional
-   * information (e.g. level, tags).
+   * Converts the given message into the text that will appear after the tree node prefix ({@code ■──}, {@code ├──} or
+   * {@code └──}). The default implementation delegates to the factory's {@link MessageFormatter}. Subclasses can
+   * override this to append additional information (e.g. level, tags).
    *
    * @param message  message with level to format, not {@code null}
    *

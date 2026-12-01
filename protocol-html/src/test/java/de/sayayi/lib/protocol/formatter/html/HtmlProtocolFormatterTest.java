@@ -23,6 +23,7 @@ import de.sayayi.lib.protocol.ProtocolIterator.GroupStartEntry;
 import de.sayayi.lib.protocol.ProtocolIterator.MessageEntry;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
+import javax.xml.parsers.DocumentBuilderFactory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -41,8 +42,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
-
-import javax.xml.parsers.DocumentBuilderFactory;
 
 import static de.sayayi.lib.protocol.Level.Shared.DEBUG;
 import static de.sayayi.lib.protocol.Level.Shared.ERROR;
@@ -85,6 +84,9 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 @DisplayName("HTML protocol formatter")
 class HtmlProtocolFormatterTest
 {
+  /**
+   * Tests the nested list structure of the generated document.
+   */
   @Nested
   @DisplayName("Document structure")
   class DocumentStructure
@@ -363,6 +365,9 @@ class HtmlProtocolFormatterTest
 
 
 
+  /**
+   * Tests the rendering of matching messages only, and the level of group headers.
+   */
   @Nested
   @DisplayName("Message matcher")
   class MessageMatching
@@ -394,6 +399,9 @@ class HtmlProtocolFormatterTest
 
 
 
+  /**
+   * Tests the hTML encoding of message texts and group headers.
+   */
   @Nested
   @DisplayName("HTML encoding")
   class HtmlEncoding
@@ -423,6 +431,9 @@ class HtmlProtocolFormatterTest
 
 
 
+  /**
+   * Tests the customization of CSS classes and additional HTML content through the hook methods.
+   */
   @Nested
   @DisplayName("Customization hooks")
   class CustomizationHooks
@@ -480,6 +491,9 @@ class HtmlProtocolFormatterTest
 
 
 
+  /**
+   * Tests the level icons of the Font Awesome formatter.
+   */
   @Nested
   @DisplayName("Font Awesome")
   class FontAwesome
@@ -543,6 +557,9 @@ class HtmlProtocolFormatterTest
 
 
 
+  /**
+   * Tests the reuse of formatter instances and formatting of a group as a complete document.
+   */
   @Nested
   @DisplayName("Formatter usage")
   class FormatterUsage
@@ -599,6 +616,9 @@ class HtmlProtocolFormatterTest
 
 
 
+  /**
+   * Tests the valid list structure of the generated HTML for all combinations of group visibilities.
+   */
   @Nested
   @DisplayName("All visibility combinations")
   class AllVisibilityCombinations

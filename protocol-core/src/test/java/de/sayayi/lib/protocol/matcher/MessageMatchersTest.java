@@ -43,6 +43,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * Tests the tag, parameter and message id matchers against a protocol containing a single message.
  *
  * @author Jeroen Gremmen
+ * @since 1.0.0
  */
 @DisplayName("Tag, parameter and message id matchers")
 class MessageMatchersTest

@@ -46,9 +46,9 @@ public class StringProtocolFactory extends GenericProtocolFactory<String>
 
 
   /**
-   * This string protocol factory formats messages as is without parameter substitution.
+   * Creates a string protocol factory that formats messages as is, without parameter substitution.
    *
-   * @return  plain text protocol factory, never {@code null}
+   * @return  new plain text protocol factory, never {@code null}
    *
    * @since 0.7.0
    */
@@ -59,10 +59,10 @@ public class StringProtocolFactory extends GenericProtocolFactory<String>
 
 
   /**
-   * This string protocol factory formats messages using
-   * {@link MessageFormat#format(String, Object...)}.
+   * Creates a string protocol factory that formats messages using {@link MessageFormat} with the system default
+   * locale.
    *
-   * @return  java message format protocol factory, never {@code null}
+   * @return  new Java message format protocol factory, never {@code null}
    *
    * @since 0.7.0
    */
@@ -73,9 +73,10 @@ public class StringProtocolFactory extends GenericProtocolFactory<String>
 
 
   /**
-   * This string protocol factory formats messages using {@link String#format(String, Object...)}.
+   * Creates a string protocol factory that formats messages using {@link String#format(String, Object...)} with the
+   * system default locale.
    *
-   * @return  java string format protocol factory, never {@code null}
+   * @return  new Java string format protocol factory, never {@code null}
    *
    * @since 0.7.0
    */

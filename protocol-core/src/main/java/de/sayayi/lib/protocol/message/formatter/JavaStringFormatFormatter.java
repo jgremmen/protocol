@@ -27,6 +27,11 @@ import static java.util.Objects.requireNonNull;
 /**
  * A {@link de.sayayi.lib.protocol.ProtocolFactory.MessageFormatter MessageFormatter} that formats
  * messages using {@link String#format(Locale, String, Object...)} with indexed parameters.
+ * <p>
+ * The message text is used as the format pattern. Values from external sources must therefore be passed as message
+ * parameters and never be concatenated into the message text.
+ * <p>
+ * Instances are immutable and thread safe.
  *
  * @author Jeroen Gremmen
  * @since 0.7.0
@@ -38,6 +43,7 @@ public final class JavaStringFormatFormatter extends AbstractIndexedMessageForma
   /** Default instance using the system default locale. */
   public static final JavaStringFormatFormatter INSTANCE = new JavaStringFormatFormatter(Locale.getDefault());
 
+  /** Locale used for formatting. */
   private final Locale locale;
 
 

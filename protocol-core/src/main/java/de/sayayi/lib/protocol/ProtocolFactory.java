@@ -27,19 +27,17 @@ import java.util.UUID;
 
 
 /**
- * Factory for creating {@link Protocol} instances. A factory encapsulates the strategy for
- * converting message strings into an internal representation via its {@link MessageProcessor},
- * and for formatting that representation back into a displayable string via its
- * {@link MessageFormatter}. Both components are shared across all protocols created by the
+ * Factory for creating {@link Protocol} instances. A factory encapsulates the strategy for converting message strings
+ * into an internal representation via its {@link MessageProcessor}, and for formatting that representation back into a
+ * displayable string via its {@link MessageFormatter}. Both components are shared across all protocols created by the
  * same factory.
  * <p>
- * As an implementation of {@link ProtocolMessageMatcher}, a factory can also parse message
- * matcher and tag selector expressions used throughout the protocol API.
+ * As an implementation of {@link ProtocolMessageMatcher}, a factory can also parse message matcher and tag selector
+ * expressions used throughout the protocol API.
  *
- * @param <M>  internal message object type. Messages are added by providing a string; the
- *             factory converts this string into the appropriate internal format via its
- *             {@link MessageProcessor}, allowing various message retrieval/formatting
- *             libraries to be plugged in.
+ * @param <M>  internal message object type. Messages are added by providing a string; the factory converts this string
+ *             into the appropriate internal format via its {@link MessageProcessor}, allowing various message
+ *             retrieval/formatting libraries to be plugged in.
  *
  * @author Jeroen Gremmen
  * @since 0.1.0
@@ -51,8 +49,8 @@ import java.util.UUID;
 public interface ProtocolFactory<M> extends ProtocolMessageMatcher
 {
   /**
-   * Name of the default tag. Every protocol factory recognizes this tag and it can be used as
-   * a baseline when defining tag selectors or propagation rules.
+   * Name of the default tag. Every protocol factory recognizes this tag and it can be used as a baseline when defining
+   * tag selectors or propagation rules.
    */
   String DEFAULT_TAG_NAME = "default";
 
@@ -80,7 +78,7 @@ public interface ProtocolFactory<M> extends ProtocolMessageMatcher
 
 
   /**
-   * Create a new protocol instance.
+   * Creates a new protocol instance.
    *
    * @return  new protocol instance, never {@code null}.
    */

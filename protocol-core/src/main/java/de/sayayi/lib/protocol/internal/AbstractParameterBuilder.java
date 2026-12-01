@@ -40,9 +40,9 @@ import static java.util.Objects.requireNonNull;
 
 
 /**
- * Base implementation of {@link MessageParameterBuilder} that allows setting parameter values on a protocol message.
- * It also implements the full {@link Protocol} interface by delegating all protocol operations to the enclosing
- * protocol, enabling a fluent builder pattern where protocol methods can be chained directly after setting parameters.
+ * Base implementation of {@link MessageParameterBuilder} that allows setting parameter values on a protocol message. It
+ * also implements the full {@link Protocol} interface by delegating all protocol operations to the enclosing protocol,
+ * enabling a fluent builder pattern where protocol methods can be chained directly after setting parameters.
  *
  * @param <M>  internal message object type
  * @param <P>  self-referencing parameter builder type for fluent chaining
@@ -58,6 +58,7 @@ abstract class AbstractParameterBuilder
     extends AbstractBuilder<M,B>
     implements MessageParameterBuilder<M>
 {
+  /** Message whose parameters are set by this builder. */
   private final @NotNull AbstractGenericMessage<M> message;
 
 

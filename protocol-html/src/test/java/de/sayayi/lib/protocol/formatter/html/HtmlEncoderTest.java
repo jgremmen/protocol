@@ -22,6 +22,9 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 
 /**
+ * Tests that {@link de.sayayi.lib.protocol.formatter.html.HtmlEncoder#getInstance() HtmlEncoder.getInstance()} returns
+ * the encoder of the HTML library found on the class path.
+ *
  * @author Jeroen Gremmen
  * @since 1.6.0
  */

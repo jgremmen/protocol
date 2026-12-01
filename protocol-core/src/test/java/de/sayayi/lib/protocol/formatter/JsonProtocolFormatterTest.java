@@ -48,6 +48,9 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 
 /**
+ * Tests the JSON output of {@link de.sayayi.lib.protocol.formatter.JsonProtocolFormatter JsonProtocolFormatter} for a
+ * protocol with messages and groups.
+ *
  * @author Jeroen Gremmen
  * @since 1.6.1
  */

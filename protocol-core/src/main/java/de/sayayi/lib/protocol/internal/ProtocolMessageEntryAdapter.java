@@ -48,7 +48,10 @@ import static java.util.stream.Collectors.joining;
 @Internal
 final class ProtocolMessageEntryAdapter<M> implements ProtocolEntry.Message<M>
 {
+  /** Level reported for the wrapped message, lower than the message's own level. */
   private final @NotNull Level levelLimit;
+
+  /** Wrapped message entry. */
   private final @NotNull InternalProtocolEntry.Message<M> message;
 
 
@@ -141,6 +144,7 @@ final class ProtocolMessageEntryAdapter<M> implements ProtocolEntry.Message<M>
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public String toString()
   {

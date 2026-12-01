@@ -31,8 +31,8 @@ import static de.sayayi.lib.protocol.matcher.internal.BooleanMatcher.ANY;
 
 
 /**
- * A {@link Junction} that matches messages whose effective level (the minimum of the message level and the level
- * limit) is at least as severe as a configured threshold.
+ * A {@link Junction} that matches messages whose effective level (the minimum of the message level and the level limit)
+ * is at least as severe as a configured threshold.
  * <p>
  * Pre-built instances for the standard levels are available as {@link #DEBUG}, {@link #INFO}, {@link #WARN}, and
  * {@link #ERROR}. Custom instances can be obtained via {@link #of(Level)}.
@@ -55,6 +55,7 @@ public final class LevelMatcher implements Junction
   /** Matcher for messages with level &gt;= {@code ERROR}. */
   public static final Junction ERROR = new LevelMatcher(Shared.ERROR);
 
+  /** Lowest level a message must have to match. */
   private final Level level;
 
 
@@ -92,12 +93,14 @@ public final class LevelMatcher implements Junction
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public int hashCode() {
     return Integer.hashCode(level.severity());
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public String toString() {
     return "level(" + level + ')';

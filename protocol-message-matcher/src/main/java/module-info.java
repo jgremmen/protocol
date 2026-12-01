@@ -27,6 +27,17 @@
  * {@link de.sayayi.lib.protocol.matcher.parser.MessageMatcherParserException MessageMatcherParserException} is thrown
  * when an expression contains syntax errors, providing both an error message and a visual indicator of the error
  * location.
+ * <p>
+ * Both classes are located in the exported package {@code de.sayayi.lib.protocol.matcher.parser}. Package
+ * {@code de.sayayi.lib.protocol.matcher.parser.antlr} contains the generated ANTLR lexer and parser together with their
+ * error handling; it is not exported.
+ *
+ * <h2>Services</h2>
+ * The module provides the {@link de.sayayi.lib.protocol.ProtocolMessageMatcher ProtocolMessageMatcher} service,
+ * implemented by
+ * {@link de.sayayi.lib.protocol.matcher.parser.MessageMatcherParser.Service MessageMatcherParser.Service}. Protocol
+ * factories discover it via {@link java.util.ServiceLoader}, so adding this module enables the parsing of matcher and
+ * tag selector expressions throughout the protocol API.
  *
  * @author Jeroen Gremmen
  * @since 1.6.0

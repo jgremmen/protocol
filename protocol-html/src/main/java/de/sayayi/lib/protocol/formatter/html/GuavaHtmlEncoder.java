@@ -21,8 +21,9 @@ import static com.google.common.html.HtmlEscapers.htmlEscaper;
 
 
 /**
- * {@link HtmlEncoder} implementation using
- * <a href="https://github.com/google/guava">Google Guava</a>.
+ * {@link HtmlEncoder} implementation using <a href="https://github.com/google/guava">Google Guava</a>.
+ * <p>
+ * Text is encoded with {@code HtmlEscapers.htmlEscaper()}.
  *
  * @author Jeroen Gremmen
  * @since 1.6.0
@@ -37,7 +38,11 @@ public final class GuavaHtmlEncoder extends HtmlEncoder
   }
 
 
-  /** Returns a human-readable name identifying the underlying encoding library. */
+  /**
+   * {@inheritDoc}
+   * <p>
+   * The result is a human-readable name identifying the underlying encoding library.
+   */
   @Override
   public String toString() {
     return "Google Guava";

@@ -51,7 +51,11 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 
 
 /**
+ * Tests the protocol iterator: the entry sequence for messages and nested groups, the depth, first and last markers and
+ * message counts of the entries, and the flattening of groups depending on their visibility.
+ *
  * @author Jeroen Gremmen
+ * @since 0.1.0
  */
 @DisplayName("Protocol iterator")
 class ProtocolIteratorTest

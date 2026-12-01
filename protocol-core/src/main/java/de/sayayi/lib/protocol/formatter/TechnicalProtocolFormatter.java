@@ -26,8 +26,10 @@ import org.jetbrains.annotations.NotNull;
 
 
 /**
- * A {@link ConfiguredProtocolFormatter} that renders all protocol messages as an ASCII tree
+ * A {@link ConfiguredProtocolFormatter} that renders all protocol messages as a tree of box-drawing characters,
  * including technical details such as level and tags. Useful for debugging and diagnostics.
+ * <p>
+ * Its matcher selects every message, so the output contains the complete protocol.
  *
  * @param <M>  internal message object type
  *
@@ -47,7 +49,10 @@ public final class TechnicalProtocolFormatter<M>
 
 
   /**
-   * Formats the message and appends technical metadata (level and tags).
+   * {@inheritDoc}
+   * <p>
+   * The formatted message is followed by technical metadata: the level and, for messages that carry tags, the
+   * tag names, e.g. {@code "text  {level=WARN,tags=[default,ui]}"}.
    */
   @Override
   protected String format(@NotNull GenericMessageWithLevel<M> message)

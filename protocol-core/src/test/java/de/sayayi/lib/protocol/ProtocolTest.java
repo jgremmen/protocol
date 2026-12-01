@@ -36,7 +36,11 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 
 
 /**
+ * Tests the basic protocol API: messages are stored with their level, tags, throwables and parameters as built, and
+ * messages added through a reused message builder do not affect each other.
+ *
  * @author Jeroen Gremmen
+ * @since 0.1.0
  */
 @DisplayName("Protocol")
 class ProtocolTest

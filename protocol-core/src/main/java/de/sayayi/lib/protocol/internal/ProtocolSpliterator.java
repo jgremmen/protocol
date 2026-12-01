@@ -40,6 +40,7 @@ import static java.lang.Long.MAX_VALUE;
 @Internal
 final class ProtocolSpliterator<M> implements Spliterator<DepthEntry<M>>
 {
+  /** Iterator providing the entries of this spliterator. */
   private final @NotNull Iterator<DepthEntry<M>> iterator;
 
 

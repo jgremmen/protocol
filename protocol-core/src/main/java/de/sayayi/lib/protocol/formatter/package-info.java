@@ -15,16 +15,16 @@
  */
 
 /**
- * Provides {@link de.sayayi.lib.protocol.ProtocolFormatter ProtocolFormatter} implementations
- * for rendering protocols into various output formats.
+ * Provides {@link de.sayayi.lib.protocol.ProtocolFormatter ProtocolFormatter} implementations for rendering protocols
+ * into various output formats.
  * <p>
  * Available formatters:
  * <ul>
- *   <li>{@link de.sayayi.lib.protocol.formatter.AbstractTreeProtocolFormatter AbstractTreeProtocolFormatter}
- *       abstract base for ASCII tree representations</li>
- *   <li>{@link de.sayayi.lib.protocol.formatter.TechnicalProtocolFormatter TechnicalProtocolFormatter}
- *       renders all messages as an ASCII tree with technical metadata (level, tags)</li>
- *   <li>{@link de.sayayi.lib.protocol.formatter.JsonProtocolFormatter JsonProtocolFormatter}
+ *   <li>{@link de.sayayi.lib.protocol.formatter.AbstractTreeProtocolFormatter AbstractTreeProtocolFormatter}:
+ *       abstract base for tree representations drawn with box-drawing characters</li>
+ *   <li>{@link de.sayayi.lib.protocol.formatter.TechnicalProtocolFormatter TechnicalProtocolFormatter}:
+ *       renders all messages as a tree with technical metadata (level, tags)</li>
+ *   <li>{@link de.sayayi.lib.protocol.formatter.JsonProtocolFormatter JsonProtocolFormatter}:
  *       renders the protocol as JSON</li>
  * </ul>
  *

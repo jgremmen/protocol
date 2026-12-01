@@ -92,6 +92,10 @@ import static java.util.stream.Collectors.toList;
  * so protocol factories detect it automatically if this module is present on the class path or module path.
  * <p>
  * Instances are immutable and thread safe; each parse operation uses its own lexer and parser.
+ * <p>
+ * Class names in {@code throwable(...)} expressions are resolved without initializing the class, so parsing an
+ * expression never runs static initializers. A class that cannot be found or loaded, or that is not a
+ * {@link Throwable}, is reported as a syntax error.
  *
  * @author Jeroen Gremmen
  * @since 1.2.0  (refactored in 1.6.0, 1.7.0)
@@ -104,6 +108,7 @@ public final class MessageMatcherParser
    */
   public static final MessageMatcherParser INSTANCE = new MessageMatcherParser(null, null);
 
+  /** ANTLR based parser performing the actual parsing. */
   private final @NotNull Antlr4Parser parser;
 
 
@@ -161,13 +166,24 @@ public final class MessageMatcherParser
    */
   private static final class Antlr4Parser extends AbstractAntlr4Parser
   {
+    /** Formatter rendering the expression with a marker below the erroneous part, for syntax error messages. */
     private static final SyntaxErrorFormatter SYNTAX_ERROR_FORMATTER =
         new GenericSyntaxErrorFormatter(1, 0, 0, "> ");
 
+    /** Class loader used to resolve the class names in {@code throwable(...)} expressions. */
     private final ClassLoader classLoader;
+
+    /** Function resolving custom level names, or {@code null} to support the shared levels only. */
     private final Function<String,Level> levelResolver;
 
 
+    /**
+     * Creates a new ANTLR based parser.
+     *
+     * @param classLoader    class loader used to resolve throwable class names, or {@code null} to use the class loader
+     *                       of this module
+     * @param levelResolver  function resolving custom level names, or {@code null}
+     */
     private Antlr4Parser(ClassLoader classLoader, Function<String,Level> levelResolver)
     {
       super(SYNTAX_ERROR_FORMATTER);
@@ -177,6 +193,15 @@ public final class MessageMatcherParser
     }
 
 
+    /**
+     * Parses a message matcher expression.
+     *
+     * @param messageMatcherText  message matcher expression, not {@code null}
+     *
+     * @return  message matcher, never {@code null}
+     *
+     * @throws MessageMatcherParserException  if the expression contains a syntax error
+     */
     @Contract(pure = true)
     @NotNull MessageMatcher parseMessageMatcher(@NotNull String messageMatcherText)
     {
@@ -185,6 +210,15 @@ public final class MessageMatcherParser
     }
 
 
+    /**
+     * Parses a tag selector expression.
+     *
+     * @param tagSelectorText  tag selector expression, not {@code null}
+     *
+     * @return  tag selector, never {@code null}
+     *
+     * @throws MessageMatcherParserException  if the expression contains a syntax error
+     */
     @Contract(pure = true)
     @NotNull TagSelector parseTagSelector(@NotNull String tagSelectorText)
     {
@@ -193,6 +227,11 @@ public final class MessageMatcherParser
     }
 
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Syntax errors are reported as {@link MessageMatcherParserException}.
+     */
     @Override
     protected @NotNull RuntimeException createException(
         @NotNull Token startToken, @NotNull Token stopToken, @NotNull String formattedMessage,
@@ -201,6 +240,7 @@ public final class MessageMatcherParser
     }
 
 
+    /** {@inheritDoc} */
     @Override
     protected @NotNull String createTokenRecognitionMessage(@NotNull org.antlr.v4.runtime.Lexer lexer,
                                                             @NotNull String text, boolean hasEOF) {
@@ -208,12 +248,20 @@ public final class MessageMatcherParser
     }
 
 
+    /** Tokens expected where a message matcher may start, reported as {@code "expecting message matcher"}. */
     private static final IntervalSet IVS_MATCHER = new IntervalSet(
         ANY, NONE, NOT, THROWABLE, TAG, ANY_OF, ALL_OF, NONE_OF, HAS_PARAM, HAS_PARAM_VALUE, DEBUG,
         INFO, WARN, ERROR, LEVEL, BETWEEN, MESSAGE, IN_GROUP, IN_GROUP_REGEX, IN_ROOT, AND, OR,
         L_PAREN, STRING, IDENTIFIER);
+    /** Tokens expected where a tag name may occur, reported as {@code "expecting tag name"}. */
     private static final IntervalSet IVS_TAGNAME = new IntervalSet(STRING, IDENTIFIER);
 
+    /**
+     * {@inheritDoc}
+     * <p>
+     * Expected token sets for a message matcher or a tag name are reported with a short, descriptive message instead of
+     * a list of all expected tokens.
+     */
     @Override
     protected @NotNull String createInputMismatchMessage(@NotNull org.antlr.v4.runtime.Parser parser,
                                                          @NotNull IntervalSet expectedTokens,
@@ -231,19 +279,37 @@ public final class MessageMatcherParser
 
 
 
+    /**
+     * Lexer for matcher and tag selector expressions, reporting unexpected input as syntax error.
+     */
     private static final class Lexer extends MessageMatcherLexer
     {
+      /**
+       * Creates a lexer for the given expression.
+       *
+       * @param matcherText  matcher or tag selector expression, not {@code null}
+       */
       private Lexer(@NotNull String matcherText) {
         super(CharStreams.fromString(matcherText));
       }
 
 
+      /**
+       * {@inheritDoc}
+       * <p>
+       * The vocabulary provides readable token names for syntax error messages.
+       */
       @Override
       public Vocabulary getVocabulary() {
         return Antlr4Parser.VOCABULARY;
       }
 
 
+      /**
+       * {@inheritDoc}
+       * <p>
+       * The error is reported as {@code "unexpected input at: ..."}, located at the unexpected input.
+       */
       @Override
       public void notifyListeners(LexerNoViableAltException ex)
       {
@@ -260,9 +326,17 @@ public final class MessageMatcherParser
 
 
 
+    /**
+     * Parser for matcher and tag selector expressions, using {@link MessageMatcherErrorStrategy} for error reporting.
+     */
     private static final class Parser
         extends de.sayayi.lib.protocol.matcher.parser.antlr.MessageMatcherParser
     {
+      /**
+       * Creates a parser for the tokens of the given lexer.
+       *
+       * @param lexer  lexer providing the tokens, not {@code null}
+       */
       private Parser(@NotNull Lexer lexer)
       {
         super(new BufferedTokenStream(lexer));
@@ -271,6 +345,11 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * {@inheritDoc}
+       * <p>
+       * The vocabulary provides readable token names for syntax error messages.
+       */
       @Override
       public Vocabulary getVocabulary() {
         return Antlr4Parser.VOCABULARY;
@@ -280,26 +359,44 @@ public final class MessageMatcherParser
 
 
 
+    /**
+     * Parse tree listener building the matchers and tag selectors bottom up. Each exit method stores the result for its
+     * rule in the parse tree context, where it is picked up by the exit method of the enclosing rule.
+     */
     private final class Listener extends MessageMatcherBaseListener implements WalkerSupplier
     {
+      /**
+       * {@inheritDoc}
+       * <p>
+       * The parse tree is walked visiting exit rules only.
+       */
       @Override
       public @NotNull Walker getWalker() {
         return WALK_EXIT_RULES_HEAP;
       }
 
 
+      /**
+       * Sets the result of a complete message matcher expression.
+       */
       @Override
       public void exitParseMatcher(ParseMatcherContext ctx) {
         ctx.matcher = ctx.compoundMatcher().matcher;
       }
 
 
+      /**
+       * Sets the result of a complete tag selector expression.
+       */
       @Override
       public void exitParseTagSelector(ParseTagSelectorContext ctx) {
         ctx.selector = ctx.compoundTagSelector().selector.asTagSelector();
       }
 
 
+      /**
+       * Combines the operands of an {@code and} expression into a conjunction.
+       */
       @Override
       public void exitAndMatcher(AndMatcherContext ctx)
       {
@@ -311,6 +408,9 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Combines the operands of an {@code or} expression into a disjunction.
+       */
       @Override
       public void exitOrMatcher(OrMatcherContext ctx)
       {
@@ -322,6 +422,9 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Negates the operand of a {@code not} expression, or passes on a parenthesized matcher.
+       */
       @Override
       public void exitNotMatcher(NotMatcherContext ctx)
       {
@@ -330,18 +433,28 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Passes on a matcher atom as junction.
+       */
       @Override
       public void exitToMatcher(ToMatcherContext ctx) {
         ctx.matcher = ctx.matcherAtom().matcher.asJunction();
       }
 
 
+      /**
+       * Creates the constant matcher for {@code any} or {@code none}.
+       */
       @Override
       public void exitBooleanMatcher(BooleanMatcherContext ctx) {
         ctx.matcher = ctx.ANY() != null ? BooleanMatcher.ANY : BooleanMatcher.NONE;
       }
 
 
+      /**
+       * Creates the matcher for {@code throwable} or {@code throwable(class)}. The class is resolved without being
+       * initialized; a class that cannot be found or loaded, or that is not a throwable, is reported as syntax error.
+       */
       @Override
       @SuppressWarnings("unchecked")
       public void exitThrowableMatcher(ThrowableMatcherContext ctx)
@@ -372,12 +485,18 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Passes on a tag matcher.
+       */
       @Override
       public void exitTagMatcher(TagMatcherContext ctx) {
         ctx.matcher = ctx.tagMatcherAtom().matcher;
       }
 
 
+      /**
+       * Creates the matcher for {@code has-param(name)} or {@code has-param-value(name)}.
+       */
       @Override
       public void exitParamMatcher(ParamMatcherContext ctx)
       {
@@ -389,6 +508,9 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Creates the matcher for a level, e.g. {@code warn} or {@code level(name)}.
+       */
       @Override
       public void exitLevelMatcher(LevelMatcherContext ctx)
       {
@@ -397,6 +519,10 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Creates the matcher for {@code between(low, high)}, reporting a syntax error if the lowest level is more severe
+       * than the highest level.
+       */
       @Override
       public void exitBetweenMatcher(BetweenMatcherContext ctx)
       {
@@ -416,12 +542,19 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Creates the matcher for {@code message(id)}.
+       */
       @Override
       public void exitMessageMatcher(MessageMatcherContext ctx) {
         ctx.matcher = MessageMatchers.hasMessage(ctx.string().str);
       }
 
 
+      /**
+       * Creates the matcher for {@code in-group}, {@code in-group(name)} or {@code in-group-regex(regex)}, reporting an
+       * invalid regular expression as syntax error.
+       */
       @Override
       public void exitInGroupMatcher(InGroupMatcherContext ctx)
       {
@@ -445,12 +578,18 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Creates the matcher for {@code in-root}.
+       */
       @Override
       public void exitInRootMatcher(InRootMatcherContext ctx) {
         ctx.matcher = MessageMatchers.inRoot();
       }
 
 
+      /**
+       * Combines the operands of an {@code and} tag selector expression into a conjunction.
+       */
       @Override
       public void exitAndTagSelector(AndTagSelectorContext ctx)
       {
@@ -462,6 +601,9 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Combines the operands of an {@code or} tag selector expression into a disjunction.
+       */
       @Override
       public void exitOrTagSelector(OrTagSelectorContext ctx)
       {
@@ -473,6 +615,9 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Negates the operand of a {@code not} tag selector expression, or passes on a parenthesized selector.
+       */
       @Override
       public void exitNotTagSelector(NotTagSelectorContext ctx)
       {
@@ -481,12 +626,18 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Passes on a tag selector atom as junction.
+       */
       @Override
       public void exitToTagSelector(ToTagSelectorContext ctx) {
         ctx.selector = ctx.tagSelectorAtom().selector.asJunction();
       }
 
 
+      /**
+       * Creates the selector for a tag matcher atom, {@code any} or {@code none}.
+       */
       @Override
       public void exitTagSelectorAtom(TagSelectorAtomContext ctx)
       {
@@ -500,6 +651,9 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Creates the matcher for a tag name, {@code any-of(...)}, {@code all-of(...)} or {@code none-of(...)}.
+       */
       @Override
       public void exitTagMatcherAtom(TagMatcherAtomContext ctx)
       {
@@ -520,12 +674,18 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Collects the tag names of a tag name list.
+       */
       @Override
       public void exitTagNameList(TagNameListContext ctx) {
         ctx.tags = ctx.tagName().stream().map(tnc -> tnc.tag).collect(toList());
       }
 
 
+      /**
+       * Sets the tag name, taken from a string or an identifier.
+       */
       @Override
       public void exitTagName(TagNameContext ctx)
       {
@@ -534,6 +694,10 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Resolves a level name, using the level resolver first and the shared levels second, and reports unknown levels
+       * as syntax error.
+       */
       @Override
       public void exitLevel(LevelContext ctx)
       {
@@ -574,12 +738,19 @@ public final class MessageMatcherParser
       }
 
 
+      /**
+       * Resolves the name of a shared level.
+       */
       @Override
       public void exitLevelShared(LevelSharedContext ctx) {
         ctx.lvl = Level.Shared.valueOf(ctx.getChild(0).getText().toUpperCase(ROOT));
       }
 
 
+      /**
+       * Converts a quoted string literal into its value, resolving the escape sequences {@code \}{@code xHH} and
+       * {@code \}{@code uHHHH} and passing on any other escaped character as is.
+       */
       @Override
       public void exitString(StringContext ctx)
       {
@@ -614,6 +785,7 @@ public final class MessageMatcherParser
 
 
 
+    /** Vocabulary with the literal and display names of all tokens, used in syntax error messages. */
     private static final Vocabulary VOCABULARY = new AbstractVocabulary() {
       @Override
       protected void addTokens()

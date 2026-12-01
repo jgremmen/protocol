@@ -45,6 +45,7 @@ public record GenericMessageWithId<M>(@NotNull String id, @NotNull M message) im
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public @NotNull String toString() {
     return "MessageWithId(id=" + id + ",message=" + message + ')';

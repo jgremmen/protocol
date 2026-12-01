@@ -27,13 +27,14 @@ import org.jetbrains.annotations.NotNull;
  * tag names. It is used in two main contexts:
  * <ul>
  *   <li>
- *     <b>Tag propagation</b> – as the source criterion in
+ *     <b>Tag propagation</b>: as the source criterion in
  *     {@link Protocol#propagate(TagSelector)}, so that matching messages automatically receive
  *     an additional target tag.
  *   </li>
  *   <li>
- *     <b>Message filtering</b> – by converting a tag selector to a {@link de.sayayi.lib.protocol.matcher.MessageMatcher}
- *     via {@link #asMessageMatcher()} and passing it to formatting or querying methods.
+ *     <b>Message filtering</b>: by converting a tag selector to a
+ *     {@link de.sayayi.lib.protocol.matcher.MessageMatcher} via {@link #asMessageMatcher()} and passing it to
+ *     formatting or querying methods.
  *   </li>
  * </ul>
  * Instances are typically created by parsing a tag selector expression via
@@ -56,6 +57,8 @@ public interface TagSelector
    *
    * @return  {@code true} if the selector matches for the collection provided,
    *          {@code false} otherwise
+   *
+   * @since 1.6.0
    */
   @Contract(pure = true)
   boolean match(@NotNull Iterable<String> tagNames);

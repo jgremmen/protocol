@@ -62,24 +62,45 @@ public abstract sealed class ProtocolStructureIterator<M>
     implements ProtocolIterator<M>
     permits ProtocolStructureIterator.ForProtocol, ProtocolStructureIterator.ForGroup
 {
+  /** Shared, stateless protocol start marker. */
   private static final ProtocolStart<?> PROTOCOL_START = new ProtocolStartImpl<>();
+
+  /** Shared, stateless protocol end marker. */
   private static final ProtocolEnd<?> PROTOCOL_END = new ProtocolEndImpl<>();
 
+  /** Highest level reported for the entries produced by this iterator. */
   private final @NotNull Level levelLimit;
+
+  /** Message matcher selecting the visible entries. */
   private final @NotNull MessageMatcher matcher;
+
+  /** Depth of the entries produced at the current level of this iterator. */
   private int depth;
 
+  /** Iterator for the group currently being traversed, or {@code null} if no group is being traversed. */
   private ForGroup<M> groupIterator;
+
+  /** Iterator over the visible entries at the current depth, or {@code null} if those entries are disabled. */
   private Iterator<ProtocolEntry<M>> iterator;
+
+  /** Last bounded entry returned by {@link #next()}, or {@code null} if none has been returned yet. */
   private BoundedDepthEntry<M> previousVisibleEntry;
 
+  /** {@code true} if this iterator produces the protocol start and end markers. */
   private final boolean rootProtocol;
+
+  /** {@code true} once the closing entries for the current depth have been queued. */
   private boolean finished;
 
   // FIFO queue with maximum size 3
+  /** Ring buffer of entries prepared for {@link #next()}, holding at most 3 entries. */
   @SuppressWarnings("unchecked")
   private final DepthEntry<M>[] nextEntries = new DepthEntry[4];
+
+  /** Index of the next entry to be returned from {@link #nextEntries}. */
   private int firstEntryIdx;
+
+  /** Index at which the next prepared entry is stored in {@link #nextEntries}. */
   private int lastEntryIdx;
 
 
@@ -284,6 +305,7 @@ public abstract sealed class ProtocolStructureIterator<M>
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public String toString() {
     return "Iterator(matcher=" + matcher + ",depth=" + depth + ')';
@@ -328,6 +350,7 @@ public abstract sealed class ProtocolStructureIterator<M>
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public String toString() {
       return "Protocol" + super.toString();
@@ -345,8 +368,13 @@ public abstract sealed class ProtocolStructureIterator<M>
    */
   static final class ForGroup<M> extends ProtocolStructureIterator<M>
   {
+    /** {@code true} if visible entries follow this group at the level of the group. */
     private final boolean hasEntryAfterGroup;
+
+    /** {@code true} if the group header is shown, so the group entries are nested one level deeper. */
     private boolean groupHeader;
+
+    /** {@code true} if the next prepared entry is the first entry within the group. */
     private boolean forceFirst;
 
 
@@ -436,6 +464,7 @@ public abstract sealed class ProtocolStructureIterator<M>
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public String toString() {
       return "Group" + super.toString();
@@ -454,6 +483,7 @@ public abstract sealed class ProtocolStructureIterator<M>
       implements DepthEntry<M>
       permits BoundedDepthEntryImpl, GroupEndEntryImpl
   {
+    /** Depth of this entry. */
     final int depth;
 
 
@@ -487,7 +517,10 @@ public abstract sealed class ProtocolStructureIterator<M>
       implements BoundedDepthEntry<M>
       permits MessageEntryImpl, GroupMessageEntryImpl, GroupStartEntryImpl
   {
+    /** {@code true} if this is the first entry at its depth. */
     final boolean first;
+
+    /** {@code true} if this is the last entry at its depth. */
     final boolean last;
 
 
@@ -534,6 +567,7 @@ public abstract sealed class ProtocolStructureIterator<M>
       extends BoundedDepthEntryImpl<M>
       implements MessageEntry<M>
   {
+    /** Wrapped protocol message. */
     final Protocol.Message<M> message;
 
 
@@ -611,6 +645,7 @@ public abstract sealed class ProtocolStructureIterator<M>
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public String toString() {
       return "MessageEntry(depth=" + depth + ",first=" + first + ",last=" + last + ',' + message + ')';
@@ -630,8 +665,13 @@ public abstract sealed class ProtocolStructureIterator<M>
       extends BoundedDepthEntryImpl<M>
       implements GroupMessageEntry<M>
   {
+    /** Name of the group, or {@code null} if the group is unnamed. */
     final String name;
+
+    /** Level reported for the group message. */
     final Level level;
+
+    /** Group header message. */
     final GenericMessage<M> groupMessage;
 
 
@@ -707,6 +747,7 @@ public abstract sealed class ProtocolStructureIterator<M>
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public String toString()
     {
@@ -728,8 +769,13 @@ public abstract sealed class ProtocolStructureIterator<M>
       extends BoundedDepthEntryImpl<M>
       implements GroupStartEntry<M>
   {
+    /** Name of the group, or {@code null} if the group is unnamed. */
     private final String name;
+
+    /** Group header message together with the level reported for it. */
     private final GenericMessageWithLevel<M> groupMessage;
+
+    /** Number of visible entries at the child level of the group. */
     private final int messageCount;
 
 
@@ -783,6 +829,7 @@ public abstract sealed class ProtocolStructureIterator<M>
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public String toString()
     {
@@ -813,6 +860,7 @@ public abstract sealed class ProtocolStructureIterator<M>
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public String toString() {
       return "GroupEndEntry(depth=" + depth + ')';
@@ -829,6 +877,7 @@ public abstract sealed class ProtocolStructureIterator<M>
    */
   public static final class ProtocolStartImpl<M> implements ProtocolStart<M>
   {
+    /** Creates the protocol start marker; a single shared instance is used. */
     private ProtocolStartImpl() {
     }
 
@@ -840,6 +889,7 @@ public abstract sealed class ProtocolStructureIterator<M>
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public String toString() {
       return "ProtocolStart";
@@ -856,6 +906,7 @@ public abstract sealed class ProtocolStructureIterator<M>
    */
   public static final class ProtocolEndImpl<M> implements ProtocolEnd<M>
   {
+    /** Creates the protocol end marker; a single shared instance is used. */
     private ProtocolEndImpl() {
     }
 
@@ -867,6 +918,7 @@ public abstract sealed class ProtocolStructureIterator<M>
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public String toString() {
       return "ProtocolEnd";

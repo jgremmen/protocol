@@ -27,6 +27,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 
 /**
+ * Tests {@link de.sayayi.lib.protocol.message.processor.StringMessageProcessor StringMessageProcessor}: the message
+ * string is used as both message and id, {@code null} messages are rejected and messages of a string protocol factory
+ * can be matched by their text.
+ *
  * @author Jeroen Gremmen
  * @since 1.7.0
  */

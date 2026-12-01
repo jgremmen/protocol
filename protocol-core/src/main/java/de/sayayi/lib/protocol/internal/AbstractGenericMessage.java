@@ -43,9 +43,13 @@ import static java.lang.System.currentTimeMillis;
 @Internal
 abstract class AbstractGenericMessage<M> implements GenericMessage<M>
 {
+  /** Creation time of this message, in milliseconds since the epoch. */
   final long timeMillis;
 
+  /** Internal message object together with its message id. */
   protected final @NotNull MessageWithId<M> messageWithId;
+
+  /** Parameters of this message, inheriting the parameters of the enclosing protocol. */
   protected final @NotNull ParameterMap parameterMap;
 
 

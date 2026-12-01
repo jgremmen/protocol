@@ -113,6 +113,7 @@ public final class ProtocolImpl<M> extends AbstractProtocol<M,ProtocolMessageBui
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public String toString()
   {
@@ -135,11 +136,17 @@ public final class ProtocolImpl<M> extends AbstractProtocol<M,ProtocolMessageBui
    */
   private class MessageBuilder extends AbstractMessageBuilder<M,ProtocolMessageBuilder<M>,MessageParameterBuilder<M>>
   {
+    /**
+     * Creates a message builder for a message with the given level.
+     *
+     * @param level  level of the message, not {@code null}
+     */
     MessageBuilder(@NotNull Level level) {
       super(ProtocolImpl.this, level);
     }
 
 
+    /** {@inheritDoc} */
     @Override
     protected @NotNull MessageParameterBuilder<M> createMessageParameterBuilder(
         @NotNull ProtocolMessageEntry<M> message) {
@@ -156,17 +163,24 @@ public final class ProtocolImpl<M> extends AbstractProtocol<M,ProtocolMessageBui
   private class ParameterBuilder
       extends AbstractParameterBuilder<M,MessageParameterBuilder<M>,ProtocolMessageBuilder<M>>
   {
+    /**
+     * Creates a parameter builder for the given message.
+     *
+     * @param message  message to set parameters on, not {@code null}
+     */
     ParameterBuilder(ProtocolMessageEntry<M> message) {
       super(ProtocolImpl.this, message);
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public @NotNull Protocol<M> set(@NotNull String parameter, Object value) {
       return ProtocolImpl.this.set(parameter, value);
     }
 
 
+    /** {@inheritDoc} */
     @Override
     public <T> T get(@NotNull String parameter, @NotNull Class<T> type) {
       return ProtocolImpl.this.get(parameter, type);
@@ -181,6 +195,11 @@ public final class ProtocolImpl<M> extends AbstractProtocol<M,ProtocolMessageBui
    */
   private class PropagationBuilder extends AbstractPropagationBuilder<M,ProtocolMessageBuilder<M>>
   {
+    /**
+     * Creates a propagation builder for the given source tag selector.
+     *
+     * @param tagSelector  tag selector identifying the messages to propagate tags to, not {@code null}
+     */
     PropagationBuilder(TagSelector tagSelector) {
       super(ProtocolImpl.this, tagSelector);
     }

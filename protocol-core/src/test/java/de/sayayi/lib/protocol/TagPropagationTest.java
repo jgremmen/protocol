@@ -33,6 +33,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 
 /**
+ * Tests tag propagation rules: target tags are added to matching messages, rules are evaluated against the original
+ * tags only and not transitively, and rules of the root protocol and of groups apply in their respective scope.
+ *
  * @author Jeroen Gremmen
  */
 @DisplayName("Tag propagation")

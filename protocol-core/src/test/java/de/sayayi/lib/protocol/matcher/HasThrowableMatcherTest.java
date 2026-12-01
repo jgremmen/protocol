@@ -29,7 +29,10 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 
 /**
+ * Tests the throwable matcher, which accepts messages with a throwable of the requested type.
+ *
  * @author Jeroen Gremmen
+ * @since 1.0.0
  */
 @DisplayName("Throwable matchers")
 class HasThrowableMatcherTest

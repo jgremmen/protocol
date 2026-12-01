@@ -46,6 +46,7 @@ import static java.util.stream.Collectors.joining;
 @Internal
 public final class Disjunction implements Junction
 {
+  /** Matchers of which at least one must match, in their original order. */
   private final Set<MessageMatcher> matchers;
 
 
@@ -77,18 +78,21 @@ public final class Disjunction implements Junction
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public boolean equals(Object o) {
     return this == o || o instanceof Disjunction disjunction && matchers.equals(disjunction.matchers);
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public int hashCode() {
     return matchers.hashCode();
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public String toString()
   {
@@ -99,6 +103,17 @@ public final class Disjunction implements Junction
   }
 
 
+  /**
+   * Creates a disjunction of the given matchers, simplifying it where possible. Duplicate matchers are removed and
+   * nested disjunctions are flattened. If any matcher is {@code ANY}, {@code ANY} is returned; {@code NONE} is removed
+   * unless it is the only matcher. If a single matcher remains, it is returned as a junction instead of a disjunction.
+   *
+   * @param matcher  matchers to combine with {@code or}, not {@code null} and not containing {@code null}
+   *
+   * @return  disjunction or simplified matcher, never {@code null}
+   *
+   * @throws MessageMatcherException  if no matcher is given
+   */
   @Contract(pure = true)
   public static @NotNull Junction of(@NotNull MessageMatcher... matcher)
   {

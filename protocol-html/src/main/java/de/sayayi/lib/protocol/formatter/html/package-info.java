@@ -23,8 +23,13 @@
  * <p>
  * HTML encoding is handled by {@link de.sayayi.lib.protocol.formatter.html.HtmlEncoder HtmlEncoder}, which
  * auto-detects a supported encoding library on the classpath. Supported libraries include Spring Web, Google Guava,
- * Apache Commons Text, Unbescape and OWASP Java Encoder. Custom implementations can be registered via the
- * {@link java.util.ServiceLoader} mechanism.
+ * Apache Commons Text, Unbescape and OWASP Java Encoder, each supported by its own bridge class
+ * ({@link de.sayayi.lib.protocol.formatter.html.SpringWebHtmlEncoder SpringWebHtmlEncoder},
+ * {@link de.sayayi.lib.protocol.formatter.html.GuavaHtmlEncoder GuavaHtmlEncoder},
+ * {@link de.sayayi.lib.protocol.formatter.html.CommonsTextHtmlEncoder CommonsTextHtmlEncoder},
+ * {@link de.sayayi.lib.protocol.formatter.html.UnbescapeHtmlEncoder UnbescapeHtmlEncoder} and
+ * {@link de.sayayi.lib.protocol.formatter.html.OwaspHtmlEncoder OwaspHtmlEncoder}). Custom implementations can be
+ * registered via the {@link java.util.ServiceLoader} mechanism.
  *
  * @since 0.2.0
  */

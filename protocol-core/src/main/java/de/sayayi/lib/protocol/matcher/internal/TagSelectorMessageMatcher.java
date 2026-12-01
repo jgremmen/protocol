@@ -60,6 +60,7 @@ public record TagSelectorMessageMatcher(@NotNull TagSelector selector) implement
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public @NotNull String toString() {
     return selector.toString();

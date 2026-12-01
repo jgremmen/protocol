@@ -27,14 +27,15 @@ import static java.util.Objects.requireNonNull;
 
 
 /**
- * A {@link MessageProcessor} implementation that resolves messages from a {@link Properties}
- * instance. Each property key is used to look up the corresponding message string.
+ * A {@link MessageProcessor} implementation that resolves messages from a {@link Properties} instance. Each property
+ * key is used to look up the corresponding message string.
  *
  * @author Jeroen Gremmen
  * @since 0.7.0
  */
 public final class PropertiesMessageProcessor implements MessageProcessor<String>
 {
+  /** Properties providing the message strings; later changes to them are visible to this processor. */
   private final @NotNull Properties properties;
 
 

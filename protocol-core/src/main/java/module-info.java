@@ -46,11 +46,11 @@
  *       {@link de.sayayi.lib.protocol.ProtocolFactory ProtocolFactory} implementations.</li>
  *   <li>{@code de.sayayi.lib.protocol.formatter} provides
  *       {@link de.sayayi.lib.protocol.ProtocolFormatter ProtocolFormatter} implementations for rendering protocols
- *       (e.g. ASCII tree, JSON).</li>
+ *       (e.g. as a tree or as JSON).</li>
  *   <li>{@code de.sayayi.lib.protocol.matcher} provides the message matcher contract and factory methods for composing
  *       match expressions.</li>
- *   <li>{@code de.sayayi.lib.protocol.message} contains the generic message type used internally by protocol
- *       entries.</li>
+ *   <li>{@code de.sayayi.lib.protocol.message} contains the generic pairing of a message with its message id, used by
+ *       message processors.</li>
  *   <li>{@code de.sayayi.lib.protocol.message.formatter} provides
  *       {@link de.sayayi.lib.protocol.ProtocolFactory.MessageFormatter MessageFormatter} implementations for rendering
  *       internal message objects into strings.</li>
@@ -59,6 +59,15 @@
  *       messages from various sources such as resource bundles, property files, or maps.</li>
  *   <li>{@code de.sayayi.lib.protocol.util} contains utility classes supporting the protocol API.</li>
  * </ul>
+ * Package {@code de.sayayi.lib.protocol.matcher.internal} contains the internal matcher implementations. It is
+ * exported only to the message matcher parser module and is not part of the public API.
+ *
+ * <h2>Services</h2>
+ * The module uses the {@link de.sayayi.lib.protocol.ProtocolMessageMatcher ProtocolMessageMatcher} service to parse
+ * message matcher and tag selector expressions. The default protocol factories discover an implementation via
+ * {@link java.util.ServiceLoader}; module {@code de.sayayi.lib.protocol.message.matcher} provides one. Without a
+ * provider, parsing an expression fails with a
+ * {@link de.sayayi.lib.protocol.exception.MessageMatcherException MessageMatcherException}.
  *
  * @author Jeroen Gremmen
  * @since 1.6.0

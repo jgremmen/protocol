@@ -39,7 +39,11 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 
 /**
+ * Tests {@link de.sayayi.lib.protocol.util.ParameterMap ParameterMap}: lookup in a map and its parents, adding and
+ * replacing parameters, merged iteration in key order, the unmodifiable map view and fail-fast iteration.
+ *
  * @author Jeroen Gremmen
+ * @since 1.0.0
  */
 @DisplayName("ParameterMap")
 class ParameterMapTest

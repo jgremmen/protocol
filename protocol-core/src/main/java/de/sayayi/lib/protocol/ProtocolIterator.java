@@ -40,24 +40,24 @@ import java.util.Iterator;
  * A complete iteration sequence has the following structure:
  * <ol>
  *   <li>
- *     {@link ProtocolStart} – emitted once before any other entry
+ *     {@link ProtocolStart}: emitted once before any other entry
  *   </li>
  *   <li>
  *     For each visible protocol entry, one of:
  *     <ul>
- *       <li>{@link MessageEntry} – a regular or standalone group-header message</li>
+ *       <li>{@link MessageEntry}: a regular or standalone group-header message</li>
  *       <li>
- *         {@link GroupStartEntry} / inner entries / {@link GroupEndEntry} – a group that has both a visible header
+ *         {@link GroupStartEntry} / inner entries / {@link GroupEndEntry}: a group that has both a visible header
  *         message and at least one visible child entry
  *       </li>
  *       <li>
- *         {@link GroupMessageEntry} – a group whose header is visible but that has no visible child entries (e.g.
+ *         {@link GroupMessageEntry}: a group whose header is visible but that has no visible child entries (e.g.
  *         {@link ProtocolGroup.Visibility#SHOW_HEADER_ONLY})
  *       </li>
  *     </ul>
  *   </li>
  *   <li>
- *     {@link ProtocolEnd} – emitted once after all entries
+ *     {@link ProtocolEnd}: emitted once after all entries
  *   </li>
  * </ol>
  * {@link ProtocolFormatter} implementations consume this sequence to build their output.
@@ -211,6 +211,8 @@ public interface ProtocolIterator<M> extends Iterator<DepthEntry<M>>
      * Returns the unique name for this group.
      *
      * @return  unique name for this group or {@code null} if no name is set.
+     *
+     * @since 1.1.0
      */
     @Contract(pure = true)
     String getName();

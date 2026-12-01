@@ -18,6 +18,22 @@
  * Internal implementation classes for the protocol API. Classes in this package are not part of the public API and may
  * change without notice between releases. The package is not exported by the module.
  * <p>
+ * The main classes are:
+ * <ul>
+ *   <li>{@code ProtocolImpl} and {@code ProtocolGroupImpl}: root protocol and protocol group, sharing their common
+ *       implementation in {@code AbstractProtocol}</li>
+ *   <li>{@code ProtocolMessageEntry}: a message added to a protocol, based on {@code AbstractGenericMessage}</li>
+ *   <li>{@code AbstractBuilder}, {@code AbstractMessageBuilder}, {@code AbstractParameterBuilder} and
+ *       {@code AbstractPropagationBuilder}: base classes of the fluent builders for messages, parameters and tag
+ *       propagation</li>
+ *   <li>{@code InternalProtocolEntry} and {@code InternalProtocolQueryable}: internal entry and query contracts with
+ *       an explicit level limit</li>
+ *   <li>{@code ProtocolGroupEntryAdapter} and {@code ProtocolMessageEntryAdapter}: entry views that apply the level
+ *       limit of an enclosing group</li>
+ *   <li>{@code ProtocolStructureIterator} and {@code ProtocolSpliterator}: iteration over the visible protocol
+ *       structure</li>
+ * </ul>
+ * <p>
  * The entry types of {@link de.sayayi.lib.protocol.ProtocolIterator} are sealed interfaces whose permitted
  * implementations are the nested classes of
  * {@link de.sayayi.lib.protocol.internal.ProtocolStructureIterator ProtocolStructureIterator}. As a {@code permits}

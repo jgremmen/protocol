@@ -54,6 +54,7 @@ public record MessageMatcherTagSelector(@NotNull MessageMatcher matcher) impleme
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public @NotNull String toString() {
     return matcher.toString();

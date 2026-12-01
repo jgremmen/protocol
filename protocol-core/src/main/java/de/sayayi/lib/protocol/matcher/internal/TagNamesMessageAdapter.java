@@ -50,6 +50,7 @@ import static java.util.Collections.unmodifiableSet;
 @Internal
 public final class TagNamesMessageAdapter implements Message<Object>
 {
+  /** Tag names of the adapted message, always including the default tag. */
   private final Set<String> tagNames;
 
 
@@ -159,6 +160,7 @@ public final class TagNamesMessageAdapter implements Message<Object>
   }
 
 
+  /** {@inheritDoc} */
   @Override
   public String toString() {
     return "Message(tags={" + String.join(",", tagNames) + "})";

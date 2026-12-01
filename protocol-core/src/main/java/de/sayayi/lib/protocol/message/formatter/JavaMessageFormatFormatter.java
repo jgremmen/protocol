@@ -35,6 +35,12 @@ import static java.util.Objects.requireNonNull;
  * Parsed message patterns are kept in a cache which holds the {@value #CACHE_SIZE} most recently used patterns. This
  * avoids parsing frequently used patterns over and over again, while message texts built from dynamic content cannot
  * make the cache grow without limit.
+ * <p>
+ * The message text is used as the format pattern. Values from external sources must therefore be passed as message
+ * parameters and never be concatenated into the message text.
+ * <p>
+ * Instances are thread safe: access to the cache is synchronized and each message is formatted with a private copy of
+ * the cached {@link MessageFormat}.
  *
  * @author Jeroen Gremmen
  * @since 0.7.0
@@ -49,6 +55,7 @@ public final class JavaMessageFormatFormatter extends AbstractIndexedMessageForm
   /** Maximum number of parsed message patterns kept in the cache. */
   static final int CACHE_SIZE = 256;
 
+  /** Parsed message patterns by pattern text, in access order, limited to {@value #CACHE_SIZE} entries. */
   private final Map<String,MessageFormat> cache = new LinkedHashMap<>(64, 0.75f, true) {
     @Override
     protected boolean removeEldestEntry(Entry<String,MessageFormat> eldest) {
@@ -56,6 +63,7 @@ public final class JavaMessageFormatFormatter extends AbstractIndexedMessageForm
     }
   };
 
+  /** Locale used for parsing and formatting message patterns. */
   private final Locale locale;
 
 
