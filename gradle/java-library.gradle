@@ -57,9 +57,13 @@ test {
 jar.dependsOn test
 
 
+// Java version of the toolchain compiler, recorded in the jar manifest
+def compilerVersion = javaToolchains.compilerFor(java.toolchain).map { it.metadata.javaRuntimeVersion }
+
+
 tasks.withType(Jar).configureEach {
   includeEmptyDirs = false
-  preserveFileTimestamps = true
+  preserveFileTimestamps = false
   reproducibleFileOrder = true
 
   manifest {
@@ -69,8 +73,7 @@ tasks.withType(Jar).configureEach {
         'Implementation-Title': project.name,
         'Implementation-Version': releaseVersion,
         'Implementation-URL': "https://lib.sayayi.de/protocol/${releaseVersion}/",
-        'Created-By': System.getProperty('java.version'),
-        'Built-Date': new Date().format('yyyy-MM-dd HH:mm:ss')
+        'Created-By': compilerVersion
     )
   }
 
