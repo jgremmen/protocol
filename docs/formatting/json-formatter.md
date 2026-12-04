@@ -202,6 +202,14 @@ public class OrderJsonFormatter extends JsonProtocolFormatter<String>
 ```
 
 
+## Displaying in a Browser
+
+The [support directory](html/styling.md) of the repository contains an ES module and a Vue 3 component that render the
+output of the JSON formatter as a tree with [collapsible groups](html/collapsible-groups.md). They produce the same
+markup as the HTML formatter, so the same stylesheets apply, and their [icons](html/collapsible-groups.md#icons) can
+be configured for Font Awesome 4 to 7.
+
+
 ## Thread Safety
 
 A formatter instance collects its output in fields and must not be used by several threads at the same time. It can be

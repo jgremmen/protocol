@@ -1,0 +1,64 @@
+[
+  {
+    "creation-time": "2026-12-04T12:48:31.559Z",
+    "group": false,
+    "group-message": false,
+    "level": "info",
+    "level-severity": 200,
+    "message": "Import of orders-2026-11.csv started",
+    "message-id": "Import of orders-2026-11.csv started",
+    "throwable": false
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.559Z",
+    "group": true,
+    "group-message": true,
+    "level": "warn",
+    "level-severity": 300,
+    "message": "Order 4712",
+    "message-id": "Order 4712",
+    "name": "order-4712",
+    "messages": [
+      {
+        "creation-time": "2026-12-04T12:48:31.560Z",
+        "group": false,
+        "group-message": false,
+        "level": "info",
+        "level-severity": 200,
+        "message": "3 positions checked",
+        "message-id": "3 positions checked",
+        "throwable": false
+      },
+      {
+        "creation-time": "2026-12-04T12:48:31.560Z",
+        "group": false,
+        "group-message": false,
+        "level": "warn",
+        "level-severity": 300,
+        "message": "No delivery date given, the default of 5 working days is used",
+        "message-id": "No delivery date given, the default of 5 working days is used",
+        "throwable": false
+      },
+      {
+        "creation-time": "2026-12-04T12:48:31.560Z",
+        "group": false,
+        "group-message": false,
+        "level": "warn",
+        "level-severity": 300,
+        "message": "Shipping address differs from billing address",
+        "message-id": "Shipping address differs from billing address",
+        "throwable": false
+      }
+    ]
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.560Z",
+    "group": false,
+    "group-message": false,
+    "level": "info",
+    "level-severity": 200,
+    "message": "Import finished",
+    "message-id": "Import finished",
+    "throwable": false
+  }
+]

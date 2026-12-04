@@ -63,6 +63,7 @@ include 'protocol-core'
 include 'protocol-html'
 include 'protocol-message-format'
 include 'protocol-message-matcher'
+include 'support'
 
 
 rootProject.name = 'protocol'

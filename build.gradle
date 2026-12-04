@@ -41,7 +41,8 @@ tasks.register('releaseAllDryRun', Sync) {
 
   into layout.buildDirectory.dir('repository')
 
-  from subprojects.collect {
+  // the support project has no artifacts
+  from subprojects.findAll { it.name != 'support' }.collect {
     it.tasks.named('publishToProjectLocalRepository')
   }
 }

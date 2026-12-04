@@ -1,0 +1,126 @@
+[
+  {
+    "creation-time": "2026-12-04T12:48:31.565Z",
+    "group": false,
+    "group-message": false,
+    "level": "info",
+    "level-severity": 200,
+    "message": "Validation of 4 orders started",
+    "message-id": "Validation of 4 orders started",
+    "throwable": false
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.565Z",
+    "group": true,
+    "group-message": true,
+    "level": "info",
+    "level-severity": 200,
+    "message": "Order 4711",
+    "message-id": "Order 4711",
+    "name": "order-4711",
+    "messages": [
+      {
+        "creation-time": "2026-12-04T12:48:31.565Z",
+        "group": false,
+        "group-message": false,
+        "level": "info",
+        "level-severity": 200,
+        "message": "Customer K-1001 verified",
+        "message-id": "Customer K-1001 verified",
+        "throwable": false
+      },
+      {
+        "creation-time": "2026-12-04T12:48:31.565Z",
+        "group": false,
+        "group-message": false,
+        "level": "info",
+        "level-severity": 200,
+        "message": "2 positions checked",
+        "message-id": "2 positions checked",
+        "throwable": false
+      }
+    ]
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.565Z",
+    "group": false,
+    "group-message": false,
+    "level": "debug",
+    "level-severity": 100,
+    "message": "Price list 2026-Q4 loaded from cache",
+    "message-id": "Price list 2026-Q4 loaded from cache",
+    "throwable": false
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.565Z",
+    "group": false,
+    "group-message": false,
+    "level": "debug",
+    "level-severity": 100,
+    "message": "Tax rates loaded for 3 countries",
+    "message-id": "Tax rates loaded for 3 countries",
+    "throwable": false
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.565Z",
+    "group": false,
+    "group-message": true,
+    "level": "info",
+    "level-severity": 200,
+    "message": "Order 4712: 12 positions, all valid",
+    "message-id": "Order 4712: 12 positions, all valid",
+    "throwable": false
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.565Z",
+    "group": false,
+    "group-message": false,
+    "level": "error",
+    "level-severity": 400,
+    "message": "Order 4713 has no positions",
+    "message-id": "Order 4713 has no positions",
+    "throwable": false
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.565Z",
+    "group": true,
+    "group-message": true,
+    "level": "error",
+    "level-severity": 400,
+    "message": "Order 4714",
+    "message-id": "Order 4714",
+    "name": "order-4714",
+    "messages": [
+      {
+        "creation-time": "2026-12-04T12:48:31.565Z",
+        "group": false,
+        "group-message": false,
+        "level": "warn",
+        "level-severity": 300,
+        "message": "Discount of 25% exceeds the customer limit of 20%",
+        "message-id": "Discount of 25% exceeds the customer limit of 20%",
+        "throwable": false
+      },
+      {
+        "creation-time": "2026-12-04T12:48:31.565Z",
+        "group": false,
+        "group-message": false,
+        "level": "error",
+        "level-severity": 400,
+        "message": "Payment method 'invoice' is blocked for customer K-1004",
+        "message-id": "Payment method 'invoice' is blocked for customer K-1004",
+        "throwable": false
+      }
+    ]
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.565Z",
+    "group": false,
+    "group-message": false,
+    "level": "info",
+    "level-severity": 200,
+    "message": "Validation finished: 2 orders with errors",
+    "message-id": "Validation finished: 2 orders with errors",
+    "throwable": false
+  }
+]

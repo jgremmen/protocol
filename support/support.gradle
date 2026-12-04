@@ -1,0 +1,54 @@
+/*
+ * Copyright 2026 Jeroen Gremmen
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *   https://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
+// Styling, scripts and Vue components for displaying protocols in a browser, and the generator for the example
+// protocols they are demonstrated with. This project has no artifacts and is not published.
+
+
+plugins {
+  id 'protocol.base'
+  id 'java'
+}
+
+
+description = 'Protocol Library Support Files'
+
+
+java {
+  toolchain {
+    languageVersion = JavaLanguageVersion.of(21)
+  }
+}
+
+
+dependencies {
+  implementation project(':protocol-html')
+
+  // HTML encoder found by HtmlEncoder.getInstance()
+  runtimeOnly libs.guava
+}
+
+
+// not part of the build: the creation times in the JSON examples change with every run
+tasks.register('generateExamples', JavaExec) {
+  group = 'documentation'
+  description = 'Generates the example protocols in examples/ with the HTML and JSON formatters.'
+
+  classpath = sourceSets.main.runtimeClasspath
+  mainClass = 'de.sayayi.lib.protocol.support.GenerateExamples'
+  args layout.projectDirectory.dir('examples').asFile.absolutePath
+}

@@ -1,0 +1,254 @@
+[
+  {
+    "creation-time": "2026-12-04T12:48:31.567Z",
+    "group": false,
+    "group-message": false,
+    "level": "info",
+    "level-severity": 200,
+    "message": "Import of orders-2026-11.csv started",
+    "message-id": "Import of orders-2026-11.csv started",
+    "throwable": false
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.567Z",
+    "group": true,
+    "group-message": true,
+    "level": "error",
+    "level-severity": 400,
+    "message": "Customer K-1001 (Miller Ltd.)",
+    "message-id": "Customer K-1001 (Miller Ltd.)",
+    "name": "customer-K-1001",
+    "messages": [
+      {
+        "creation-time": "2026-12-04T12:48:31.567Z",
+        "group": false,
+        "group-message": false,
+        "level": "info",
+        "level-severity": 200,
+        "message": "Customer data verified",
+        "message-id": "Customer data verified",
+        "throwable": false
+      },
+      {
+        "creation-time": "2026-12-04T12:48:31.567Z",
+        "group": true,
+        "group-message": true,
+        "level": "error",
+        "level-severity": 400,
+        "message": "Order 4711",
+        "message-id": "Order 4711",
+        "name": "order-4711",
+        "messages": [
+          {
+            "creation-time": "2026-12-04T12:48:31.567Z",
+            "group": false,
+            "group-message": false,
+            "level": "info",
+            "level-severity": 200,
+            "message": "Order header verified",
+            "message-id": "Order header verified",
+            "throwable": false
+          },
+          {
+            "creation-time": "2026-12-04T12:48:31.567Z",
+            "group": true,
+            "group-message": true,
+            "level": "warn",
+            "level-severity": 300,
+            "message": "Position 1: article A-100, 5 pieces",
+            "message-id": "Position 1: article A-100, 5 pieces",
+            "messages": [
+              {
+                "creation-time": "2026-12-04T12:48:31.567Z",
+                "group": false,
+                "group-message": false,
+                "level": "info",
+                "level-severity": 200,
+                "message": "Article available",
+                "message-id": "Article available",
+                "throwable": false
+              },
+              {
+                "creation-time": "2026-12-04T12:48:31.567Z",
+                "group": false,
+                "group-message": false,
+                "level": "warn",
+                "level-severity": 300,
+                "message": "Only 3 of 5 pieces are in stock at the central warehouse in Hamburg. The remaining 2 pieces have been ordered from the supplier with an expected delivery date of 2026-12-10. A partial delivery of 3 pieces is planned for 2026-12-03, the remaining pieces will be shipped separately without additional shipping costs for the customer.",
+                "message-id": "Only 3 of 5 pieces are in stock at the central warehouse in Hamburg. The remaining 2 pieces have been ordered from the supplier with an expected delivery date of 2026-12-10. A partial delivery of 3 pieces is planned for 2026-12-03, the remaining pieces will be shipped separately without additional shipping costs for the customer.",
+                "throwable": false
+              }
+            ]
+          },
+          {
+            "creation-time": "2026-12-04T12:48:31.567Z",
+            "group": true,
+            "group-message": true,
+            "level": "error",
+            "level-severity": 400,
+            "message": "Position 2: article A-200, 1 piece",
+            "message-id": "Position 2: article A-200, 1 piece",
+            "messages": [
+              {
+                "creation-time": "2026-12-04T12:48:31.567Z",
+                "group": false,
+                "group-message": false,
+                "level": "info",
+                "level-severity": 200,
+                "message": "Article available",
+                "message-id": "Article available",
+                "throwable": false
+              },
+              {
+                "creation-time": "2026-12-04T12:48:31.567Z",
+                "group": true,
+                "group-message": true,
+                "level": "error",
+                "level-severity": 400,
+                "message": "Serial numbers",
+                "message-id": "Serial numbers",
+                "messages": [
+                  {
+                    "creation-time": "2026-12-04T12:48:31.567Z",
+                    "group": false,
+                    "group-message": false,
+                    "level": "info",
+                    "level-severity": 200,
+                    "message": "SN-0001 reserved",
+                    "message-id": "SN-0001 reserved",
+                    "throwable": false
+                  },
+                  {
+                    "creation-time": "2026-12-04T12:48:31.567Z",
+                    "group": false,
+                    "group-message": false,
+                    "level": "error",
+                    "level-severity": 400,
+                    "message": "SN-0002 is already assigned to order 4655",
+                    "message-id": "SN-0002 is already assigned to order 4655",
+                    "throwable": false
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "creation-time": "2026-12-04T12:48:31.567Z",
+            "group": false,
+            "group-message": false,
+            "level": "debug",
+            "level-severity": 100,
+            "message": "Price calculated with price list 2026-Q4",
+            "message-id": "Price calculated with price list 2026-Q4",
+            "throwable": false
+          },
+          {
+            "creation-time": "2026-12-04T12:48:31.567Z",
+            "group": false,
+            "group-message": false,
+            "level": "info",
+            "level-severity": 200,
+            "message": "Order total 1,284.50 EUR",
+            "message-id": "Order total 1,284.50 EUR",
+            "throwable": false
+          }
+        ]
+      },
+      {
+        "creation-time": "2026-12-04T12:48:31.567Z",
+        "group": false,
+        "group-message": true,
+        "level": "info",
+        "level-severity": 200,
+        "message": "Order 4712: 8 positions, all valid",
+        "message-id": "Order 4712: 8 positions, all valid",
+        "throwable": false
+      }
+    ]
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.567Z",
+    "group": true,
+    "group-message": true,
+    "level": "error",
+    "level-severity": 400,
+    "message": "Customer K-1002 (Smith \u0026 Sons)",
+    "message-id": "Customer K-1002 (Smith \u0026 Sons)",
+    "name": "customer-K-1002",
+    "messages": [
+      {
+        "creation-time": "2026-12-04T12:48:31.567Z",
+        "group": false,
+        "group-message": false,
+        "level": "error",
+        "level-severity": 400,
+        "message": "Order 4720 was rejected: credit limit exceeded",
+        "message-id": "Order 4720 was rejected: credit limit exceeded",
+        "throwable": false
+      },
+      {
+        "creation-time": "2026-12-04T12:48:31.567Z",
+        "group": true,
+        "group-message": true,
+        "level": "info",
+        "level-severity": 200,
+        "message": "Order 4721",
+        "message-id": "Order 4721",
+        "name": "order-4721",
+        "messages": [
+          {
+            "creation-time": "2026-12-04T12:48:31.567Z",
+            "group": false,
+            "group-message": false,
+            "level": "info",
+            "level-severity": 200,
+            "message": "Order header verified",
+            "message-id": "Order header verified",
+            "throwable": false
+          },
+          {
+            "creation-time": "2026-12-04T12:48:31.567Z",
+            "group": true,
+            "group-message": true,
+            "level": "info",
+            "level-severity": 200,
+            "message": "Position 1: article B-300, 2 pieces",
+            "message-id": "Position 1: article B-300, 2 pieces",
+            "messages": [
+              {
+                "creation-time": "2026-12-04T12:48:31.567Z",
+                "group": false,
+                "group-message": false,
+                "level": "info",
+                "level-severity": 200,
+                "message": "Article available",
+                "message-id": "Article available",
+                "throwable": false
+              },
+              {
+                "creation-time": "2026-12-04T12:48:31.567Z",
+                "group": false,
+                "group-message": false,
+                "level": "info",
+                "level-severity": 200,
+                "message": "Delivery date 2026-12-03 confirmed",
+                "message-id": "Delivery date 2026-12-03 confirmed",
+                "throwable": false
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.567Z",
+    "group": false,
+    "group-message": false,
+    "level": "info",
+    "level-severity": 200,
+    "message": "Import finished: 2 customers, 4 orders",
+    "message-id": "Import finished: 2 customers, 4 orders",
+    "throwable": false
+  }
+]

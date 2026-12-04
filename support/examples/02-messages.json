@@ -1,0 +1,52 @@
+[
+  {
+    "creation-time": "2026-12-04T12:48:31.557Z",
+    "group": false,
+    "group-message": false,
+    "level": "debug",
+    "level-severity": 100,
+    "message": "Reading import file orders-2026-11.csv",
+    "message-id": "Reading import file orders-2026-11.csv",
+    "throwable": false
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.557Z",
+    "group": false,
+    "group-message": false,
+    "level": "info",
+    "level-severity": 200,
+    "message": "42 orders found in import file",
+    "message-id": "42 orders found in import file",
+    "throwable": false
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.557Z",
+    "group": false,
+    "group-message": false,
+    "level": "warn",
+    "level-severity": 300,
+    "message": "Order 4712 has no delivery date, the default of 5 working days is used",
+    "message-id": "Order 4712 has no delivery date, the default of 5 working days is used",
+    "throwable": false
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.558Z",
+    "group": false,
+    "group-message": false,
+    "level": "error",
+    "level-severity": 400,
+    "message": "Order 4715 references the unknown customer K-0815",
+    "message-id": "Order 4715 references the unknown customer K-0815",
+    "throwable": false
+  },
+  {
+    "creation-time": "2026-12-04T12:48:31.558Z",
+    "group": false,
+    "group-message": false,
+    "level": "info",
+    "level-severity": 200,
+    "message": "41 of 42 orders have been imported",
+    "message-id": "41 of 42 orders have been imported",
+    "throwable": false
+  }
+]

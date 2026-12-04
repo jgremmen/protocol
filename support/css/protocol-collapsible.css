@@ -17,16 +17,19 @@
 /*
  * Additional styling for collapsible protocol groups. Requires protocol.css.
  *
- * The JavaScript, jQuery and Vue implementations all produce the same structure for a group with entries:
+ * The JavaScript modules (protocol-html.js, protocol-json.js) and the Vue components (ProtocolHtmlTree.vue,
+ * ProtocolJsonTree.vue) all produce the same structure for a group with entries:
  *
  *   <li class="level-... protocol-collapsible [protocol-collapsed]">
  *     <span class="fa-li"><i class="fa ..."></i></span>
  *     <button type="button" class="protocol-toggle" aria-expanded="true|false">
- *       <i class="fa fa-minus-square-o|fa-plus-square-o"></i>
+ *       <i class="..." aria-hidden="true"></i>
  *     </button>
  *     <span class="group">Group header<span class="protocol-count"> (4)</span></span>
  *     <ul class="depth-N group fa-ul">...</ul>
  *   </li>
+ *
+ * The icon of the button is configurable and depends on the Font Awesome version.
  */
 
 .protocol {
