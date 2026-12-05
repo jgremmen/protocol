@@ -168,9 +168,9 @@ Instead of adding a library, an application can also provide its own escaping im
 
 /// tip | Library versions
 The version of the escaping library is chosen by the application, and versions with known vulnerabilities should be
-avoided. The published POM of `protocol-html` declares the versions the library is built with: Spring Web
-`[6.2.19,7.1)`, Guava `33.8.0-jre`, Commons Text `[1.10.0,1.16)`, Unbescape `1.1.6.RELEASE` and OWASP Java Encoder
-`[1.3,1.5)`.
+avoided. The published POM of `protocol-html` declares the versions the library is built with: Spring Web `7.0.11`,
+Guava `33.8.0-jre`, Commons Text `1.15.0`, Unbescape `1.1.6.RELEASE` and OWASP Java Encoder `1.4.1`. Spring Web is
+supported and tested in both 6.2 (`6.2.19`) and 7.0.
 ///
 
 

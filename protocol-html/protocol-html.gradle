@@ -52,6 +52,57 @@ dependencies {
 }
 
 
+// The Spring Web bridge supports Spring Web 6.2 and 7.0. The tests in src/springWebTest/java run once with each
+// version on the class path, without any other HTML encoding library.
+testing {
+  suites {
+    springWeb6Test(JvmTestSuite) {
+      configureSpringWebTests(it, libs.spring6.web)
+    }
+
+    springWeb7Test(JvmTestSuite) {
+      configureSpringWebTests(it, libs.spring.web)
+    }
+  }
+}
+
+
+tasks.named('check') {
+  dependsOn testing.suites.named('springWeb6Test')
+  dependsOn testing.suites.named('springWeb7Test')
+}
+
+
+/**
+ * Configures a test suite running the Spring Web tests with the given Spring Web dependency. The expected Spring
+ * version is passed to the tests, so they can verify that the intended version is on the class path.
+ */
+void configureSpringWebTests(JvmTestSuite suite, Provider<MinimalExternalModuleDependency> springWeb)
+{
+  suite.useJUnitJupiter(libs.versions.junit.get())
+
+  suite.sources {
+    java {
+      srcDirs = [ 'src/springWebTest/java' ]
+    }
+  }
+
+  suite.dependencies {
+    implementation project()
+    implementation springWeb
+  }
+
+  final def springVersion = springWeb.get().version
+
+  suite.targets.configureEach {
+    testTask.configure {
+      shouldRunAfter tasks.named('test')
+      systemProperty 'spring.version.expected', springVersion
+    }
+  }
+}
+
+
 publishOnCentral {
   projectDescription = 'HTML protocol formatter for rendering protocol entries as nested list structures with severity/depth CSS classes and optional Font Awesome icons'
 }
