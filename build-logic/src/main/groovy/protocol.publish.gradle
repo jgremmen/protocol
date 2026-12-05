@@ -88,6 +88,16 @@ tasks.named('zipMavenCentralPortalPublication') {
 }
 
 
+tasks.withType(AbstractPublishToMaven).configureEach {
+  dependsOn 'check'
+}
+
+
+tasks.matching { it.name.contains('MavenCentralPortal') }.configureEach {
+  dependsOn 'check'
+}
+
+
 ext.releaseTask = tasks.register("release${project.name.split('-')*.capitalize().join()}Artifacts") {
   group = 'release'
   description = "Release ${project.name} ${snapshot ? 'snapshot ' : ''}artifacts to Maven Central Repository."
