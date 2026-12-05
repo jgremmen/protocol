@@ -194,9 +194,9 @@ time, the parameter values, the tags and the exception. `isGroupMessage()` retur
 which additionally provides the group name through `getName()`. Its tags are empty and it has no exception.
 
 `GroupStartEntry` is also a `Protocol.Group` and provides `getName()` for the group name and `getGroupMessage()` for
-the header. The header is a
-`GenericMessageWithLevel` with the derived header level. `getMessageCount()` returns the number of visible entries
-directly inside the group, where a nested group counts as one entry.
+the header. The header is a `GenericMessageWithLevel` with the derived header level. `getMessageCount()` returns the
+number of visible entries at the depth of the group's entries, at least 1. A nested group shown with its header counts
+as one entry, while a flattened nested group contributes each of its entries.
 
 All entry types are interfaces of `ProtocolIterator`. Their implementations belong to the library, and the interfaces
 cannot be implemented elsewhere.

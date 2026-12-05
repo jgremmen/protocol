@@ -305,8 +305,7 @@ parsed from an expression, which requires the `protocol-message-matcher` module.
 
 ```java title="AuditCsvFormatter.java"
 import de.sayayi.lib.protocol.ProtocolFactory;
-import de.sayayi.lib.protocol.ProtocolFormatter
-    .ConfiguredProtocolFormatter;
+import de.sayayi.lib.protocol.ProtocolFormatter.ConfiguredProtocolFormatter;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;

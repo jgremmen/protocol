@@ -10,6 +10,11 @@ not exceed the message's level. A message below all levels of the map gets an ic
 are predefined: `FA4_LEVEL_ICON_CLASSES` for Font Awesome 4 and `FA5_LEVEL_ICON_CLASSES` for Font Awesome 5. They
 assign icons to `ERROR`, `WARN`, `INFO`, `DEBUG` and `LOWEST`.
 
+The icon classes are subject to the same restriction as all
+[class names](customization.md#customization-hooks) the formatter writes: ASCII letters, digits, `_` and `-`. The
+constructor checks them and rejects an invalid name with an `IllegalArgumentException`, so a misconfigured map fails
+where it is created rather than when the first protocol is formatted. `null` and empty names are skipped.
+
 ```java
 import de.sayayi.lib.protocol.Level;
 import de.sayayi.lib.protocol.Protocol;
@@ -56,4 +61,5 @@ must load the Font Awesome stylesheet of the matching version for the icons to a
 
 Subclasses can change the icon markup by overriding `htmlPart(Set<String>)`, which receives the icon classes and
 returns the HTML fragment. `getIconClassName(GenericMessageWithLevel)` returns the classes for a message and can be
-overridden for a different icon selection.
+overridden for a different icon selection. The returned set is unmodifiable and keeps the order of the classes in the
+map, so a subclass cannot change the configured icons by accident.

@@ -52,8 +52,7 @@ number 1002 becomes "1,002". Identifiers that are numbers are best passed as str
 ```java
 import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
-import de.sayayi.lib.protocol.message.formatter
-    .JavaMessageFormatFormatter;
+import de.sayayi.lib.protocol.message.formatter.JavaMessageFormatFormatter;
 
 import java.util.Locale;
 

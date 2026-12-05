@@ -69,8 +69,10 @@ Calls are evaluated from left to right: `a.and(b).or(c)` means "(a and b) or c",
 "(a or b) and c". There is no precedence between `and` and `or` in method chains. For anything more complex,
 intermediate variables make the structure explicit.
 
-`toString()` returns a matcher in the syntax of the [expression language](../expression-language/index.md), which helps
-when logging the matcher in effect.
+`toString()` describes a matcher in the notation of the [expression language](../expression-language/index.md), which
+helps when logging the matcher in effect. The text is meant for reading, not for parsing it again. Names are written
+without quotes and escapes, so a tag such as `my.tag` or a name that is a keyword appears in a form that the parser
+rejects.
 
 
 ## Boolean Matchers

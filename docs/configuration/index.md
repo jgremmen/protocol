@@ -89,8 +89,12 @@ message-format processor the message code if the message has one.
 
 ### Protocol Formatters
 
-| Setting                                         | Configured with  | Default                       |
-|-------------------------------------------------|------------------|-------------------------------|
-| pretty printing of `JsonProtocolFormatter`      | constructor      | `true`                        |
-| encoder of `HtmlProtocolFormatter`              | constructor      | `HtmlEncoder.getInstance()`   |
-| encoder returned by `HtmlEncoder.getInstance()` | service provider | first supported library found |
+| Setting                                                | Configured with  | Default                       |
+|--------------------------------------------------------|------------------|-------------------------------|
+| pretty printing of `JsonProtocolFormatter`             | constructor      | `true`                        |
+| encoder of `HtmlProtocolFormatter`                     | constructor      | `HtmlEncoder.getInstance()`   |
+| encoder returned by `HtmlEncoder.getInstance()`        | service provider | first supported library found |
+| level icons of `HtmlProtocolFormatter.WithFontAwesome` | constructor      | required [^4]                 |
+
+[^4]: `FA4_LEVEL_ICON_CLASSES` and `FA5_LEVEL_ICON_CLASSES` are predefined maps for Font Awesome 4 and 5, described on
+the [Font Awesome Icons](../formatting/html/font-awesome.md) page.

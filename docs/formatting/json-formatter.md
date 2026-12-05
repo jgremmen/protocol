@@ -115,8 +115,9 @@ itself, the parameters and the time of day in the local time zone are not part o
 
 String values are escaped so that the output consists of ASCII characters only and can be embedded in HTML. Quotes,
 backslashes and the control characters with a short escape (`\b`, `\f`, `\n`, `\r`, `\t`) use that escape. The
-characters `<`, `>`, `&` and `=`, all other control characters and all characters outside the ASCII range are written
-as `\uXXXX`. The JSON value can therefore be placed inside an HTML `<script>` element without breaking out of it.
+characters `<`, `>`, `&` and `=`, all other characters below U+0020 and all characters outside the ASCII range are
+written as `\uXXXX`. The JSON value can therefore be placed inside an HTML `<script>` element without breaking out of
+it. The delete character U+007F is written as it is, which JSON permits.
 
 
 ## Levels

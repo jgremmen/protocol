@@ -78,8 +78,7 @@ import de.sayayi.lib.message.MessageSupportFactory;
 import de.sayayi.lib.message.formatter.DefaultFormatterService;
 import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.factory.GenericProtocolFactory;
-import de.sayayi.lib.protocol.message.format
-    .MessageAccessorMessageProcessor;
+import de.sayayi.lib.protocol.message.format.MessageAccessorMessageProcessor;
 import de.sayayi.lib.protocol.message.format.MessageFormatFormatter;
 
 public class ParserFallbackExample
@@ -122,8 +121,7 @@ parsed directly; without parser fallback, it causes a `ProtocolException`.
 
 ```java
 import de.sayayi.lib.message.MessageSupport.MessageAccessor;
-import de.sayayi.lib.protocol.message.format
-    .MessageAccessorMessageProcessor;
+import de.sayayi.lib.protocol.message.format.MessageAccessorMessageProcessor;
 
 // codes consist of upper case letters, digits and hyphens
 public class ConventionMessageProcessor

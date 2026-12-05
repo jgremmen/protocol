@@ -174,8 +174,7 @@ type system with configurable formatters.
 ```java
 import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
-import de.sayayi.lib.protocol.message.formatter
-    .JavaMessageFormatFormatter;
+import de.sayayi.lib.protocol.message.formatter.JavaMessageFormatFormatter;
 
 import java.util.Locale;
 

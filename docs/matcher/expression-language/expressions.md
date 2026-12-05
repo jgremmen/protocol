@@ -1,11 +1,28 @@
 # Matchers and Tag Selectors
 
-A message matcher expression consists of atoms, such as `warn` or `tag(ui)`, combined with the operators `and`, `or`
-and `not`. The atoms cover all criteria of the programmatic factory methods except the comparison of parameter values.
-The `toString()` method of a matcher returns its expression, which shows how an expression was understood.
+A message matcher expression consists of atoms, such as `warn` or `tag(ui)`, combined with the operators `and`, `or` and
+`not`. The atoms cover the criteria of the programmatic factory methods with two exceptions: the comparison of parameter
+values with `hasParamValue(String, Object)`, and `inProtocol(Protocol)`, which refers to a protocol instance that a text
+cannot name. The `toString()` method of a matcher describes it in the same notation, which shows how an expression was
+understood. This description writes names without quotes and escapes, so it cannot always be parsed again.
 
-The examples on this page use `factory`, a factory created with `StringProtocolFactory.createPlainTextFactory()`,
-and `protocol`, a protocol of this factory that contains a warning.
+The examples on this page use `factory` and `protocol`, created as follows. The comment after each statement shows
+the `toString()` form of the parsed matcher.
+
+```java
+import de.sayayi.lib.protocol.Protocol;
+import de.sayayi.lib.protocol.TagSelector;
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import de.sayayi.lib.protocol.matcher.MessageMatcher;
+
+StringProtocolFactory factory =
+    StringProtocolFactory.createPlainTextFactory();
+// a factory that parses expressions with the protocol-message-matcher module
+
+Protocol<String> protocol = factory.createProtocol();
+protocol.warn().forTag("ui").message("Order 1002 is incomplete");
+// a protocol with a single warning
+```
 
 
 ## Boolean Atoms
@@ -35,8 +52,6 @@ names as in `level(...)`, the lower bound first, as in `between(info, warn)`. Th
 than the second one; a reversed range is reported as a syntax error.
 
 ```java
-import de.sayayi.lib.protocol.matcher.MessageMatcher;
-
 MessageMatcher warnOrAbove = factory.parseMessageMatcher("warn");
 // level(WARN)
 

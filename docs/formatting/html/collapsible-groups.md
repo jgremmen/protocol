@@ -59,10 +59,10 @@ the option `{ collapsible: false }`, the protocol is rendered without buttons. `
 the protocol element without adding it to the page. The module also exports `collapseAll` and `expandAll`, and the
 icon configurations of `protocol-icons.js`. The three modules import each other and must be in the same directory.
 
-`parseProtocolJson(json)` and `parseProtocolHtml(html)` of `protocol-html.js` convert the output of either formatter
-into the same tree of entries, which holds the texts, the message counts and the CSS classes of the markup.
-`createProtocolElement(...)` and the Vue components render this tree; it can also be used to render protocols with
-other frameworks.
+`parseProtocolJson(json)` of `protocol-json.js` and `parseProtocolHtml(html)` of `protocol-html.js` convert the output
+of either formatter into the same tree of entries, which holds the texts, the message counts and the CSS classes of the
+markup. `createProtocolElement(...)` and the Vue components render this tree; it can also be used to render protocols
+with other frameworks.
 
 ```html
 <div id="protocol"></div>

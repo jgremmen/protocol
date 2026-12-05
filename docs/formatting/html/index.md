@@ -53,8 +53,8 @@ String html = protocol.format(
 ```
 
 ```html title="Output"
-<!-- value of html; long list items are wrapped between two tags here,
-     the formatter writes each of them on one line -->
+<!-- value of html; long list items are wrapped here, the formatter
+     writes each of them on one line -->
 <div class="protocol">
   <ul class="depth-0">
     <li class="level-info">

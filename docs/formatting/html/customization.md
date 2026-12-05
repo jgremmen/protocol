@@ -132,3 +132,7 @@ public class TimedHtmlFormatter extends HtmlProtocolFormatter<String>
 
 The protected method `messageToHtml(GenericMessageWithLevel)` produces the escaped text of messages and group headers.
 Overriding it changes the text itself, for example to render Markdown; the override is then responsible for escaping.
+
+A subclass that needs state of its own for each formatting run initializes it in an override of `init(...)`. Such an
+override must call `super.init(...)`, which clears the output of the previous run and obtains the message formatter of
+the factory.

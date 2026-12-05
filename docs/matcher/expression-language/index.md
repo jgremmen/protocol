@@ -56,8 +56,8 @@ An expression is parsed on every call. When the same expression is used repeated
 matcher saves the parsing effort. Parsed matchers are immutable and can be shared.
 
 `MessageMatcherParser.INSTANCE` in package `de.sayayi.lib.protocol.matcher.parser` can also be used directly, without
-a factory. Creating a parser instance of its own is only necessary for a level resolver, which
-[Level Resolver](level-resolver.md) describes.
+a factory. A parser instance of its own is only necessary for a level resolver or for a class loader that resolves the
+class names of `throwable(...)`. The [Level Resolver](level-resolver.md) page describes both.
 
 
 ## Errors

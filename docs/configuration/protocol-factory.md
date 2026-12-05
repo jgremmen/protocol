@@ -135,12 +135,13 @@ A factory also parses [matcher expressions](../matcher/expression-language/index
 `ProtocolMessageMatcher` with the methods `parseMessageMatcher(String)` and `parseTagSelector(String)`. All methods of
 `Protocol` that accept expressions use the factory of the protocol.
 
-`GenericProtocolFactory` delegates parsing to a `ProtocolMessageMatcher` service. The constructors that take no
-matcher look for a service provider with `ServiceLoader`. The two-argument constructor uses the context class loader
-of the calling thread, and the constructor with a `ClassLoader` argument uses that class loader. The
-`protocol-message-matcher` module provides such a service. If no provider is found, the factory uses a placeholder
-that throws a `MessageMatcherException` for every expression. The detected matcher is cached per class loader, so
-creating many factories for the same class loader scans for a provider only once.
+`GenericProtocolFactory` delegates parsing to a `ProtocolMessageMatcher` service. The constructors that take no matcher
+look for a service provider with `ServiceLoader`. The two-argument constructor uses the context class loader of the
+calling thread, and the constructor with a `ClassLoader` argument uses that class loader. The `protocol-message-matcher`
+module provides such a service. If no provider is found, the factory uses a placeholder that throws a
+`MessageMatcherException` for every expression. The detected matcher is cached per class loader and shared by the
+factories created for it. As long as one of these factories is in use, further factories for the same class loader reuse
+the matcher without scanning again.
 
 The constructor with a `ProtocolMessageMatcher` argument and the method `setMessageMatcher(ProtocolMessageMatcher)` set
 the matcher explicitly, for example to use a parser with a

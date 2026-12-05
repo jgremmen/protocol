@@ -36,10 +36,10 @@ The enum `Level.Shared` defines six levels.
 | `ERROR`   | 400                 |
 | `HIGHEST` | `Integer.MAX_VALUE` |
 
-`DEBUG`, `INFO`, `WARN` and `ERROR` follow the usual log levels and are the levels for messages. `LOWEST` and
-`HIGHEST` mark the ends of the severity range. They are meant as boundaries rather than as levels of messages:
-`HIGHEST` is the default level limit of a group, which means that no limit applies, and `LOWEST` is the level of an
-empty group header.
+`DEBUG`, `INFO`, `WARN` and `ERROR` follow the usual log levels and are the levels for messages. `LOWEST` and `HIGHEST`
+mark the ends of the severity range. They are meant as boundaries rather than as levels of messages: `HIGHEST` is the
+default level limit of a group, which means that no limit applies, and `LOWEST` is the level of a group header without
+visible messages.
 
 The gaps between the predefined severities leave room for custom levels. A level with severity 250 is more severe
 than `INFO` and less severe than `WARN`.

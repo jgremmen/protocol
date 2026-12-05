@@ -83,7 +83,7 @@ int all = protocol.getVisibleEntryCount(any());
 // all == 4: one message, the group header and two messages
 
 int warnings = protocol.getVisibleEntryCount(isWarn());
-// warnings == 2: the warning and the header, whose level is WARN
+// warnings == 2: the warning and the header of its group
 
 order.setVisibility(Visibility.SHOW_HEADER_ONLY);
 int headerOnly = protocol.getVisibleEntryCount(any());

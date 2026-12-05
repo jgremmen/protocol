@@ -18,9 +18,11 @@ It is designed for multi-step flows where one operation can produce mixed outcom
 ```gradle
 dependencies {
   implementation("de.sayayi.lib:protocol-core:<version>")
-  implementation("de.sayayi.lib:protocol-html:<version>") // optional
-  implementation("de.sayayi.lib:protocol-message-format:<version>") // optional
-  implementation("de.sayayi.lib:protocol-message-matcher:<version>") // optional
+
+  // optional modules
+  implementation("de.sayayi.lib:protocol-html:<version>")
+  implementation("de.sayayi.lib:protocol-message-format:<version>")
+  implementation("de.sayayi.lib:protocol-message-matcher:<version>")
 }
 ```
 
@@ -55,18 +57,35 @@ dependencies {
 import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 
-Protocol<String> protocol = StringProtocolFactory.createJavaMessageFormatFactory().createProtocol();
+Protocol<String> protocol = StringProtocolFactory
+    .createJavaMessageFormatFactory()
+    .createProtocol();
 
-protocol.info().forTag("api").message("Import started");
+protocol
+    .info()
+    .forTag("api")
+    .message("Import started");
 
-var orderGroup = protocol.createGroup("order-4711")
+var orderGroup = protocol
+    .createGroup("order-4711")
     .setGroupMessage("Order {0}")
-    .with("0", 4711);
+    .with("0", "4711");
+// a string, as MessageFormat would render the number 4711 as "4,711"
 
-orderGroup.warn().forTag("validation").message("Missing value for field {0}").with("0", "deliveryDate");
-orderGroup.error(new IllegalStateException("db timeout")).forTag("ops").message("Persistence failed");
+orderGroup
+    .warn()
+    .forTag("validation")
+    .message("Missing value for field {0}")
+    .with("0", "deliveryDate");
+orderGroup
+    .error(new IllegalStateException("db timeout"))
+    .forTag("ops")
+    .message("Persistence failed");
 
-protocol.info().forTag("api").message("Import finished");
+protocol
+    .info()
+    .forTag("api")
+    .message("Import finished");
 ```
 
 ## Example: filter and render
@@ -76,10 +95,17 @@ import de.sayayi.lib.protocol.formatter.JsonProtocolFormatter;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.hasTag;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.isWarn;
 
-int warningCount = protocol.getVisibleEntryCount(isWarn().and(hasTag("validation")));
+int warningCount = protocol
+    .getVisibleEntryCount(isWarn().and(hasTag("validation")));
+// warningCount == 2: the warning and the header of its group
 
-String json = protocol.format(new JsonProtocolFormatter<>(), hasTag("api").or(hasTag("ops")));
-String tree = protocol.toStringTree(); // ASCII tree with levels/tags
+String json = protocol.format(
+    new JsonProtocolFormatter<>(),
+    hasTag("api").or(hasTag("ops")));
+// the api messages and the ops error with its group as JSON
+
+String tree = protocol.toStringTree();
+// a tree drawn with box-drawing characters, showing levels and tags
 ```
 
 ## Example: expression-based matching
@@ -87,7 +113,10 @@ String tree = protocol.toStringTree(); // ASCII tree with levels/tags
 Requires `protocol-message-matcher`.
 
 ```java
-String filtered = protocol.format(new JsonProtocolFormatter<>(), "warn and any-of(validation,ops)");
+String filtered = protocol.format(
+    new JsonProtocolFormatter<>(),
+    "warn and any-of(validation, ops)");
+// the warning and the error with their group as JSON
 ```
 
 ## Requirements

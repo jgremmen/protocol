@@ -108,8 +108,9 @@ ProtocolGroup<String> other = protocol.createGroup("line-1");
 it is called on a group, the group itself is included in the search.
 
 `forEachGroupByRegex(String, Consumer)` passes every group whose name matches a regular expression to an action. The
-expression must match the whole name. An empty expression is rejected with a `ProtocolException`, and an invalid one
-with a `PatternSyntaxException`.
+expression must match the whole name. Like `getGroupByName(...)`, the method includes the group it is called on. It
+visits the groups depth first and passes a group to the action after its subgroups. An empty expression is rejected
+with a `ProtocolException`, and an invalid one with a `PatternSyntaxException`.
 
 ```java
 import de.sayayi.lib.protocol.Protocol;
@@ -245,7 +246,8 @@ String tree = protocol.toStringTree();
 ### SHOW_HEADER_ALWAYS
 
 The header is shown even if the group has no visible messages. A section title or a status line that must always
-appear uses this visibility. An empty group's header is shown with the level `LOWEST`.
+appear uses this visibility. A header without visible messages, because the group is empty or because the matcher
+excludes all of its messages, is shown with the level `LOWEST`.
 
 ```java
 import de.sayayi.lib.protocol.Protocol;
@@ -268,8 +270,10 @@ String tree = protocol.toStringTree();
 
 ### SHOW_HEADER_ONLY
 
-Only the header is shown, never the messages. The group acts as a summary line: the messages are kept for queries and
-other formatters, but this view shows the header alone. Its level is still derived from the hidden messages.
+Only the header is shown, never the messages. The group acts as a summary line whose level is derived from the
+messages that match the matcher. The header is shown for every matcher, with the level `LOWEST` if no message
+matches. The messages stay in the protocol, but formatters and queries do not see them: `matches(...)` ignores them,
+and `getVisibleEntryCount(...)` counts the header only. Switching the visibility makes them visible again.
 
 ```java
 import de.sayayi.lib.protocol.Protocol;
@@ -334,9 +338,10 @@ String tree = protocol.toStringTree();
 
 ### FLATTEN_ON_SINGLE_ENTRY
 
-The group is shown with its header if it contains more than one visible message, and flattened if it contains exactly
-one. A group without visible messages does not appear. An order with a single finding is then shown as one line,
-while an order with several findings gets its own subtree.
+The group is shown with its header if it contains more than one visible entry, and flattened if it contains exactly
+one. A visible subgroup counts as one entry, and a flattened subgroup contributes its own entries. A group without
+visible entries does not appear. An order with a single finding is then shown as one line, while an order with
+several findings gets its own subtree.
 
 ```java
 import de.sayayi.lib.protocol.Protocol;

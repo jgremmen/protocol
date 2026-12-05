@@ -100,8 +100,7 @@ unformatted text keeps a single faulty message from breaking the output.
 import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.ProtocolFactory.MessageFormatter;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
-import de.sayayi.lib.protocol.message.formatter
-    .JavaMessageFormatFormatter;
+import de.sayayi.lib.protocol.message.formatter.JavaMessageFormatFormatter;
 
 public class SafeFormatting
 {
@@ -151,8 +150,7 @@ instead.
 import de.sayayi.lib.protocol.Protocol;
 import de.sayayi.lib.protocol.exception.ProtocolException;
 import de.sayayi.lib.protocol.factory.GenericProtocolFactory;
-import de.sayayi.lib.protocol.message.formatter
-    .JavaMessageFormatFormatter;
+import de.sayayi.lib.protocol.message.formatter.JavaMessageFormatFormatter;
 import de.sayayi.lib.protocol.message.processor.MapMessageProcessor;
 
 import java.util.Locale;

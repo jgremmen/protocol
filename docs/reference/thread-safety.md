@@ -11,8 +11,10 @@ The following objects are thread safe and are meant to be created once and share
 
 Factories, such as `StringProtocolFactory` and `GenericProtocolFactory`, are thread safe after they have been
 configured, provided that their message processor and message formatter are thread safe. Their only mutable setting is
-the message matcher, set with `setMessageMatcher(...)`. This method is not synchronized, so it must be called before
-the factory is passed to other threads, for example during application startup.
+the message matcher, set with `setMessageMatcher(...)`. This method is not synchronized, so it must be called before the
+factory is passed to other threads, for example during application startup. A message matcher found as a service
+provider is shared by the factories created for the same class loader, so a custom `ProtocolMessageMatcher` provider
+must be thread safe as well.
 
 All message processors and message formatters of the library are thread safe. The cache of
 `JavaMessageFormatFormatter` can be used by many threads at the same time without blocking. The message-format

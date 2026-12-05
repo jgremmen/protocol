@@ -1,7 +1,16 @@
 # Lexical Rules
 
 The rules on this page apply to message matcher expressions and tag selector expressions alike. The examples use
-`factory`, a factory created with `StringProtocolFactory.createPlainTextFactory()`.
+`factory`, created as follows. The comment after each statement shows the `toString()` form of the parsed matcher.
+
+```java
+import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import de.sayayi.lib.protocol.matcher.MessageMatcher;
+
+StringProtocolFactory factory =
+    StringProtocolFactory.createPlainTextFactory();
+// a factory that parses expressions with the protocol-message-matcher module
+```
 
 
 ## Identifiers
