@@ -409,13 +409,6 @@ final class ProtocolGroupImpl<M>
   }
 
 
-  /** {@inheritDoc} */
-  @Override
-  public @NotNull Optional<ProtocolGroup<M>> getGroupByName(@NotNull String name) {
-    return name.equals(this.name) ? Optional.of(this) : super.getGroupByName(name);
-  }
-
-
   /**
    * {@inheritDoc}
    * <p>

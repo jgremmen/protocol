@@ -260,12 +260,12 @@ abstract class AbstractProtocol<M,B extends ProtocolMessageBuilder<M>>
   @Override
   public @NotNull Optional<ProtocolGroup<M>> getGroupByName(@NotNull String name)
   {
-    for(var groupIterator = groupIterator(); groupIterator.hasNext();)
-    {
-      var result = groupIterator.next().getGroupByName(name);
-      if (result.isPresent())
-        return result;
-    }
+    final var group = groupsByName.get(requireNonNull(name, "name must not be null"));
+
+    if (group != null)
+      for(Protocol<M> protocol = group; protocol != null; protocol = protocol.getParent())
+        if (protocol == this)
+          return Optional.of(group);
 
     return Optional.empty();
   }

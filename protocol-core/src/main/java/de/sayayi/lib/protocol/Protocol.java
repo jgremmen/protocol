@@ -587,7 +587,7 @@ public interface Protocol<M> extends ProtocolQueryable
   /**
    * Searches for a group by name.
    * <p>
-   * The search probes every descendant group starting from this protocol until a matching group is found.
+   * The search covers this protocol, if it is a group, and all of its descendant groups.
    *
    * @param name  group name to search for, not {@code null}
    *
