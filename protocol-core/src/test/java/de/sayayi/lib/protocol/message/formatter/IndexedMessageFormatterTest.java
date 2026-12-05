@@ -28,6 +28,7 @@ import java.util.Map;
 import java.util.stream.Stream;
 
 import static java.util.Locale.ROOT;
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.mockito.Mockito.mock;
@@ -88,6 +89,83 @@ class IndexedMessageFormatterTest
   }
 
 
+  static Stream<Arguments> parameterNames()
+  {
+    return Stream.of(
+        arguments("0", 0),
+        arguments("5", 5),
+        arguments("31", 31),
+        arguments("05", 5),
+        arguments("007", 7),
+        arguments("32", null),
+        arguments("100", null),
+        arguments("99999999999", null),
+        arguments("", null),
+        arguments("-1", null),
+        arguments("-0", null),
+        arguments("+5", null),
+        arguments(" 5", null),
+        arguments("5a", null),
+        arguments("a5", null),
+        arguments("\u0665", null),  // ARABIC-INDIC DIGIT FIVE
+        arguments("dummy", null));
+  }
+
+
+  @ParameterizedTest(name = "{0} -> index {1}")
+  @MethodSource("parameterNames")
+  @DisplayName("A parameter name is used as index only if it consists of ASCII digits and does not exceed 31")
+  void parameterNameToIndex(String parameterName, Integer expectedIndex)
+  {
+    final var parameters = collectParameters(Map.of(parameterName, "value"));
+    final var expected = new Object[parameters.length];
+
+    if (expectedIndex != null)
+      expected[expectedIndex] = "value";
+
+    assertArrayEquals(expected, parameters);
+  }
+
+
+  static Stream<Arguments> parameterArrayLengths()
+  {
+    return Stream.of(
+        arguments("0", 4),
+        arguments("3", 4),
+        arguments("4", 8),
+        arguments("7", 8),
+        arguments("8", 16),
+        arguments("15", 16),
+        arguments("16", 32),
+        arguments("31", 32));
+  }
+
+
+  @ParameterizedTest(name = "largest index {0} -> {1} elements")
+  @MethodSource("parameterArrayLengths")
+  @DisplayName("The parameter array has at least 4 elements and grows to the next power of two above the largest index")
+  void parameterArrayLength(String parameterName, int expectedLength) {
+    assertEquals(expectedLength, collectParameters(Map.of(parameterName, "value")).length);
+  }
+
+
+  /**
+   * Returns the parameter array the formatter passes to {@code formatMessage(GenericMessage, Object[])} for the given
+   * named parameters.
+   */
+  @SuppressWarnings("unchecked")
+  private static Object @NotNull [] collectParameters(@NotNull Map<String,Object> parameterValues)
+  {
+    final var formatter = new ParameterCollectingFormatter();
+    final var message = message("");
+
+    when(message.getParameterValues()).thenReturn(parameterValues);
+    formatter.formatMessage(message);
+
+    return formatter.parameters;
+  }
+
+
   @SuppressWarnings("unchecked")
   private static @NotNull GenericMessage<String> message(@NotNull String template)
   {
@@ -95,5 +173,22 @@ class IndexedMessageFormatterTest
     when(message.getMessage()).thenReturn(template);
 
     return message;
+  }
+
+
+
+
+  /** Formatter keeping the parameter array it receives. */
+  private static final class ParameterCollectingFormatter extends AbstractIndexedMessageFormatter<String>
+  {
+    private Object[] parameters;
+
+
+    @Override
+    protected @NotNull String formatMessage(@NotNull GenericMessage<String> message, @NotNull Object[] parameters)
+    {
+      this.parameters = parameters;
+      return "";
+    }
   }
 }

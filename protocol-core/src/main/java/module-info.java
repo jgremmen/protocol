@@ -59,8 +59,10 @@
  *       messages from various sources such as resource bundles, property files, or maps.</li>
  *   <li>{@code de.sayayi.lib.protocol.util} contains utility classes supporting the protocol API.</li>
  * </ul>
- * Package {@code de.sayayi.lib.protocol.matcher.internal} contains the internal matcher implementations. It is
- * exported only to the message matcher parser module and is not part of the public API.
+ * Package {@code de.sayayi.lib.protocol.matcher.internal} contains the internal matcher implementations. It is exported
+ * only to the message matcher parser module and is not part of the public API. Likewise, package
+ * {@code de.sayayi.lib.protocol.formatter.internal} contains internal formatter support and is exported only to the
+ * HTML formatter module.
  *
  * <h2>Services</h2>
  * The module uses the {@link de.sayayi.lib.protocol.ProtocolMessageMatcher ProtocolMessageMatcher} service to parse
@@ -80,6 +82,7 @@ module de.sayayi.lib.protocol
   exports de.sayayi.lib.protocol.exception;
   exports de.sayayi.lib.protocol.factory;
   exports de.sayayi.lib.protocol.formatter;
+  exports de.sayayi.lib.protocol.formatter.internal to de.sayayi.lib.protocol.html;
   exports de.sayayi.lib.protocol.matcher;
   exports de.sayayi.lib.protocol.matcher.internal to de.sayayi.lib.protocol.message.matcher;
   exports de.sayayi.lib.protocol.message;

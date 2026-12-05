@@ -22,6 +22,7 @@ import de.sayayi.lib.protocol.ProtocolFormatter;
 import de.sayayi.lib.protocol.ProtocolIterator.GroupEndEntry;
 import de.sayayi.lib.protocol.ProtocolIterator.GroupStartEntry;
 import de.sayayi.lib.protocol.ProtocolIterator.MessageEntry;
+import de.sayayi.lib.protocol.formatter.internal.LevelNames;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 import org.intellij.lang.annotations.Language;
 
@@ -36,7 +37,6 @@ import java.util.TreeSet;
 
 import static de.sayayi.lib.protocol.ProtocolFactory.DEFAULT_TAG_NAME;
 import static java.time.Instant.ofEpochMilli;
-import static java.util.Locale.ROOT;
 
 
 /**
@@ -64,19 +64,6 @@ import static java.util.Locale.ROOT;
  */
 public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
 {
-  /** Tells whether a class provides its own {@code toString()} implementation instead of inheriting it from Object. */
-  private static final ClassValue<Boolean> HAS_OWN_TO_STRING = new ClassValue<>() {
-    @Override
-    protected Boolean computeValue(@NotNull Class<?> type)
-    {
-      try {
-        return type.getMethod("toString").getDeclaringClass() != Object.class;
-      } catch(NoSuchMethodException ex) {
-        return false;
-      }
-    }
-  };
-
   /** Hexadecimal digits used for {@code \}{@code uXXXX} escape sequences. */
   private static final char[] HEX_DIGITS = "0123456789abcdef".toCharArray();
 
@@ -318,9 +305,9 @@ public class JsonProtocolFormatter<M> implements ProtocolFormatter<M,String>
   @Contract(pure = true)
   protected @NotNull String levelToString(@NotNull Level level)
   {
-    return HAS_OWN_TO_STRING.get(level.getClass())
-        ? level.toString().toLowerCase(ROOT)
-        : Integer.toString(level.severity());
+    final var levelName = LevelNames.name(level);
+
+    return levelName != null ? levelName : Integer.toString(level.severity());
   }
 
 

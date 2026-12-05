@@ -23,6 +23,7 @@ import de.sayayi.lib.protocol.ProtocolFormatter;
 import de.sayayi.lib.protocol.ProtocolIterator.GroupEndEntry;
 import de.sayayi.lib.protocol.ProtocolIterator.GroupStartEntry;
 import de.sayayi.lib.protocol.ProtocolIterator.MessageEntry;
+import de.sayayi.lib.protocol.formatter.internal.LevelNames;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
 
 import org.jetbrains.annotations.Contract;
@@ -45,7 +46,6 @@ import static de.sayayi.lib.protocol.Level.Shared.ERROR;
 import static de.sayayi.lib.protocol.Level.Shared.INFO;
 import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
 import static de.sayayi.lib.protocol.Level.Shared.WARN;
-import static java.util.Locale.ROOT;
 import static java.util.Map.entry;
 import static java.util.Map.ofEntries;
 import static java.util.Objects.requireNonNull;
@@ -75,19 +75,6 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
 {
   /** Valid CSS class name, which can be written into a {@code class} attribute without encoding. */
   private static final Pattern CLASS_NAME_PATTERN = Pattern.compile("[A-Za-z0-9_-]+");
-
-  /** Tells whether a class provides its own {@code toString()} implementation instead of inheriting it from Object. */
-  private static final ClassValue<Boolean> HAS_OWN_TO_STRING = new ClassValue<>() {
-    @Override
-    protected Boolean computeValue(@NotNull Class<?> type)
-    {
-      try {
-        return type.getMethod("toString").getDeclaringClass() != Object.class;
-      } catch(NoSuchMethodException ex) {
-        return false;
-      }
-    }
-  };
 
   /**
    * Encoder used to encode message texts.
@@ -303,14 +290,11 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
   @Contract(pure = true)
   protected String levelToHtmlClass(@NotNull Level level)
   {
-    if (HAS_OWN_TO_STRING.get(level.getClass()))
-    {
-      final var levelName = level.toString().toLowerCase(ROOT);
-      if (CLASS_NAME_PATTERN.matcher(levelName).matches())
-        return "level-" + levelName;
-    }
+    final var levelName = LevelNames.name(level);
 
-    return "level-" + level.severity();
+    return levelName != null && CLASS_NAME_PATTERN.matcher(levelName).matches()
+        ? "level-" + levelName
+        : "level-" + level.severity();
   }
 
 

@@ -59,7 +59,7 @@ abstract class AbstractPropagationBuilder<M,B extends ProtocolMessageBuilder<M>>
   {
     super(protocol);
 
-    this.tagSelector = tagSelector;
+    this.tagSelector = requireNonNull(tagSelector, "tagSelector must not be null");
   }
 
 

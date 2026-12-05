@@ -68,11 +68,15 @@
  *   });
  */
 
-import { init } from './protocol-html.js';
-import { FONT_AWESOME_4 } from './protocol-icons.js';
+import {init} from './protocol-html.js';
+import {FONT_AWESOME_4} from './protocol-icons.js';
 
 export { collapseAll, expandAll } from './protocol-html.js';
 export { FONT_AWESOME_4, FONT_AWESOME_5 } from './protocol-icons.js';
+
+
+/** Valid CSS class name, like the class names accepted by HtmlProtocolFormatter. */
+const CLASS_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 
 
 /**
@@ -183,7 +187,7 @@ function convertList(messages, depth, iconClass)
 {
   return messages.map(message => {
     const entry = {
-      itemClass: 'level-' + message.level,
+      itemClass: levelClass(message),
       iconClass: iconClass(message['level-severity']),
       textClass: message.group ? 'group' : message['group-message'] ? 'group-message message' : 'message',
       text: message.message
@@ -200,6 +204,18 @@ function convertList(messages, depth, iconClass)
 
     return entry;
   });
+}
+
+
+/**
+ * CSS class for the level of a JSON entry, like HtmlProtocolFormatter.levelToHtmlClass: "level-" followed by the level
+ * name, or by the level severity if the name is not a valid CSS class name (e.g. because it contains a space).
+ */
+function levelClass(message)
+{
+  const level = String(message.level);
+
+  return 'level-' + (CLASS_NAME_PATTERN.test(level) ? level : message['level-severity']);
 }
 
 

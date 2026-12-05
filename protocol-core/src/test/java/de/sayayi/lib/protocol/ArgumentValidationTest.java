@@ -16,7 +16,6 @@
 package de.sayayi.lib.protocol;
 
 import de.sayayi.lib.protocol.ProtocolFactory.MessageProcessor;
-import de.sayayi.lib.protocol.ProtocolFactory.MessageProcessor.MessageWithId;
 import de.sayayi.lib.protocol.exception.ProtocolException;
 import de.sayayi.lib.protocol.factory.GenericProtocolFactory;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
@@ -189,6 +188,35 @@ class ArgumentValidationTest
 
     assertEquals(1, protocol.getVisibleEntryCount(MessageMatchers.hasTag("a")));
     assertEquals(0, protocol.getVisibleEntryCount(MessageMatchers.hasTag("b")));
+  }
+
+
+  static Stream<Arguments> nullTagSelectorPropagations()
+  {
+    return Stream.of(
+        arguments("protocol", (Consumer<Protocol<String>>)p -> p.propagate((TagSelector)null)),
+        arguments("group", (Consumer<Protocol<String>>)p -> p.createGroup().propagate((TagSelector)null)),
+        arguments("message parameter builder",
+            (Consumer<Protocol<String>>)p -> p.info().message("msg").propagate((TagSelector)null))
+    );
+  }
+
+
+  @ParameterizedTest(name = "{0}")
+  @MethodSource("nullTagSelectorPropagations")
+  @DisplayName("Tag propagation rejects a null tag selector and leaves the protocol usable")
+  void nullTagSelector(String description, Consumer<Protocol<String>> propagation)
+  {
+    final var protocol = createProtocol();
+
+    assertEquals("tagSelector must not be null",
+        assertThrowsExactly(NullPointerException.class, () -> propagation.accept(protocol)).getMessage());
+
+    // no propagation rule has been registered, so messages can still be added to the protocol and its groups
+    protocol.info().forTag("a").message("root");
+    protocol.createGroup().info().forTag("a").message("group");
+
+    assertEquals(2, protocol.getVisibleEntryCount(MessageMatchers.hasTag("a")));
   }
 
 

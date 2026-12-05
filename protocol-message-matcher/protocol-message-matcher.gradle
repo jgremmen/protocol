@@ -40,9 +40,8 @@ configurations {
 
 dependencies {
   api project(':protocol-core')
+  implementation libs.antlr4.runtime
   implementation libs.antlr4.ext.runtime
-
-  compileOnly libs.antlr4.runtime
 
   antlr4 libs.antlr4
 }
