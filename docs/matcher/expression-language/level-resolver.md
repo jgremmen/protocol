@@ -14,15 +14,12 @@ The lowercase keywords `debug`, `info`, `warn` and `error` bypass the resolver a
 `Level.Shared`. Only identifiers and quoted strings reach it, so `level(Warn)` and `level('warn')` are passed to the
 resolver, while `level(warn)` is not.
 
-The parser is not a `ProtocolMessageMatcher` itself. To install it on a factory, `setMessageMatcher(...)` takes a small
-adapter that delegates both methods to the parser.
+The parser implements `ProtocolMessageMatcher`, so it can be installed on a factory directly with
+`setMessageMatcher(...)`.
 
 ```java title="ParserSetup.java"
 import de.sayayi.lib.protocol.Level;
-import de.sayayi.lib.protocol.ProtocolMessageMatcher;
-import de.sayayi.lib.protocol.TagSelector;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
-import de.sayayi.lib.protocol.matcher.MessageMatcher;
 import de.sayayi.lib.protocol.matcher.parser.MessageMatcherParser;
 
 public class ParserSetup
@@ -51,17 +48,7 @@ public class ParserSetup
 
     StringProtocolFactory factory =
         StringProtocolFactory.createPlainTextFactory();
-    factory.setMessageMatcher(new ProtocolMessageMatcher() {
-      @Override
-      public MessageMatcher parseMessageMatcher(String expression) {
-        return parser.parseMessageMatcher(expression);
-      }
-
-      @Override
-      public TagSelector parseTagSelector(String expression) {
-        return parser.parseTagSelector(expression);
-      }
-    });
+    factory.setMessageMatcher(parser);
 
     System.out.println(factory.parseMessageMatcher("level(notice)"));
     // prints: level(NOTICE)

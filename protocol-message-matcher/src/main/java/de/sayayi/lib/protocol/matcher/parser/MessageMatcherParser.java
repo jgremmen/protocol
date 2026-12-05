@@ -89,7 +89,10 @@ import static java.util.stream.Collectors.toList;
  * <p>
  * The parser converts the textual expression language (e.g. {@code "warn and any-of(ui, support)"}) into
  * {@link MessageMatcher} and {@link TagSelector} instances. It is registered as {@link ProtocolMessageMatcher} service,
- * so protocol factories detect it automatically if this module is present on the class path or module path.
+ * so protocol factories detect it automatically if this module is present on the class path or module path. A parser
+ * with a custom class loader or level resolver can be installed on a factory directly, using
+ * {@link de.sayayi.lib.protocol.factory.GenericProtocolFactory#setMessageMatcher(ProtocolMessageMatcher)
+ * setMessageMatcher(parser)}.
  * <p>
  * Instances are immutable and thread safe; each parse operation uses its own lexer and parser.
  * <p>
@@ -100,7 +103,7 @@ import static java.util.stream.Collectors.toList;
  * @author Jeroen Gremmen
  * @since 1.2.0  (refactored in 1.6.0, 1.7.0)
  */
-public final class MessageMatcherParser
+public final class MessageMatcherParser implements ProtocolMessageMatcher
 {
   /**
    * Shared parser instance without a custom level resolver, resolving throwable classes using the class loader of this
@@ -137,6 +140,7 @@ public final class MessageMatcherParser
    *
    * @throws MessageMatcherParserException  if the expression contains a syntax error
    */
+  @Override
   @Contract(pure = true)
   public @NotNull MessageMatcher parseMessageMatcher(@NotNull String messageMatcherText) {
     return parser.parseMessageMatcher(messageMatcherText);
@@ -152,6 +156,7 @@ public final class MessageMatcherParser
    *
    * @throws MessageMatcherParserException  if the expression contains a syntax error
    */
+  @Override
   @Contract(pure = true)
   public @NotNull TagSelector parseTagSelector(@NotNull String tagSelectorText) {
     return parser.parseTagSelector(tagSelectorText);

@@ -44,6 +44,8 @@ dependencies {
   implementation libs.antlr4.ext.runtime
 
   antlr4 libs.antlr4
+
+  testImplementation testFixtures(project(':protocol-core'))
 }
 
 

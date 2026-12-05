@@ -26,11 +26,21 @@ import de.sayayi.lib.protocol.Level;
  */
 public enum CustomLevel implements Level
 {
-  VERBOSE;
+  VERBOSE(50),
+  NOTICE(250);
+
+
+  /** Level severity. */
+  private final int severity;
+
+
+  CustomLevel(int severity) {
+    this.severity = severity;
+  }
 
 
   @Override
   public int severity() {
-    return 50;
+    return severity;
   }
 }
