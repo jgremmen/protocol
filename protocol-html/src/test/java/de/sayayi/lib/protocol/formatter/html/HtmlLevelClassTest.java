@@ -17,6 +17,8 @@ package de.sayayi.lib.protocol.formatter.html;
 
 import de.sayayi.lib.protocol.Level;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import de.sayayi.lib.protocol.testfixtures.CustomLevel;
+import de.sayayi.lib.protocol.testfixtures.NamedLevel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -116,30 +118,6 @@ class HtmlLevelClassTest
     final var output = protocol.format(new HtmlProtocolFormatter<>(new GuavaHtmlEncoder()), any());
 
     assertTrue(output.contains("class=\"level-info\""), output);
-  }
-
-
-
-
-  enum CustomLevel implements Level
-  {
-    VERBOSE;
-
-    @Override
-    public int severity() {
-      return 50;
-    }
-  }
-
-
-
-
-  record NamedLevel(@NotNull String name, int severity) implements Level
-  {
-    @Override
-    public @NotNull String toString() {
-      return name;
-    }
   }
 
 

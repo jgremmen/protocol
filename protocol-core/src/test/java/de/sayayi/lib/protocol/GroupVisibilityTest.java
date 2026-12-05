@@ -21,6 +21,10 @@ import de.sayayi.lib.protocol.ProtocolIterator.GroupStartEntry;
 import de.sayayi.lib.protocol.ProtocolIterator.MessageEntry;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
 import de.sayayi.lib.protocol.matcher.MessageMatcher;
+import de.sayayi.lib.protocol.testfixtures.Group;
+import de.sayayi.lib.protocol.testfixtures.Message;
+import de.sayayi.lib.protocol.testfixtures.Node;
+import de.sayayi.lib.protocol.testfixtures.ProtocolStructure;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -51,6 +55,7 @@ import static de.sayayi.lib.protocol.matcher.MessageMatchers.any;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.between;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.isWarn;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.not;
+import static de.sayayi.lib.protocol.testfixtures.ProtocolStructure.*;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -61,10 +66,10 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * Each test case consists of a protocol structure and the expected rendering:
  * <ul>
  *   <li>
- *     The structure is built with {@link #protocol(Node...)}, {@link #group(Visibility, String, Node...)} (group with
- *     header message), {@link #headerless(Visibility, Node...)} (group without header message),
- *     {@link #limited(Level, Group)} (group with level limit) and {@link #debug(String)}, {@link #info(String)},
- *     {@link #warn(String)}, {@link #error(String)} (messages).
+ *     The structure is built with {@link ProtocolStructure#protocol(Node...)}, {@link ProtocolStructure#group(Visibility, String, Node...)} (group with
+ *     header message), {@link ProtocolStructure#headerless(Visibility, Node...)} (group without header message),
+ *     {@link ProtocolStructure#limited(Level, Group)} (group with level limit) and {@link ProtocolStructure#debug(String)}, {@link ProtocolStructure#info(String)},
+ *     {@link ProtocolStructure#warn(String)}, {@link ProtocolStructure#error(String)} (messages).
  *   </li>
  *   <li>
  *     The rendering contains one line per visible entry. Group headers are shown as {@code [header]}, the entries of a
@@ -1236,62 +1241,9 @@ class GroupVisibilityTest
 
 
   //
-  // protocol structure
-  //
-
-
-  static @NotNull List<Node> protocol(@NotNull Node... entries) {
-    return List.of(entries);
-  }
-
-
-  @Contract(value = "_, _, _ -> new", pure = true)
-  static @NotNull Group group(@NotNull Visibility visibility, @NotNull String header, @NotNull Node... entries) {
-    return new Group(visibility, header, HIGHEST, List.of(entries));
-  }
-
-
-  @Contract(value = "_, _ -> new", pure = true)
-  static @NotNull Group headerless(@NotNull Visibility visibility, @NotNull Node... entries) {
-    return new Group(visibility, null, HIGHEST, List.of(entries));
-  }
-
-
-  @Contract(value = "_, _ -> new", pure = true)
-  static @NotNull Group limited(@NotNull Level levelLimit, @NotNull Group group) {
-    return new Group(group.visibility(), group.header(), levelLimit, group.entries());
-  }
-
-
-  @Contract(value = "_ -> new", pure = true)
-  static @NotNull Message debug(@NotNull String text) {
-    return new Message(DEBUG, text);
-  }
-
-
-  @Contract(value = "_ -> new", pure = true)
-  static @NotNull Message info(@NotNull String text) {
-    return new Message(INFO, text);
-  }
-
-
-  @Contract(value = "_ -> new", pure = true)
-  static @NotNull Message warn(@NotNull String text) {
-    return new Message(WARN, text);
-  }
-
-
-  @Contract(value = "_ -> new", pure = true)
-  static @NotNull Message error(@NotNull String text) {
-    return new Message(ERROR, text);
-  }
-
-
-
-
-  //
   // assertions
   //
+
 
   /**
    * Builds the protocol from {@code structure}, formats it using {@code matcher} and compares the result with
@@ -1364,7 +1316,8 @@ class GroupVisibilityTest
 
 
 
-  private record CreatedGroup(@NotNull ProtocolGroup<String> group, String header, boolean rendersAsStandalone) {}
+  private record CreatedGroup(@NotNull ProtocolGroup<String> group, String header, boolean rendersAsStandalone) {
+  }
 
 
 
@@ -1430,37 +1383,6 @@ class GroupVisibilityTest
 
     private void line(int depth, @NotNull String content) {
       text.repeat("  ", depth).append(content).append('\n');
-    }
-  }
-
-
-
-
-  sealed interface Node permits Message, Group {
-  }
-
-
-
-
-  record Message(@NotNull Level level, @NotNull String text) implements Node
-  {
-    @Override
-    public @NotNull String toString() {
-      return text;
-    }
-  }
-
-
-
-
-  record Group(@NotNull Visibility visibility, String header, @NotNull Level levelLimit, @NotNull List<Node> entries)
-      implements Node
-  {
-    @Override
-    public @NotNull String toString()
-    {
-      return (header == null ? "headerless" : header) + '(' + visibility +
-          (Level.equals(levelLimit, HIGHEST) ? "" : ",limit=" + levelLimit) + ')' + entries;
     }
   }
 }

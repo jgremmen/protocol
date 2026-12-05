@@ -17,6 +17,8 @@ package de.sayayi.lib.protocol.formatter;
 
 import de.sayayi.lib.protocol.Level;
 import de.sayayi.lib.protocol.factory.StringProtocolFactory;
+import de.sayayi.lib.protocol.testfixtures.CustomLevel;
+import de.sayayi.lib.protocol.testfixtures.NamedLevel;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -113,34 +115,9 @@ class JsonLevelToStringTest
 
 
 
-  enum CustomLevel implements Level
-  {
-    VERBOSE;
-
-    @Override
-    public int severity() {
-      return 50;
-    }
-  }
-
-
-
-
-  record NamedLevel(@NotNull String name, int severity) implements Level
-  {
-    @Override
-    public @NotNull String toString() {
-      return name;
-    }
-  }
-
-
-
-
   /** Exposes the protected level conversion of the formatter. */
   private static final class LevelNameFormatter extends JsonProtocolFormatter<String>
   {
-
     @Override
     public @NotNull String levelToString(@NotNull Level level) {
       return super.levelToString(level);

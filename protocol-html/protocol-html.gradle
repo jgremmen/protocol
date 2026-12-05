@@ -47,6 +47,7 @@ dependencies {
   optionalApi(libs.spring.web) { transitive = false }
   optionalApi libs.unbescape
 
+  testImplementation testFixtures(project(':protocol-core'))
   testImplementation libs.guava
   modulePathTestImplementation libs.guava
 }

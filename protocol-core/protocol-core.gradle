@@ -21,6 +21,7 @@
 plugins {
   id 'protocol.java-library'
   id 'protocol.publish'
+  id 'java-test-fixtures'
 }
 
 
@@ -28,7 +29,16 @@ description = 'Protocol Library Core'
 
 
 dependencies {
+  testFixturesCompileOnly libs.jetbrains.annotations
+
   testImplementation libs.gson
+}
+
+
+// The test fixtures in src/testFixtures/java are shared with the tests of other modules only; they are not published.
+components.java {
+  withVariantsFromConfiguration(configurations.testFixturesApiElements) { skip() }
+  withVariantsFromConfiguration(configurations.testFixturesRuntimeElements) { skip() }
 }
 
 
