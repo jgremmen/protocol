@@ -16,7 +16,6 @@
 package de.sayayi.lib.protocol.internal;
 
 import de.sayayi.lib.protocol.message.GenericMessageWithId;
-import de.sayayi.lib.protocol.util.ParameterMap;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 

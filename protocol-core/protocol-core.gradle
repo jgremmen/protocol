@@ -52,8 +52,7 @@ tasks.named('javadoc', Javadoc) {
     group('Protocol Core API', [
             'de.sayayi.lib.protocol',
             'de.sayayi.lib.protocol.exception',
-            'de.sayayi.lib.protocol.message',
-            'de.sayayi.lib.protocol.util'])
+            'de.sayayi.lib.protocol.message'])
     group('Protocol Factory', ['de.sayayi.lib.protocol.factory'])
     group('Protocol Message Matchers', [
             'de.sayayi.lib.protocol.matcher'])

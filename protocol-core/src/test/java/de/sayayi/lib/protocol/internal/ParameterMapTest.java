@@ -13,7 +13,7 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package de.sayayi.lib.protocol.util;
+package de.sayayi.lib.protocol.internal;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -39,7 +39,7 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
 
 
 /**
- * Tests {@link de.sayayi.lib.protocol.util.ParameterMap ParameterMap}: lookup in a map and its parents, adding and
+ * Tests {@link ParameterMap}: lookup in a map and its parents, adding and
  * replacing parameters, merged iteration in key order, the unmodifiable map view and fail-fast iteration.
  *
  * @author Jeroen Gremmen
@@ -178,14 +178,6 @@ class ParameterMapTest
     assertEquals(um, expectedMap);
     assertArrayEquals(new Object[] { "a", "b", "d", "f", "g", "h" }, um.keySet().toArray());
     assertArrayEquals(new String[] { "a", "b", "d", "f", "g", "h" }, um.keySet().toArray(new String[0]));
-  }
-
-
-  @Test
-  @SuppressWarnings("deprecation")
-  @DisplayName("The deprecated unmodifyableMap() returns the same view as unmodifiableMap()")
-  void deprecatedUnmodifyableMap() {
-    assertEquals(child.unmodifiableMap(), child.unmodifyableMap());
   }
 
 

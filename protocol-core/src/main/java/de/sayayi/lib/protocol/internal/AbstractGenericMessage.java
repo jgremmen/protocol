@@ -17,7 +17,6 @@ package de.sayayi.lib.protocol.internal;
 
 import de.sayayi.lib.protocol.Protocol.GenericMessage;
 import de.sayayi.lib.protocol.ProtocolFactory.MessageProcessor.MessageWithId;
-import de.sayayi.lib.protocol.util.ParameterMap;
 
 import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.NotNull;

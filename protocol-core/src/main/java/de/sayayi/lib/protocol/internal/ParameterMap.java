@@ -13,8 +13,9 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
-package de.sayayi.lib.protocol.util;
+package de.sayayi.lib.protocol.internal;
 
+import org.jetbrains.annotations.ApiStatus.Internal;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -48,7 +49,8 @@ import static java.util.Spliterator.SORTED;
  * @author Jeroen Gremmen
  * @since 1.0.0  (refactored in 1.6.0)
  */
-public final class ParameterMap implements Iterable<Entry<String,Object>>
+@Internal
+final class ParameterMap implements Iterable<Entry<String,Object>>
 {
   /** Parent map whose parameters are inherited, or {@code null} if this map has no parent. */
   private final ParameterMap parent;
@@ -313,21 +315,6 @@ public final class ParameterMap implements Iterable<Entry<String,Object>>
   @UnmodifiableView
   public @NotNull Map<String,Object> unmodifiableMap() {
     return Collections.unmodifiableMap(new MapView(this));
-  }
-
-
-  /**
-   * Returns an unmodifiable {@link Map} view of the merged parameters.
-   *
-   * @return  unmodifiable map view, never {@code null}
-   *
-   * @deprecated  misspelled, use {@link #unmodifiableMap()} instead
-   */
-  @Deprecated(since = "1.7.0")
-  @Contract(value = "-> new", pure = true)
-  @UnmodifiableView
-  public @NotNull Map<String,Object> unmodifyableMap() {
-    return unmodifiableMap();
   }
 
 

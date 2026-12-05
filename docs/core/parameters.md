@@ -247,38 +247,3 @@ attached to the message or inherited from the protocol. The
 [Property Matchers](../matcher/programmatic-matchers/property-matchers.md#parameter-matchers) page describes these
 matchers.
 
-
-## ParameterMap
-
-`de.sayayi.lib.protocol.util.ParameterMap` is the map type that stores parameters inside the library. It is part of the
-public API because custom code can use it for the same purpose: a sorted, mutable map of named values with an optional
-parent map whose entries are visible through the child. Formatters and message formatters do not need it; they
-receive the merged parameters of a message as an unmodifiable `Map<String,Object>` from
-`GenericMessage.getParameterValues()`.
-
-```java
-import de.sayayi.lib.protocol.util.ParameterMap;
-
-ParameterMap protocolParams = new ParameterMap();
-protocolParams.put("file", "orders.csv");
-protocolParams.put("user", "jdoe");
-
-ParameterMap messageParams = new ParameterMap(protocolParams);
-messageParams.put("user", "admin");
-
-Object user = messageParams.get("user");
-// user == "admin": the child's own value
-
-String merged = messageParams.toString();
-// merged == "[file=orders.csv,user=admin]"
-```
-
-/// warning | Deprecated
-`ParameterMap.unmodifyableMap()` is deprecated because of its misspelled name. It behaves like its
-replacement `unmodifiableMap()`, which returns an unmodifiable live view of the merged parameters.
-///
-
-Iteration returns the entries of the map and its parents merged and sorted by name. A child entry hides a parent entry
-with the same name. `put(...)` rejects an empty name with an `IllegalArgumentException`. Like a protocol, a
-`ParameterMap` is not thread safe, and its iterators fail with a `ConcurrentModificationException` if the map or one
-of its parents is changed during iteration.

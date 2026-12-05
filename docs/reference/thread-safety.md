@@ -36,7 +36,7 @@ groups, querying, iterating and formatting all read or change the state of a pro
 from several threads at the same time is not supported either.
 
 The builders returned by `info()`, `message(...)` and the other builder methods belong to the protocol they were
-obtained from and share its restrictions. `ParameterMap` is not thread safe.
+obtained from and share its restrictions.
 
 Protocol formatters collect their output in fields. A formatter instance must not be used by several threads at the
 same time. Creating a formatter is cheap, so the simplest approach is a new instance for each formatting run.
