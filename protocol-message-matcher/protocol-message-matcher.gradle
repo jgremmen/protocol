@@ -90,13 +90,6 @@ publishing {
 }
 
 
-ext.releaseTask.configure {
-  if (snapshot) {
-    dependsOn ':protocol-message-matcher:publishOSSRHPublicationToMavenCentralSnapshotRepository'
-  }
-}
-
-
 clean {
   delete layout.projectDirectory.dir('src/main/antlr/gen')
   delete layout.projectDirectory.dir('src/main/gen')

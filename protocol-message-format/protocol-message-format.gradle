@@ -60,10 +60,3 @@ publishing {
     }
   }
 }
-
-
-ext.releaseTask.configure {
-  if (snapshot) {
-    dependsOn ':protocol-message-format:publishOSSRHPublicationToMavenCentralSnapshotRepository'
-  }
-}
