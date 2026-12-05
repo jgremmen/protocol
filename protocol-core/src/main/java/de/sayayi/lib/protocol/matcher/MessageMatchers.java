@@ -550,15 +550,14 @@ public final class MessageMatchers
 
 
   /**
-   * Creates a matcher which checks for messages that are contained in a protocol group with name equal to
-   * {@code groupName}.
+   * Creates a matcher for messages added directly to a protocol group with name equal to {@code groupName}. Messages of
+   * nested groups are not matched, unless the nested group has the same name.
    * <p>
    * If {@code groupName} is empty, any protocol group will match, regardless of its name.
    *
    * @param groupName  name of the protocol group to match, not {@code null}
    *
-   * @return  matcher instance which checks for messages that are contained in a named protocol group, never
-   *          {@code null}
+   * @return  matcher instance which checks for messages added directly to a named protocol group, never {@code null}
    *
    * @see #inGroup()
    *
@@ -575,13 +574,12 @@ public final class MessageMatchers
 
 
   /**
-   * Creates a matcher which checks for messages that are contained in a protocol group with a name that matches
-   * {@code groupNameRegex}.
+   * Creates a matcher for messages added directly to a protocol group with a name that matches {@code groupNameRegex}.
+   * Messages of nested groups are not matched, unless the name of the nested group matches as well.
    *
    * @param groupNameRegex  regular expression for protocol group name to match, not {@code null}
    *
-   * @return  matcher instance which checks for messages that are contained in a named protocol group, never
-   *          {@code null}
+   * @return  matcher instance which checks for messages added directly to a named protocol group, never {@code null}
    *
    * @throws PatternSyntaxException  if {@code groupNameRegex} is not a valid regular expression
    *
@@ -624,12 +622,12 @@ public final class MessageMatchers
 
 
   /**
-   * Creates a matcher which checks for messages which are contained in a specific protocol instance.
+   * Creates a matcher for messages added directly to the given protocol or protocol group. Messages of nested groups
+   * are not matched.
    *
-   * @param protocol  protocol instance to match, not {@code null}
+   * @param protocol  protocol or protocol group to match, not {@code null}
    *
-   * @return  matcher instance which checks for messages that are contained in a specific protocol instance, never
-   *          {@code null}
+   * @return  matcher instance which checks for messages added directly to {@code protocol}, never {@code null}
    *
    * @since 1.1.0
    */
