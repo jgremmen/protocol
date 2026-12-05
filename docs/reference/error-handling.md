@@ -76,6 +76,7 @@ name.
 | `format(...)`, `toStringTree()`  | exception of the message formatter | text and parameters do not fit     |
 | `HtmlEncoder.getInstance()` [^1] | `IllegalStateException`            | no usable HTML encoder             |
 | HTML formatting                  | `IllegalArgumentException`         | invalid CSS class name from a hook |
+| `WithFontAwesome` constructors   | `IllegalArgumentException`         | invalid CSS icon class name        |
 | any operation on a protocol      | `ConcurrentModificationException`  | unsupported concurrent use [^2]    |
 
 [^1]: Also the no-argument constructors of `HtmlProtocolFormatter` and `HtmlProtocolFormatter.WithFontAwesome`.

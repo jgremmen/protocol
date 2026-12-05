@@ -136,15 +136,13 @@ class HtmlClassNameTest
 
 
   @Test
-  @DisplayName("WithFontAwesome rejects icon class names which are not valid class names when formatting")
+  @DisplayName("WithFontAwesome rejects icon class names which are not valid class names on construction")
   void invalidIconClassName()
   {
-    final var protocol = StringProtocolFactory.createPlainTextFactory().createProtocol();
-    protocol.info().message("message");
-
-    final var formatter = new HtmlProtocolFormatter.WithFontAwesome<String>(new GuavaHtmlEncoder(),
-        Map.of(INFO, Set.of("fa", "fa-info\" onclick=\"alert(1)", "fa-wrench")));
-    final var ex = assertThrowsExactly(IllegalArgumentException.class, () -> protocol.format(formatter, any()));
+    final Map<Level,Set<String>> levelIconMap = Map.of(INFO, Set.of("fa", "fa-info\" onclick=\"alert(1)", "fa-wrench"));
+    final var encoder = new GuavaHtmlEncoder();
+    final var ex = assertThrowsExactly(IllegalArgumentException.class,
+        () -> new HtmlProtocolFormatter.WithFontAwesome<String>(encoder, levelIconMap));
 
     assertEquals("invalid css class name 'fa-info\" onclick=\"alert(1)'", ex.getMessage());
   }

@@ -46,6 +46,7 @@ import static de.sayayi.lib.protocol.Level.Shared.ERROR;
 import static de.sayayi.lib.protocol.Level.Shared.INFO;
 import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
 import static de.sayayi.lib.protocol.Level.Shared.WARN;
+import static java.util.Collections.unmodifiableSequencedSet;
 import static java.util.Map.entry;
 import static java.util.Map.ofEntries;
 import static java.util.Objects.requireNonNull;
@@ -546,7 +547,9 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
      *
      * @param levelIconMap  mapping from severity level to Font Awesome CSS class names, not {@code null}
      *
-     * @throws IllegalStateException  if no default HTML encoder is available
+     * @throws IllegalStateException     if no default HTML encoder is available
+     * @throws IllegalArgumentException  if an icon class name contains characters other than ASCII letters, digits,
+     *                                   {@code _} and {@code -}
      *
      * @see HtmlEncoder#getInstance()
      */
@@ -561,6 +564,9 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
      * @param encoder       HTML encoder to use for escaping text, not {@code null}
      * @param levelIconMap  mapping from severity level to Font Awesome CSS class names, not {@code null}
      *
+     * @throws IllegalArgumentException  if an icon class name contains characters other than ASCII letters, digits,
+     *                                   {@code _} and {@code -}
+     *
      * @since 1.7.0
      */
     public WithFontAwesome(@NotNull HtmlEncoder encoder, @NotNull Map<Level,? extends Collection<String>> levelIconMap)
@@ -573,8 +579,28 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
           .collect(
               () -> new TreeMap<>(SORT_DESCENDING),
               (map, entry) ->
-                  map.put(entry.getKey(), new LinkedHashSet<>(entry.getValue())),
+                  map.put(entry.getKey(), toIconClassNames(entry.getValue())),
               TreeMap::putAll);
+    }
+
+
+    /**
+     * Validates the given icon class names and returns them as an unmodifiable set, keeping their order.
+     *
+     * @param iconClassNames  Font Awesome CSS class names, not {@code null}
+     *
+     * @return  unmodifiable set of icon class names, never {@code null}
+     *
+     * @throws IllegalArgumentException  if an icon class name is not a valid CSS class name
+     */
+    @Contract(pure = true)
+    private static @NotNull Set<String> toIconClassNames(@NotNull Collection<String> iconClassNames)
+    {
+      for(var iconClassName: iconClassNames)
+        if (iconClassName != null && !iconClassName.isEmpty() && !CLASS_NAME_PATTERN.matcher(iconClassName).matches())
+          throw new IllegalArgumentException("invalid css class name '" + iconClassName + "'");
+
+      return unmodifiableSequencedSet(new LinkedHashSet<>(iconClassNames));
     }
 
 
@@ -629,7 +655,7 @@ public class HtmlProtocolFormatter<M> implements ProtocolFormatter<M,String>
      *
      * @param message  message to get the icon classes for, not {@code null}
      *
-     * @return  Font Awesome CSS class names, or an empty set if no mapping matches
+     * @return  unmodifiable set of Font Awesome CSS class names, or an empty set if no mapping matches
      */
     @Contract(pure = true)
     protected @NotNull Set<String> getIconClassName(@NotNull GenericMessageWithLevel<M> message)
