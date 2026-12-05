@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import static de.sayayi.lib.protocol.Level.Shared.LOWEST;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.is;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 
 
 /**
@@ -48,5 +49,34 @@ class ProtocolFactoryTest
     iterator.next();  // protocol start
 
     assertEquals("msg(ok)", ((MessageEntry<String>)iterator.next()).getMessage());
+  }
+
+
+  @Test
+  @DisplayName("The detected message matcher is shared by factories using the same class loader")
+  void detectedMessageMatcherIsCached()
+  {
+    final var classLoader = ProtocolFactoryTest.class.getClassLoader();
+
+    //noinspection EqualsWithItself
+    assertSame(
+        DetectingProtocolFactory.detect(classLoader),
+        DetectingProtocolFactory.detect(classLoader));
+  }
+
+
+
+
+  /** Exposes the protected message matcher detection of {@link GenericProtocolFactory}. */
+  private static final class DetectingProtocolFactory extends GenericProtocolFactory<String>
+  {
+    private DetectingProtocolFactory() {
+      super(GenericMessageWithId::new, ToStringMessageFormatter.IDENTITY);
+    }
+
+
+    static ProtocolMessageMatcher detect(ClassLoader classLoader) {
+      return detectMessageMatcher(classLoader);
+    }
   }
 }

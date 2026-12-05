@@ -26,7 +26,10 @@ import de.sayayi.lib.protocol.matcher.MessageMatcher;
 import org.jetbrains.annotations.Contract;
 import org.jetbrains.annotations.NotNull;
 
+import java.lang.ref.WeakReference;
+import java.util.Map;
 import java.util.ServiceLoader;
+import java.util.WeakHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static java.lang.Thread.currentThread;
@@ -51,6 +54,13 @@ public class GenericProtocolFactory<M> implements ProtocolFactory<M>
 {
   /** Source of the unique ids assigned to factory instances. */
   private static final AtomicInteger FACTORY_ID = new AtomicInteger(0);
+
+  /**
+   * Message matchers detected via {@link ServiceLoader}, keyed by the class loader used for service discovery. Both the
+   * class loader and the matcher are referenced weakly, so the cache never keeps a class loader alive.
+   */
+  private static final Map<ClassLoader,WeakReference<ProtocolMessageMatcher>> DETECTED_MESSAGE_MATCHERS =
+      new WeakHashMap<>();
 
   /** Unique id of this factory, used in {@link #toString()}. */
   private final int id;
@@ -171,6 +181,9 @@ public class GenericProtocolFactory<M> implements ProtocolFactory<M>
   /**
    * Detects a {@link ProtocolMessageMatcher} implementation via {@link ServiceLoader}. If none is found, a fallback
    * that throws on any parse request is returned.
+   * <p>
+   * The detected matcher is cached per class loader and shared by all factories created for that class loader, so the
+   * class path or module path is scanned only once.
    *
    * @param classLoader  class loader to use for service discovery, or {@code null}
    *
@@ -179,10 +192,22 @@ public class GenericProtocolFactory<M> implements ProtocolFactory<M>
   @Contract(pure = true)
   protected static @NotNull ProtocolMessageMatcher detectMessageMatcher(ClassLoader classLoader)
   {
-    return ServiceLoader
-        .load(ProtocolMessageMatcher.class, classLoader)
-        .findFirst()
-        .orElseGet(NotSupportedMessageMatcher::new);
+    synchronized(DETECTED_MESSAGE_MATCHERS) {
+      var messageMatcherRef = DETECTED_MESSAGE_MATCHERS.get(classLoader);
+      var messageMatcher = messageMatcherRef == null ? null : messageMatcherRef.get();
+
+      if (messageMatcher == null)
+      {
+        messageMatcher = ServiceLoader
+            .load(ProtocolMessageMatcher.class, classLoader)
+            .findFirst()
+            .orElseGet(NotSupportedMessageMatcher::new);
+
+        DETECTED_MESSAGE_MATCHERS.put(classLoader, new WeakReference<>(messageMatcher));
+      }
+
+      return messageMatcher;
+    }
   }
 
 

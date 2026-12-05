@@ -139,7 +139,8 @@ A factory also parses [matcher expressions](../matcher/expression-language/index
 matcher look for a service provider with `ServiceLoader`. The two-argument constructor uses the context class loader
 of the calling thread, and the constructor with a `ClassLoader` argument uses that class loader. The
 `protocol-message-matcher` module provides such a service. If no provider is found, the factory uses a placeholder
-that throws a `MessageMatcherException` for every expression.
+that throws a `MessageMatcherException` for every expression. The detected matcher is cached per class loader, so
+creating many factories for the same class loader scans for a provider only once.
 
 The constructor with a `ProtocolMessageMatcher` argument and the method `setMessageMatcher(ProtocolMessageMatcher)` set
 the matcher explicitly, for example to use a parser with a
