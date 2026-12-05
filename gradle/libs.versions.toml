@@ -1,6 +1,6 @@
 [versions]
 # protocol version
-protocol = '1.7.0-SNAPSHOT'
+protocol = '1.7.0'
 
 antlr4 = '4.13.2'
 antlr4-ext = '0.7.0'
