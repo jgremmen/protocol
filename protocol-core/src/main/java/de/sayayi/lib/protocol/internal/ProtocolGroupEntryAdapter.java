@@ -138,6 +138,13 @@ final class ProtocolGroupEntryAdapter<M> implements InternalProtocolEntry.Group<
 
   /** {@inheritDoc} */
   @Override
+  public @NotNull Level getLevelLimit() {
+    return group.getLevelLimit();
+  }
+
+
+  /** {@inheritDoc} */
+  @Override
   public @NotNull List<ProtocolEntry<M>> getEntries0(@NotNull Level levelLimit, @NotNull MessageMatcher matcher) {
     return group.getEntries0(levelLimit, matcher);
   }

@@ -36,7 +36,9 @@ import java.util.Deque;
 import java.util.List;
 import java.util.stream.Stream;
 
+import static de.sayayi.lib.protocol.Level.Shared.DEBUG;
 import static de.sayayi.lib.protocol.Level.Shared.ERROR;
+import static de.sayayi.lib.protocol.Level.Shared.HIGHEST;
 import static de.sayayi.lib.protocol.Level.Shared.INFO;
 import static de.sayayi.lib.protocol.Level.Shared.WARN;
 import static de.sayayi.lib.protocol.ProtocolGroup.Visibility.FLATTEN;
@@ -46,7 +48,9 @@ import static de.sayayi.lib.protocol.ProtocolGroup.Visibility.SHOW_HEADER_ALWAYS
 import static de.sayayi.lib.protocol.ProtocolGroup.Visibility.SHOW_HEADER_IF_NOT_EMPTY;
 import static de.sayayi.lib.protocol.ProtocolGroup.Visibility.SHOW_HEADER_ONLY;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.any;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.between;
 import static de.sayayi.lib.protocol.matcher.MessageMatchers.isWarn;
+import static de.sayayi.lib.protocol.matcher.MessageMatchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.params.provider.Arguments.arguments;
 
@@ -58,8 +62,9 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * <ul>
  *   <li>
  *     The structure is built with {@link #protocol(Node...)}, {@link #group(Visibility, String, Node...)} (group with
- *     header message), {@link #headerless(Visibility, Node...)} (group without header message) and
- *     {@link #info(String)}, {@link #warn(String)}, {@link #error(String)} (messages).
+ *     header message), {@link #headerless(Visibility, Node...)} (group without header message),
+ *     {@link #limited(Level, Group)} (group with level limit) and {@link #debug(String)}, {@link #info(String)},
+ *     {@link #warn(String)}, {@link #error(String)} (messages).
  *   </li>
  *   <li>
  *     The rendering contains one line per visible entry. Group headers are shown as {@code [header]}, the entries of a
@@ -69,8 +74,8 @@ import static org.junit.jupiter.params.provider.Arguments.arguments;
  * </ul>
  * In addition to the rendering, every test case verifies that the query API agrees with it:
  * {@link ProtocolQueryable#getVisibleEntryCount(MessageMatcher)} for the protocol and for every group,
- * {@link ProtocolGroup#isHeaderVisible(MessageMatcher)} for every group header that is not suppressed by an ancestor,
- * and {@link GroupStartEntry#getMessageCount()} for every rendered group.
+ * {@link ProtocolGroup#isHeaderVisible(MessageMatcher)} for every group header that is neither suppressed nor affected
+ * by the level limit of an ancestor, and {@link GroupStartEntry#getMessageCount()} for every rendered group.
  *
  * @author Jeroen Gremmen
  * @since 1.7.0
@@ -1068,6 +1073,166 @@ class GroupVisibilityTest
   }
 
 
+  /**
+   * Tests the visibility of groups for matchers with an upper level bound, combined with the level limits of groups. A
+   * message is matched with its level, capped by the lowest level limit of all groups containing it.
+   */
+  @Nested
+  @DisplayName("Groups filtered by a matcher with an upper level bound")
+  class UpperBoundedMatcherFiltering
+  {
+    static Stream<Arguments> upperBoundedMatcherCases()
+    {
+      final var debugToInfo = between(DEBUG, INFO);
+      final var belowWarn = not(isWarn());
+
+      return Stream.of(
+          arguments("ERROR message in a flattened subgroup is not matched", debugToInfo,
+              protocol(
+                  group(SHOW_HEADER_IF_NOT_EMPTY, "A",
+                      info("a1"),
+                      headerless(FLATTEN,
+                          debug("b1"),
+                          error("b2")))),
+              """
+              [A]
+                a1
+                b1
+              """),
+          arguments("ERROR message in a subgroup with header is not matched", debugToInfo,
+              protocol(
+                  group(SHOW_HEADER_IF_NOT_EMPTY, "A",
+                      info("a1"),
+                      group(SHOW_HEADER_IF_NOT_EMPTY, "B",
+                          debug("b1"),
+                          error("b2")))),
+              """
+              [A]
+                a1
+                [B]
+                  b1
+              """),
+          arguments("Subgroup with ERROR messages only is not shown", debugToInfo,
+              protocol(
+                  group(SHOW_HEADER_IF_NOT_EMPTY, "A",
+                      info("a1"),
+                      group(SHOW_HEADER_IF_NOT_EMPTY, "B",
+                          error("b1")))),
+              """
+              [A]
+                a1
+              """),
+          arguments("ERROR message in a flattened subgroup is not matched by a negated matcher", belowWarn,
+              protocol(
+                  group(SHOW_HEADER_IF_NOT_EMPTY, "A",
+                      info("a1"),
+                      headerless(FLATTEN,
+                          error("b1")))),
+              """
+              [A]
+                a1
+              """),
+          arguments("Level limit INFO of a subgroup caps its ERROR message", debugToInfo,
+              protocol(
+                  group(SHOW_HEADER_IF_NOT_EMPTY, "A",
+                      info("a1"),
+                      limited(INFO, headerless(FLATTEN,
+                          debug("b1"),
+                          error("b2"))))),
+              """
+              [A]
+                a1
+                b1
+                b2
+              """),
+          arguments("Level limit INFO of a group caps the messages of its subgroups", debugToInfo,
+              protocol(
+                  limited(INFO, group(SHOW_HEADER_IF_NOT_EMPTY, "A",
+                      warn("a1"),
+                      group(SHOW_HEADER_IF_NOT_EMPTY, "B",
+                          error("b1"))))),
+              """
+              [A]
+                a1
+                [B]
+                  b1
+              """),
+          arguments("Level limit INFO of a group applies across several nesting levels", debugToInfo,
+              protocol(
+                  limited(INFO, group(SHOW_HEADER_IF_NOT_EMPTY, "A",
+                      group(SHOW_HEADER_IF_NOT_EMPTY, "B",
+                          headerless(FLATTEN,
+                              error("c1")))))),
+              """
+              [A]
+                [B]
+                  c1
+              """),
+          arguments("Level limit WARN of a group caps ERROR to WARN, which is still not matched", debugToInfo,
+              protocol(
+                  limited(WARN, group(SHOW_HEADER_IF_NOT_EMPTY, "A",
+                      info("a1"),
+                      group(SHOW_HEADER_IF_NOT_EMPTY, "B",
+                          error("b1"))))),
+              """
+              [A]
+                a1
+              """),
+          arguments("Lower level limit of a subgroup applies within the level limit of its group", debugToInfo,
+              protocol(
+                  limited(WARN, group(SHOW_HEADER_IF_NOT_EMPTY, "A",
+                      info("a1"),
+                      limited(INFO, group(SHOW_HEADER_IF_NOT_EMPTY, "B",
+                          error("b1")))))),
+              """
+              [A]
+                a1
+                [B]
+                  b1
+              """),
+          arguments("Higher level limit of a subgroup does not raise the level limit of its group", debugToInfo,
+              protocol(
+                  limited(INFO, group(SHOW_HEADER_IF_NOT_EMPTY, "A",
+                      info("a1"),
+                      limited(ERROR, group(SHOW_HEADER_IF_NOT_EMPTY, "B",
+                          error("b1")))))),
+              """
+              [A]
+                a1
+                [B]
+                  b1
+              """),
+          arguments("FLATTEN_ON_SINGLE_ENTRY without level limit counts the INFO message only", debugToInfo,
+              protocol(
+                  group(FLATTEN_ON_SINGLE_ENTRY, "A",
+                      info("a1"),
+                      error("a2"))),
+              """
+              a1
+              """),
+          arguments("FLATTEN_ON_SINGLE_ENTRY with level limit INFO counts the capped ERROR message", debugToInfo,
+              protocol(
+                  limited(INFO, group(FLATTEN_ON_SINGLE_ENTRY, "A",
+                      info("a1"),
+                      error("a2")))),
+              """
+              [A]
+                a1
+                a2
+              """)
+      );
+    }
+
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("upperBoundedMatcherCases")
+    @DisplayName("Messages are matched with their level, capped by the level limits of the enclosing groups")
+    void upperBoundedMatcherFiltering(String description, MessageMatcher matcher, List<Node> protocol,
+                                      String expected) {
+      assertRendering(matcher, protocol, expected);
+    }
+  }
+
+
 
 
   //
@@ -1082,13 +1247,25 @@ class GroupVisibilityTest
 
   @Contract(value = "_, _, _ -> new", pure = true)
   static @NotNull Group group(@NotNull Visibility visibility, @NotNull String header, @NotNull Node... entries) {
-    return new Group(visibility, header, List.of(entries));
+    return new Group(visibility, header, HIGHEST, List.of(entries));
   }
 
 
   @Contract(value = "_, _ -> new", pure = true)
   static @NotNull Group headerless(@NotNull Visibility visibility, @NotNull Node... entries) {
-    return new Group(visibility, null, List.of(entries));
+    return new Group(visibility, null, HIGHEST, List.of(entries));
+  }
+
+
+  @Contract(value = "_, _ -> new", pure = true)
+  static @NotNull Group limited(@NotNull Level levelLimit, @NotNull Group group) {
+    return new Group(group.visibility(), group.header(), levelLimit, group.entries());
+  }
+
+
+  @Contract(value = "_ -> new", pure = true)
+  static @NotNull Message debug(@NotNull String text) {
+    return new Message(DEBUG, text);
   }
 
 
@@ -1142,8 +1319,9 @@ class GroupVisibilityTest
       assertEquals(lineCount(group.format(new StructureFormatter(), matcher)), group.getVisibleEntryCount(matcher),
           groupName + " visible entry count");
 
-      // a header can only be checked against the rendering if no ancestor suppresses the group's entries
-      if (createdGroup.header() != null && createdGroup.ancestorsShowEntries())
+      // a header can only be checked against the rendering if the group is rendered as it would be on its own: no
+      // ancestor suppresses the group's entries and no ancestor limits their level
+      if (createdGroup.header() != null && createdGroup.rendersAsStandalone())
       {
         assertEquals(rendering.lines().anyMatch(line -> line.trim().equals('[' + createdGroup.header() + ']')),
             group.isHeaderVisible(matcher), groupName + " header visibility");
@@ -1152,7 +1330,7 @@ class GroupVisibilityTest
   }
 
 
-  private static void build(@NotNull Protocol<String> protocol, @NotNull Node node, boolean ancestorsShowEntries,
+  private static void build(@NotNull Protocol<String> protocol, @NotNull Node node, boolean rendersAsStandalone,
                             @NotNull List<CreatedGroup> createdGroups)
   {
     switch(node)
@@ -1160,15 +1338,19 @@ class GroupVisibilityTest
       case Message message -> protocol.add(message.level()).message(message.text());
 
       case Group group -> {
-        final var protocolGroup = protocol.createGroup().setVisibility(group.visibility());
+        final var protocolGroup = protocol.createGroup()
+            .setVisibility(group.visibility())
+            .setLevelLimit(group.levelLimit());
         if (group.header() != null)
           protocolGroup.setGroupMessage(group.header());
 
-        createdGroups.add(new CreatedGroup(protocolGroup, group.header(), ancestorsShowEntries));
+        createdGroups.add(new CreatedGroup(protocolGroup, group.header(), rendersAsStandalone));
 
-        final var showEntries = ancestorsShowEntries && protocolGroup.getEffectiveVisibility().isShowEntries();
+        final var entriesRenderAsStandalone = rendersAsStandalone &&
+            protocolGroup.getEffectiveVisibility().isShowEntries() &&
+            Level.equals(group.levelLimit(), HIGHEST);
         for(var entry: group.entries())
-          build(protocolGroup, entry, showEntries, createdGroups);
+          build(protocolGroup, entry, entriesRenderAsStandalone, createdGroups);
       }
     }
   }
@@ -1182,7 +1364,7 @@ class GroupVisibilityTest
 
 
 
-  private record CreatedGroup(@NotNull ProtocolGroup<String> group, String header, boolean ancestorsShowEntries) {}
+  private record CreatedGroup(@NotNull ProtocolGroup<String> group, String header, boolean rendersAsStandalone) {}
 
 
 
@@ -1271,11 +1453,14 @@ class GroupVisibilityTest
 
 
 
-  record Group(@NotNull Visibility visibility, String header, @NotNull List<Node> entries) implements Node
+  record Group(@NotNull Visibility visibility, String header, @NotNull Level levelLimit, @NotNull List<Node> entries)
+      implements Node
   {
     @Override
-    public @NotNull String toString() {
-      return (header == null ? "headerless" : header) + '(' + visibility + ')' + entries;
+    public @NotNull String toString()
+    {
+      return (header == null ? "headerless" : header) + '(' + visibility +
+          (Level.equals(levelLimit, HIGHEST) ? "" : ",limit=" + levelLimit) + ')' + entries;
     }
   }
 }

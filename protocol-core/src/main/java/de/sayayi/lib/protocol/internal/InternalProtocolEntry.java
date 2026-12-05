@@ -119,6 +119,15 @@ interface InternalProtocolEntry<M> extends ProtocolEntry<M>, InternalProtocolQue
 
 
     /**
+     * Returns the level limit set for this group. It does not include the level limits of enclosing groups.
+     *
+     * @return  level limit of this group, never {@code null}
+     */
+    @Contract(pure = true)
+    @NotNull Level getLevelLimit();
+
+
+    /**
      * Returns the visible entries of this group constrained by the given level limit and matcher.
      *
      * @param levelLimit  maximum level to consider, not {@code null}

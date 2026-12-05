@@ -483,7 +483,10 @@ String tree = protocol.toStringTree();
 ```
 
 Level limits of nested groups combine. A message is capped by the lowest limit of all groups that contain it, so a
-subgroup cannot raise the limit set by an enclosing group. The header level of a group is capped by its limit as well.
+subgroup cannot raise the limit set by an enclosing group. This applies when the protocol or an enclosing group is
+queried, iterated or formatted. A subgroup that is queried, iterated or formatted on its own is not affected by the
+limits of its enclosing groups. `getLevelLimit()` returns the limit set on the group itself. The header level of a
+group is capped by its limit as well.
 
 
 ## Nested Groups

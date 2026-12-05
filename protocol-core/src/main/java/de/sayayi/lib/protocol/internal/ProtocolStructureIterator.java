@@ -36,6 +36,7 @@ import java.util.NoSuchElementException;
 import java.util.Set;
 
 import static de.sayayi.lib.protocol.Level.Shared.HIGHEST;
+import static de.sayayi.lib.protocol.Level.min;
 import static de.sayayi.lib.protocol.ProtocolGroup.Visibility.FLATTEN;
 import static de.sayayi.lib.protocol.ProtocolGroup.Visibility.FLATTEN_ON_SINGLE_ENTRY;
 import static de.sayayi.lib.protocol.ProtocolGroup.Visibility.SHOW_HEADER_ALWAYS;
@@ -68,7 +69,7 @@ public abstract sealed class ProtocolStructureIterator<M>
   /** Shared, stateless protocol end marker. */
   private static final ProtocolEnd<?> PROTOCOL_END = new ProtocolEndImpl<>();
 
-  /** Highest level reported for the entries produced by this iterator. */
+  /** Level limit for the iterated entries: the lowest level limit of the iterated group and its enclosing groups. */
   private final @NotNull Level levelLimit;
 
   /** Message matcher selecting the visible entries. */
@@ -393,8 +394,9 @@ public abstract sealed class ProtocolStructureIterator<M>
              @NotNull InternalProtocolEntry.Group<M> protocol, boolean hasEntryBeforeGroup,
              boolean hasEntryAfterGroup, boolean rootProtocol)
     {
-      super(protocol.getHeaderLevel0(levelLimit, matcher), matcher, depth,
-          protocol.getEntries0(levelLimit, matcher), rootProtocol);
+      // the entries of this group, including nested groups, are limited by the level limit of this group as well
+      super(min(levelLimit, protocol.getLevelLimit()), matcher, depth, protocol.getEntries0(levelLimit, matcher),
+          rootProtocol);
 
       this.hasEntryAfterGroup = hasEntryAfterGroup;
 
@@ -412,9 +414,10 @@ public abstract sealed class ProtocolStructureIterator<M>
         case SHOW_HEADER_ALWAYS:
           // header + messages, increase depth
           setDepth(depth + 1);
-          addNextEntry(new GroupStartEntryImpl<>(protocol.getName(), protocol.getGroupMessage(),
-              super.levelLimit, protocol.getVisibleGroupEntryMessageCount0(super.levelLimit, matcher),
-              depth + 1, !hasEntryBeforeGroup, !hasEntryAfterGroup));
+          addNextEntry(new GroupStartEntryImpl<>(
+              protocol.getName(), protocol.getGroupMessage(), protocol.getHeaderLevel0(levelLimit, matcher),
+              protocol.getVisibleGroupEntryMessageCount0(levelLimit, matcher), depth + 1,
+              !hasEntryBeforeGroup, !hasEntryAfterGroup));
           groupHeader = true;
           forceFirst = true;
           break;
@@ -422,8 +425,9 @@ public abstract sealed class ProtocolStructureIterator<M>
         case SHOW_HEADER_ONLY:
           // header only, no messages; remain at same depth
           disableVisibleEntriesAtSameDepth();
-          addNextEntry(new GroupMessageEntryImpl<>(depth, !hasEntryBeforeGroup, !hasEntryAfterGroup,
-              protocol.getName(), super.levelLimit, protocol.getGroupMessage()));
+          addNextEntry(new GroupMessageEntryImpl<>(
+              depth, !hasEntryBeforeGroup, !hasEntryAfterGroup, protocol.getName(),
+              protocol.getHeaderLevel0(levelLimit, matcher), protocol.getGroupMessage()));
           break;
 
         case HIDDEN:

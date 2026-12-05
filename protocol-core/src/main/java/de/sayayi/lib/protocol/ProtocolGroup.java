@@ -80,7 +80,7 @@ public interface ProtocolGroup<M> extends Protocol<M>
 
 
   /**
-   * Returns the level limit valid for this group.
+   * Returns the level limit set for this group. The level limits of enclosing groups are not included.
    *
    * @return  level limit, never {@code null}
    *
@@ -99,6 +99,10 @@ public interface ProtocolGroup<M> extends Protocol<M>
    * <p>
    * Messages returned by the protocol iterator or passed to formatting methods during formatting, will respect the
    * limit set by this method. References to the message itself however will show the real severity level.
+   * <p>
+   * If an enclosing protocol or group is queried, iterated or formatted, the level limits of all groups containing a
+   * message apply, so a message is limited by the lowest of them. If this group itself is queried, iterated or
+   * formatted, the level limits of its enclosing groups do not apply.
    *
    * @param level  the highest level propagated for messages in this group, never {@code null}
    *
