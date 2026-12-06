@@ -102,7 +102,6 @@ tasks.withType(Jar).configureEach {
         'Implementation-Vendor-Id': project.group,
         'Implementation-Title': project.name,
         'Implementation-Version': releaseVersion,
-        'Implementation-URL': "https://lib.sayayi.de/protocol/${releaseVersion}/",
         'Created-By': compilerVersion
     )
   }

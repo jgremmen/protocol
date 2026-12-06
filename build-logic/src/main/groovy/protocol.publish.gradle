@@ -37,6 +37,16 @@ publishOnCentral {
 }
 
 
+// the jar manifest refers to the same project page as the pom of the published artifact
+def projectPageUrl = provider {
+  publishing.publications.withType(MavenPublication).collect { it.pom.url.orNull }.find()
+}
+
+tasks.withType(Jar).configureEach {
+  manifest.attributes('Implementation-URL': projectPageUrl)
+}
+
+
 publishing {
   publications {
     withType(MavenPublication).configureEach {
