@@ -105,7 +105,9 @@ void configureSpringWebTests(JvmTestSuite suite, Provider<MinimalExternalModuleD
 
 
 publishOnCentral {
-  projectDescription = 'HTML protocol formatter for rendering protocol entries as nested list structures with severity/depth CSS classes and optional Font Awesome icons'
+  projectDescription =
+      'HTML protocol formatter for rendering protocol entries as nested list structures with severity/depth CSS ' +
+      'classes and optional Font Awesome icons'
 }
 
 
@@ -121,7 +123,7 @@ publishing {
       pom {
         inceptionYear = '2025'
 
-        url = "https://lib.sayayi.de/protocol/${releaseVersion}"
+        url = "https://lib.sayayi.de/protocol/${releaseVersion}/formatting/html/"
 
         withXml {
           asNode().dependencies[0]?.dependency?.each { dependency ->

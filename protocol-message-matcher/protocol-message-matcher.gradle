@@ -74,7 +74,8 @@ tasks.named('javadoc', Javadoc) {
 
 
 publishOnCentral {
-  projectDescription = 'ANTLR-based parser for converting text expressions into protocol message matchers and tag selectors'
+  projectDescription =
+      'ANTLR-based parser for converting text expressions into protocol message matchers and tag selectors'
 }
 
 
@@ -84,7 +85,7 @@ publishing {
       pom {
         inceptionYear = '2025'
 
-        url = "https://lib.sayayi.de/protocol/${releaseVersion}/"
+        url = "https://lib.sayayi.de/protocol/${releaseVersion}/matcher/expression-language/"
       }
     }
   }

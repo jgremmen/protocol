@@ -67,7 +67,8 @@ tasks.named('javadoc', Javadoc) {
 
 
 publishOnCentral {
-  projectDescription = 'Core protocol library for collecting, grouping, and formatting application messages by severity and audience'
+  projectDescription =
+      'Core protocol library for collecting, grouping, and formatting application messages by severity and audience'
 }
 
 

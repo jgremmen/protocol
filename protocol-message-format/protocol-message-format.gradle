@@ -55,7 +55,7 @@ publishing {
       pom {
         inceptionYear = '2026'
 
-        url = "https://lib.sayayi.de/protocol/${releaseVersion}/"
+        url = "https://lib.sayayi.de/protocol/${releaseVersion}/configuration/formatter/message-format/"
       }
     }
   }
